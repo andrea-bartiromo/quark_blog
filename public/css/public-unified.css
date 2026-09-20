@@ -89,7 +89,6 @@
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .btn-save-for-later{border:1px solid #0f766e;background:#fff;color:#0f766e;border-radius:999px;padding:.5rem 1.1rem;font-weight:800;font-size:.85rem;cursor:pointer}
 .btn-save-for-later[aria-pressed="true"]{background:#0f766e;color:#fff}
-.btn-save-for-later:disabled{opacity:.6;cursor:not-allowed}
 .saved-articles-controls{margin-bottom:1rem}
 .saved-articles-controls .btn-outline-plain{border:1px solid rgba(15,23,42,.15);background:#fff;color:#475569;border-radius:999px;padding:.5rem 1.1rem;font-size:.82rem;font-weight:800;cursor:pointer}
 .saved-articles-list{list-style:none;margin:1.5rem 0;padding:0;display:grid;gap:.75rem}
@@ -98,3 +97,10 @@
 .saved-articles-list__item a span{color:#0f766e;font-size:.75rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
 .saved-articles-list__item a small{color:#64748b;font-weight:600;font-size:.75rem}
 .saved-articles-list__remove{border:1px solid rgba(15,23,42,.15);background:#fff;color:#475569;border-radius:999px;padding:.4rem .9rem;font-size:.78rem;font-weight:800;cursor:pointer;flex-shrink:0}
+/* Fix CI (Chromium public regression, PR #640): un quarto elemento fisso
+   in .header-actions (oltre a ricerca, badge, pulsante "Newsletter"
+   testuale) causava overflow orizzontale a 320px — mai a 375px o oltre.
+   Stesso breakpoint di style.css (mobile simplification a 480px):
+   nascosto qui, la funzionalità resta raggiungibile da /articoli-salvati
+   e dal pulsante "Salva per dopo" nella pagina articolo. */
+@media(max-width:480px){.btn-saved-articles{display:none}}
