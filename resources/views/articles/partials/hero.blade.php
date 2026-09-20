@@ -60,14 +60,27 @@
       quel pannello se presente — nessuna modifica al componente
       condiviso responsive-image.blade.php, usato altrove per immagini
       che non hanno alcun pannello simile da nascondere.
+
+      Trovato in review (Codex, P2, decima occorrenza): il lookup di
+      #cover-info-panel veniva risolto SUBITO, ma questo script viene
+      eseguito mentre il browser sta ancora analizzando l'hero —
+      articolo.blade.php include body.blade.php (dove vive quel pannello)
+      solo piu' avanti nello stesso documento. Il lookup risolveva sempre
+      null, e la condizione impediva la registrazione stessa del
+      listener. Il lookup del pannello e' ora DENTRO il callback
+      dell'evento 'error', non prima: quando quel callback scatta
+      davvero (sempre dopo che l'intero documento e' stato analizzato),
+      il pannello esiste gia' nel DOM.
   --}}
   <script>
   (function () {
       var img = document.getElementById('article-hero-cover');
-      var info = document.getElementById('cover-info-panel');
-      if (img && info) {
+      if (img) {
           img.addEventListener('error', function () {
-              info.hidden = true;
+              var info = document.getElementById('cover-info-panel');
+              if (info) {
+                  info.hidden = true;
+              }
           });
       }
   })();

@@ -295,4 +295,29 @@ class ArticleCoverMetadataTest extends TestCase
         );
         $response->assertSee('info.hidden = true', false);
     }
+
+    /**
+     * Trovato da Codex (P2, decima occorrenza): il fix sopra risolveva
+     * #cover-info-panel SUBITO, ma quello script viene eseguito mentre il
+     * browser sta ancora analizzando l'hero — articolo.blade.php include
+     * body.blade.php (dove vive quel pannello) solo piu' avanti nello
+     * stesso documento: il lookup risolveva sempre null, e la condizione
+     * impediva la registrazione stessa del listener. Il lookup deve stare
+     * DENTRO il callback dell'evento 'error', mai prima.
+     */
+    public function test_cover_info_panel_lookup_happens_inside_the_error_callback_not_before(): void
+    {
+        $author = $this->author();
+        $article = $this->publishedArticle($author, [
+            'cover_image' => 'copertina.jpg',
+            'cover_credit' => 'Foto di Mario Rossi',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $this->assertMatchesRegularExpression(
+            "/addEventListener\('error', function \(\) \{[\s\S]*?document\.getElementById\('cover-info-panel'\)[\s\S]*?\}\);/",
+            $response->getContent()
+        );
+    }
 }
