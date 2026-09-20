@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\Communication\CommunicationSenderProfileControlle
 use App\Http\Controllers\Admin\Communication\CommunicationTemplateController;
 use App\Http\Controllers\Admin\ConceptController;
 use App\Http\Controllers\Admin\ConceptQuestionController;
+use App\Http\Controllers\Admin\ContentDistributionDraftController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardDataExportController;
 use App\Http\Controllers\Admin\DiscoverReadinessController;
@@ -291,6 +292,17 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     // mai per la condivisione organica dei lettori — vedi
     // App\Services\SocialDistribution\UtmLinkGenerator)
     Route::get('/distribuzione-social', [SocialDistributionController::class, 'index'])->name('social-distribution');
+
+    // Cantiere 85 (programma "100 cantieri Kairus"): bozze
+    // newsletter/social da contenuti approvati — no invio (si legga il
+    // docblock del modello ContentDistributionDraft).
+    Route::get('/bozze-distribuzione', [ContentDistributionDraftController::class, 'index'])->name('content-distribution-drafts.index');
+    Route::get('/bozze-distribuzione/nuova', [ContentDistributionDraftController::class, 'create'])->name('content-distribution-drafts.create');
+    Route::post('/bozze-distribuzione', [ContentDistributionDraftController::class, 'store'])->name('content-distribution-drafts.store');
+    Route::get('/bozze-distribuzione/{contentDistributionDraft}', [ContentDistributionDraftController::class, 'show'])->name('content-distribution-drafts.show');
+    Route::put('/bozze-distribuzione/{contentDistributionDraft}', [ContentDistributionDraftController::class, 'update'])->name('content-distribution-drafts.update');
+    Route::patch('/bozze-distribuzione/{contentDistributionDraft}/stato', [ContentDistributionDraftController::class, 'transition'])->name('content-distribution-drafts.transition');
+    Route::delete('/bozze-distribuzione/{contentDistributionDraft}', [ContentDistributionDraftController::class, 'destroy'])->name('content-distribution-drafts.destroy');
 
     // Media
     Route::get('/media', [MediaController::class, 'index'])->name('media');

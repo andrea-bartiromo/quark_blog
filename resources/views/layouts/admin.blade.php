@@ -115,6 +115,7 @@
       $isTuring        = request()->routeIs('admin.turing*');
       $isSuggestions   = request()->routeIs('admin.suggestions*');
       $isSocialDistribution = request()->routeIs('admin.social-distribution*');
+      $isContentDistributionDrafts = request()->routeIs('admin.content-distribution-drafts*');
       $isStats         = request()->routeIs('admin.stats*');
       $isSearchOpportunities = request()->routeIs('admin.search-opportunities*');
       $isSearchConsoleBaselineReport = request()->routeIs('admin.search-console-baseline-report*');
@@ -150,7 +151,7 @@
       $comunicazioneOpen = $isComunicazioneDashboard || $isComunicazioneCampaigns
                           || $isComunicazioneTemplates || $isComunicazioneSenderProfiles
                           || $isNewsletter || $isNewsletterPrev;
-      $strumentiOpen = $isTuring || $isSuggestions || $isSocialDistribution;
+      $strumentiOpen = $isTuring || $isSuggestions || $isSocialDistribution || $isContentDistributionDrafts;
       $monetizzazioneOpen = $isAds;
       $analisiOpen = $isStats || $isSearchOpportunities || $isSearchConsoleBaselineReport || $isSearchConsoleCoverage || $isEditorialOpportunityDecisions || $isSearchCannibalization || $isOrganicDiscoveryOperationalReport || $isTopicalAuthority || $isSecondRead || $isEditorialOperations || $isScheduledPublicationsReport || $isEditorialQuality || $isPublicHealth || $isInternalLinkAudit || $isArticleDiscoveryAudit || $isOrganicDiscoveryReadiness;
       $sistemaOpen = $isActivity || $isReleaseRegistry;
@@ -200,6 +201,7 @@
         <x-admin.nav-link :route="route('admin.turing')" :active="$isTuring" icon="🧠">Turing</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.suggestions')" :active="$isSuggestions" icon="🤖">Assistente AI</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.social-distribution')" :active="$isSocialDistribution" icon="📣">Distribuzione social</x-admin.nav-link>
+        <x-admin.nav-link :route="route('admin.content-distribution-drafts.index')" :active="$isContentDistributionDrafts" icon="🗒️">Bozze distribuzione</x-admin.nav-link>
       </x-admin.nav-group>
 
       <x-admin.nav-group label="Monetizzazione" :open="$monetizzazioneOpen">
