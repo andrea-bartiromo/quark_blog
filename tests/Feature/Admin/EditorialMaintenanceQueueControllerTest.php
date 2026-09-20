@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\ActivityLog;
 use App\Models\Article;
 use App\Models\ArticleMaintenanceTask;
 use App\Models\User;
@@ -10,7 +11,9 @@ use Tests\TestCase;
 
 /**
  * Cantiere 77 (programma "100 cantieri Kairus"): coda con owner/priorità
- * sui candidati del Cantiere 76.
+ * sui candidati del Cantiere 76. Cantiere 87: transizioni di stato con
+ * audit trail (via ActivityLog, riuso del log attività generico già
+ * usato altrove nel pannello admin).
  */
 class EditorialMaintenanceQueueControllerTest extends TestCase
 {
@@ -134,5 +137,71 @@ class EditorialMaintenanceQueueControllerTest extends TestCase
 
         $response->assertSessionHasErrors('priority');
         $this->assertSame(ArticleMaintenanceTask::PRIORITY_MEDIUM, $task->fresh()->priority);
+    }
+
+    public function test_marking_a_task_done_records_an_activity_log_entry(): void
+    {
+        $article = $this->publishArticle('vecchio', 30);
+        $task = ArticleMaintenanceTask::create(['article_id' => $article->id, 'tier' => '24+']);
+
+        $this->actingAs($this->editor())->patch(route('admin.editorial-maintenance-queue.update', $task), [
+            'status' => ArticleMaintenanceTask::STATUS_DONE,
+            'priority' => ArticleMaintenanceTask::PRIORITY_MEDIUM,
+        ]);
+
+        $log = ActivityLog::where('subject_type', 'article_maintenance_task')->where('subject_id', $task->id)->first();
+        $this->assertNotNull($log);
+        $this->assertSame('Candidato manutenzione risolto', $log->action);
+        $this->assertSame($article->title, $log->subject_title);
+    }
+
+    public function test_dismissing_a_task_records_an_activity_log_entry(): void
+    {
+        $article = $this->publishArticle('vecchio', 30);
+        $task = ArticleMaintenanceTask::create(['article_id' => $article->id, 'tier' => '24+']);
+
+        $this->actingAs($this->editor())->patch(route('admin.editorial-maintenance-queue.update', $task), [
+            'status' => ArticleMaintenanceTask::STATUS_DISMISSED,
+            'priority' => ArticleMaintenanceTask::PRIORITY_MEDIUM,
+        ]);
+
+        $log = ActivityLog::where('subject_type', 'article_maintenance_task')->where('subject_id', $task->id)->first();
+        $this->assertNotNull($log);
+        $this->assertSame('Candidato manutenzione ignorato', $log->action);
+    }
+
+    public function test_reopening_a_task_records_an_activity_log_entry(): void
+    {
+        $article = $this->publishArticle('vecchio', 30);
+        $task = ArticleMaintenanceTask::create([
+            'article_id' => $article->id,
+            'tier' => '24+',
+            'status' => ArticleMaintenanceTask::STATUS_DONE,
+            'resolved_at' => now(),
+        ]);
+
+        $this->actingAs($this->editor())->patch(route('admin.editorial-maintenance-queue.update', $task), [
+            'status' => ArticleMaintenanceTask::STATUS_PENDING,
+            'priority' => ArticleMaintenanceTask::PRIORITY_MEDIUM,
+        ]);
+
+        $log = ActivityLog::where('subject_type', 'article_maintenance_task')->where('subject_id', $task->id)->first();
+        $this->assertNotNull($log);
+        $this->assertSame('Candidato manutenzione riaperto', $log->action);
+    }
+
+    public function test_updating_priority_or_assignee_without_a_status_change_does_not_record_an_activity_log_entry(): void
+    {
+        $article = $this->publishArticle('vecchio', 30);
+        $task = ArticleMaintenanceTask::create(['article_id' => $article->id, 'tier' => '24+']);
+        $assignee = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($this->editor())->patch(route('admin.editorial-maintenance-queue.update', $task), [
+            'status' => ArticleMaintenanceTask::STATUS_PENDING,
+            'priority' => ArticleMaintenanceTask::PRIORITY_HIGH,
+            'assigned_to' => $assignee->id,
+        ]);
+
+        $this->assertSame(0, ActivityLog::where('subject_type', 'article_maintenance_task')->count());
     }
 }
