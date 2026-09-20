@@ -127,7 +127,13 @@
     articleRoot.hidden = false;
 
     if (resumeButton) {
-      resumeButton.focus();
+      // preventScroll: senza, il focus programmatico farebbe scrollare il
+      // browser fino al pulsante (spesso vicino alla cima della pagina),
+      // il listener di scroll qui sotto registrerebbe quella posizione e,
+      // dopo il debounce, sovrascriverebbe (o cancellerebbe, se sotto
+      // MIN_RESUMABLE_PERCENT) la posizione salvata prima ancora che il
+      // lettore clicchi "Riprendi" (Codex #645, P1).
+      resumeButton.focus({preventScroll: true});
     }
   }
 
@@ -195,8 +201,20 @@
     }
 
     debounceTimer = window.setTimeout(function () {
+      debounceTimer = null;
       savePosition(currentScrollPercent());
     }, DEBOUNCE_MS);
+  });
+
+  // Se il lettore lascia la pagina entro il debounce, il timeout sopra non
+  // farà mai in tempo a scattare: la posizione andrebbe persa (Codex #645,
+  // P2). pagehide scatta anche su chiusura tab/navigazione e su bfcache.
+  window.addEventListener('pagehide', function () {
+    if (debounceTimer) {
+      window.clearTimeout(debounceTimer);
+      debounceTimer = null;
+      savePosition(currentScrollPercent());
+    }
   });
 })();
 </script>

@@ -40,11 +40,42 @@ test.describe('ripresa di lettura locale', () => {
 
         await page.evaluate(() => {
             const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-            window.scrollTo(0, docHeight * 0.5);
+            // behavior: 'instant' bypassa il CSS `html{scroll-behavior:smooth}`
+            // globale del sito (public/css/style.css): senza, lo scroll
+            // programmatico anima su più frame, ognuno dei quali fa
+            // ripartire il debounce di 800ms nello script sotto test — su
+            // una pagina lunga l'animazione può superare l'attesa qui
+            // sotto e il salvataggio non arriva mai in tempo.
+            window.scrollTo({top: docHeight * 0.5, left: 0, behavior: 'instant'});
         });
 
         // Debounce del salvataggio: 800ms + margine.
         await page.waitForTimeout(1200);
+
+        const entries = await readEntries(page);
+        expect(entries[articleSlug]).toBeTruthy();
+        expect(entries[articleSlug].percent).toBeGreaterThan(0);
+    });
+
+    test('la posizione viene salvata anche navigando via prima dello scadere del debounce', async ({ page }) => {
+        // Codex #645 (P2): senza il flush su `pagehide`, chi naviga via
+        // entro 800ms dall'ultimo scroll perdeva la posizione, perché il
+        // timeout del debounce non fa in tempo a scattare prima che la
+        // pagina venga distrutta.
+        await page.goto(articlePath);
+
+        await page.evaluate(() => {
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            window.scrollTo({top: docHeight * 0.5, left: 0, behavior: 'instant'});
+        });
+
+        // Abbastanza per far scattare il listener di scroll e avviare il
+        // debounce, ben al di sotto degli 800ms che lo farebbero scadere
+        // naturalmente.
+        await page.waitForTimeout(150);
+
+        await page.goto('/');
+        await page.goto(articlePath);
 
         const entries = await readEntries(page);
         expect(entries[articleSlug]).toBeTruthy();
