@@ -80,13 +80,24 @@ class EditorialMaintenanceQueueController extends Controller
                 ->firstOrFail();
 
             $previousStatus = $locked->status;
+            $isPending = $validated['status'] === ArticleMaintenanceTask::STATUS_PENDING;
 
             $locked->update([
                 'status' => $validated['status'],
                 'priority' => $validated['priority'],
                 'assigned_to' => $validated['assigned_to'] ?? null,
                 'note' => $validated['note'] ?? null,
-                'resolved_at' => $validated['status'] === ArticleMaintenanceTask::STATUS_PENDING ? null : now(),
+                'resolved_at' => $isPending ? null : now(),
+                // Cantiere 90 (Codex #651, P2, verificato reale): una riga
+                // risolta/ignorata manteneva il proprio queue_rank mentre
+                // era nascosta dalla coda unificata — se un'altra riga
+                // veniva spostata nel frattempo, la materializzazione
+                // poteva riassegnare quello stesso numero a una riga
+                // ancora attiva, e una successiva riapertura produceva due
+                // righe attive con lo stesso rank. Azzerato qui: solo le
+                // righe pending possono avere un rank esplicito, una
+                // riaperta rientra sempre nell'ordine naturale.
+                'queue_rank' => $isPending ? $locked->queue_rank : null,
             ]);
 
             if ($validated['status'] !== $previousStatus) {

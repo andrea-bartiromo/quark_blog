@@ -98,6 +98,7 @@
       $isReview        = request()->routeIs('admin.review*');
       $isEditorialMaintenanceQueue = request()->routeIs('admin.editorial-maintenance-queue*');
       $isInternalIssueReports = request()->routeIs('admin.internal-issue-reports*');
+      $isEditorialPriorityQueue = request()->routeIs('admin.editorial-priority-queue*');
       $isVerification  = request()->routeIs('admin.verification');
       $isCollaborators = request()->routeIs('admin.collaborators*');
       $isProgettazioneDashboard = request()->routeIs('admin.progettazione.dashboard');
@@ -146,7 +147,7 @@
       // deve poter raggiungere senza aprire nulla (FASE 5.2 della missione
       // IA sidebar).
       $contenutiOpen = $isArticles || $isCategories || $isMedia || $isComments || $isContentClusters || $isConcepts || $isTrustKnowledge;
-      $redazioneOpen = $isReview || $isEditorialMaintenanceQueue || $isInternalIssueReports || $isVerification || $isCollaborators;
+      $redazioneOpen = $isReview || $isEditorialMaintenanceQueue || $isInternalIssueReports || $isEditorialPriorityQueue || $isVerification || $isCollaborators;
       $progettazioneOpen = $isProgettazioneDashboard || $isProgettazioneProjects
                           || $isProgettazioneTasks || $isProgettazioneCalendar || $isProgettazioneDocuments;
       $comunicazioneOpen = $isComunicazioneDashboard || $isComunicazioneCampaigns
@@ -178,6 +179,7 @@
         <x-admin.nav-link :route="route('admin.review')" :active="$isReview" icon="📋">Revisione</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.editorial-maintenance-queue')" :active="$isEditorialMaintenanceQueue" icon="🧹">Manutenzione editoriale</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.internal-issue-reports.index')" :active="$isInternalIssueReports" icon="📥">Inbox interna</x-admin.nav-link>
+        <x-admin.nav-link :route="route('admin.editorial-priority-queue')" :active="$isEditorialPriorityQueue" icon="🔢">Coda priorità</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.verification')" :active="$isVerification" icon="✅">Fonti</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.collaborators')" :active="$isCollaborators" icon="👥">Collaboratori</x-admin.nav-link>
       </x-admin.nav-group>

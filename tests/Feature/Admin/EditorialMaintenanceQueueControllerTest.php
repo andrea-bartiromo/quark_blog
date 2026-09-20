@@ -107,6 +107,39 @@ class EditorialMaintenanceQueueControllerTest extends TestCase
         $this->assertNotNull($fresh->resolved_at);
     }
 
+    /**
+     * Cantiere 90 (Codex #651, P2, verificato reale): una riga risolta
+     * che conservasse il proprio queue_rank poteva collidere con un'altra
+     * riga attiva se il rank veniva riassegnato mentre era nascosta dalla
+     * coda unificata — corretto azzerando queue_rank ogni volta che lo
+     * stato smette di essere "pending".
+     */
+    public function test_marking_a_task_done_clears_its_queue_rank(): void
+    {
+        $article = $this->publishArticle('vecchio', 30);
+        $task = ArticleMaintenanceTask::create(['article_id' => $article->id, 'tier' => '24+', 'queue_rank' => 3]);
+
+        $this->actingAs($this->editor())->patch(route('admin.editorial-maintenance-queue.update', $task), [
+            'status' => ArticleMaintenanceTask::STATUS_DONE,
+            'priority' => ArticleMaintenanceTask::PRIORITY_MEDIUM,
+        ]);
+
+        $this->assertNull($task->fresh()->queue_rank);
+    }
+
+    public function test_updating_priority_without_a_status_change_preserves_the_queue_rank(): void
+    {
+        $article = $this->publishArticle('vecchio', 30);
+        $task = ArticleMaintenanceTask::create(['article_id' => $article->id, 'tier' => '24+', 'queue_rank' => 2]);
+
+        $this->actingAs($this->editor())->patch(route('admin.editorial-maintenance-queue.update', $task), [
+            'status' => ArticleMaintenanceTask::STATUS_PENDING,
+            'priority' => ArticleMaintenanceTask::PRIORITY_HIGH,
+        ]);
+
+        $this->assertSame(2, $task->fresh()->queue_rank);
+    }
+
     public function test_reopening_a_task_clears_resolved_at(): void
     {
         $article = $this->publishArticle('vecchio', 30);

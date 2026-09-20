@@ -120,6 +120,13 @@ class InternalIssueReportController extends Controller
                 'priority' => $validated['priority'],
                 'assigned_to' => $validated['assigned_to'] ?? null,
                 'resolved_at' => $resolvedAt,
+                // Cantiere 90 (Codex #651, P2, verificato reale): stesso
+                // principio di resolved_at sopra, applicato a queue_rank —
+                // una riga risolta/ignorata non deve conservare un rank
+                // che potrebbe essere riassegnato a un'altra riga attiva
+                // mentre è nascosta dalla coda unificata. Solo le righe
+                // open/in_progress possono avere un rank esplicito.
+                'queue_rank' => $isTerminal ? null : $locked->queue_rank,
             ]);
 
             if ($validated['status'] !== $previousStatus) {

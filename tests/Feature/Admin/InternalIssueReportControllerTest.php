@@ -131,6 +131,37 @@ class InternalIssueReportControllerTest extends TestCase
         $this->assertSame('Segnalazione risolta', $log->action);
     }
 
+    /**
+     * Cantiere 90 (Codex #651, P2, verificato reale): una segnalazione
+     * risolta che conservasse il proprio queue_rank poteva collidere con
+     * un'altra riga attiva se il rank veniva riassegnato mentre era
+     * nascosta dalla coda unificata — corretto azzerando queue_rank ogni
+     * volta che lo stato diventa terminale.
+     */
+    public function test_marking_a_report_resolved_clears_its_queue_rank(): void
+    {
+        $report = InternalIssueReport::create(['type' => InternalIssueReport::TYPE_TECHNICAL, 'title' => 'Bug', 'status' => InternalIssueReport::STATUS_OPEN, 'queue_rank' => 3]);
+
+        $this->actingAs($this->editor())->patch(route('admin.internal-issue-reports.update', $report), [
+            'status' => InternalIssueReport::STATUS_RESOLVED,
+            'priority' => InternalIssueReport::PRIORITY_MEDIUM,
+        ]);
+
+        $this->assertNull($report->fresh()->queue_rank);
+    }
+
+    public function test_updating_priority_without_a_status_change_preserves_the_queue_rank(): void
+    {
+        $report = InternalIssueReport::create(['type' => InternalIssueReport::TYPE_TECHNICAL, 'title' => 'Bug', 'status' => InternalIssueReport::STATUS_OPEN, 'queue_rank' => 2]);
+
+        $this->actingAs($this->editor())->patch(route('admin.internal-issue-reports.update', $report), [
+            'status' => InternalIssueReport::STATUS_OPEN,
+            'priority' => InternalIssueReport::PRIORITY_HIGH,
+        ]);
+
+        $this->assertSame(2, $report->fresh()->queue_rank);
+    }
+
     public function test_reopening_a_resolved_report_clears_resolved_at(): void
     {
         $report = InternalIssueReport::create([

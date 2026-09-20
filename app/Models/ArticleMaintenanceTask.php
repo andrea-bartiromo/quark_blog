@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * (EvergreenSeasonalAuditService) — vedi EditorialMaintenanceQueueService
  * per come vengono creati. Un record per articolo (vincolo unique a
  * livello di schema): nessun log, nessuna riapertura automatica.
+ *
+ * Cantiere 90: queue_rank — si legga il docblock della migration
+ * add_queue_rank_for_priority_queue e di EditorialPriorityQueueService.
  */
 class ArticleMaintenanceTask extends Model
 {
@@ -35,10 +38,12 @@ class ArticleMaintenanceTask extends Model
         'assigned_to',
         'note',
         'resolved_at',
+        'queue_rank',
     ];
 
     protected $casts = [
         'resolved_at' => 'datetime',
+        'queue_rank' => 'integer',
     ];
 
     public function article(): BelongsTo

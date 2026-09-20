@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\DiscoverReadinessController;
 use App\Http\Controllers\Admin\EditorialMaintenanceQueueController;
 use App\Http\Controllers\Admin\EditorialOperationsDashboardController;
 use App\Http\Controllers\Admin\EditorialOpportunityDecisionController;
+use App\Http\Controllers\Admin\EditorialPriorityQueueController;
 use App\Http\Controllers\Admin\EditorialQualityAuditController;
 use App\Http\Controllers\Admin\InternalIssueReportController;
 use App\Http\Controllers\Admin\InternalLinkAuditController;
@@ -353,6 +354,11 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/segnalazioni-interne/nuova', [InternalIssueReportController::class, 'create'])->name('internal-issue-reports.create');
     Route::post('/segnalazioni-interne', [InternalIssueReportController::class, 'store'])->name('internal-issue-reports.store');
     Route::patch('/segnalazioni-interne/{internalIssueReport}', [InternalIssueReportController::class, 'update'])->name('internal-issue-reports.update');
+
+    // Cantiere 90 (programma "100 cantieri Kairus"): coda priorità unificata modificabile dall'editor
+    Route::get('/coda-priorita', [EditorialPriorityQueueController::class, 'index'])->name('editorial-priority-queue');
+    Route::patch('/coda-priorita/{type}/{id}/su', [EditorialPriorityQueueController::class, 'moveUp'])->whereNumber('id')->name('editorial-priority-queue.move-up');
+    Route::patch('/coda-priorita/{type}/{id}/giu', [EditorialPriorityQueueController::class, 'moveDown'])->whereNumber('id')->name('editorial-priority-queue.move-down');
 
     // Statistiche e log
     Route::get('/stats', [StatsController::class, 'index'])->name('stats');
