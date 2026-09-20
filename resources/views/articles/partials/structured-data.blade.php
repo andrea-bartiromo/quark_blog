@@ -156,6 +156,19 @@
                     'url' => $articleStructuredDataImageUrl,
                     'width' => $articleStructuredDataImageSize ? $articleStructuredDataImageSize[0] : null,
                     'height' => $articleStructuredDataImageSize ? $articleStructuredDataImageSize[1] : null,
+                    // Cantiere 97 (100 cantieri Kairus). Solo quando l'immagine
+                    // emessa e' davvero la cover dell'articolo ($articleStructuredDataImageIsCover):
+                    // il fallback raster globale (nessuna cover impostata) non ha
+                    // alcun credito/licenza proprio, associargli quello dell'ultimo
+                    // articolo renderizzato sarebbe un dato inventato. 'license' solo
+                    // se e' davvero un URL (spec schema.org: license e' un link a un
+                    // documento di licenza, non testo libero come "CC BY 4.0" scritto
+                    // a mano in admin) — altrimenti il campo resta assente piuttosto
+                    // che pubblicare dati strutturati che non rispettano lo schema.
+                    'creditText' => $articleStructuredDataImageIsCover ? ($article->cover_credit ?: null) : null,
+                    'license' => ($articleStructuredDataImageIsCover && $article->cover_license && filter_var($article->cover_license, FILTER_VALIDATE_URL))
+                        ? $article->cover_license
+                        : null,
                 ]),
                 'datePublished' => $article->published_at->toIso8601String(),
                 ...($lastEditorialUpdate ? ['dateModified' => $lastEditorialUpdate->toIso8601String()] : []),

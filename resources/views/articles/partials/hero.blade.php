@@ -26,6 +26,16 @@
     indovinata. Mai il vecchio container .article-premium__meta.
 --}}
 <header class="article-premium__hero kairus-tone-navy">
+  {{--
+      Cantiere 97 (100 cantieri Kairus). :onerrorSrc — stesso placeholder già
+      usato dal null-coalesce lato server in articolo.blade.php
+      ($cover = ... ?? 'hero-placeholder.svg', che copre solo cover_image
+      NULL/vuoto): senza questo prop, un cover_image valorizzato ma il cui
+      file è mancante/danneggiato su disco renderebbe un'immagine rotta
+      sulla superficie a più traffico del sito, senza alcun fallback lato
+      client — a differenza di categoria.blade.php (hero categoria), che
+      lo ha già.
+  --}}
   <x-responsive-image
       :diskName="$article->cover_image ?: null"
       :src="$cover"
@@ -33,6 +43,7 @@
       loading="eager"
       fetchpriority="high"
       :sizes="'(max-width: 900px) 100vw, 1240px'"
+      :onerrorSrc="asset('assets/img/hero-placeholder.svg')"
   />
   <div class="article-premium__overlay"></div>
 

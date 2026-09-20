@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
+use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -187,5 +188,60 @@ class ArticleCoverMetadataTest extends TestCase
         $response->assertSee('Wikimedia Commons', false);
         $response->assertSee('CC BY-SA 4.0', false);
         $response->assertSee('rel="noopener noreferrer"', false);
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). I test unitari
+     * (ArticleBodyImageServiceTest) coprono il servizio in isolamento —
+     * qui si verifica invece che articolo.blade.php lo invochi davvero
+     * (applyMediaAttribution() dopo applyLazyLoading()): un'immagine nel
+     * CORPO (non la cover) che corrisponde a un record della Libreria
+     * media con credito compilato deve mostrare quel credito sulla
+     * pagina pubblica renderizzata.
+     */
+    public function test_public_view_shows_credit_for_a_body_image_from_the_media_library(): void
+    {
+        $author = $this->author();
+        Media::create([
+            'user_id' => $author->id,
+            'filename' => 'nel-corpo.jpg',
+            'disk_name' => 'articles/body/nel-corpo.jpg',
+            'mime_type' => 'image/jpeg',
+            'size' => 4321,
+            'credit' => 'Credito Libreria Media',
+        ]);
+
+        $article = $this->publishedArticle($author, [
+            'body' => '<p>Testo prima.</p><img src="/assets/img/articles/body/nel-corpo.jpg" alt="Nel corpo"><p>Testo dopo.</p>',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertSee('<figure class="kairus-inline-media">', false);
+        $response->assertSee('Credito: Credito Libreria Media', false);
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). L'hero articolo (la superficie
+     * immagine a più traffico del sito) non aveva alcun fallback lato
+     * client se cover_image punta a un file mancante/danneggiato su disco
+     * — a differenza dell'hero categoria, che lo ha già. Il null-coalesce
+     * lato server ($cover = ... ?? 'hero-placeholder.svg' in
+     * articolo.blade.php) copre solo cover_image NULL/vuoto, mai questo
+     * caso.
+     */
+    public function test_public_view_hero_has_an_onerror_fallback_to_the_placeholder(): void
+    {
+        $author = $this->author();
+        $article = $this->publishedArticle($author, ['cover_image' => 'copertina.jpg']);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertSee(
+            'onerror="this.onerror=null;this.src=\''.asset('assets/img/hero-placeholder.svg').'\';"',
+            false
+        );
     }
 }

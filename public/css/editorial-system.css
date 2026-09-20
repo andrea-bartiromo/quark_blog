@@ -1491,6 +1491,29 @@
   color: var(--kairus-ink-soft);
 }
 
+/* ---- Credito immagini inline dalla Libreria media (Cantiere 97, 100
+   cantieri Kairus) ------------------------------------------------------
+   .article-premium__body img (public-premium.css) applica gia' margin:2rem 0
+   a OGNI immagine, wrapper o meno: qui il margine si sposta sul <figure>
+   (stesso spazio verticale del caso senza credito) e si azzera
+   sull'<img> stesso, cosi' figure+figcaption restano un blocco unico senza
+   uno spazio in piu' tra immagine e didascalia. */
+.kairus-article-body .kairus-inline-media {
+  margin: 2rem 0;
+}
+
+.kairus-article-body .kairus-inline-media img {
+  margin: 0;
+}
+
+.kairus-inline-media__credit {
+  display: block;
+  margin-top: var(--kairus-space-2xs);
+  font-size: var(--kairus-text-xs);
+  color: var(--kairus-ink-faint);
+  text-align: center;
+}
+
 /* ---- Blocco autore in sidebar (Prompt 122) --------------------------------
    Struttura e dati (nome/foto o iniziali/link profilo) invariati — solo i
    valori inline (display:flex, object-fit, colore/peso del link) diventano

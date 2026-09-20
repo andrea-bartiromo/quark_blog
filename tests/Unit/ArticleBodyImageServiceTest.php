@@ -2,7 +2,10 @@
 
 namespace Tests\Unit;
 
+use App\Models\Media;
+use App\Models\User;
 use App\Services\ArticleBodyImageService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithTestImages;
 use Tests\Concerns\UsesIsolatedPublicPath;
 use Tests\TestCase;
@@ -10,6 +13,7 @@ use Tests\TestCase;
 class ArticleBodyImageServiceTest extends TestCase
 {
     use InteractsWithTestImages;
+    use RefreshDatabase;
     use UsesIsolatedPublicPath;
 
     protected function setUp(): void
@@ -241,5 +245,142 @@ class ArticleBodyImageServiceTest extends TestCase
         $this->assertStringContainsString('width="800"', $result);
         $this->assertStringContainsString('height="200"', $result);
         $this->assertSame(2, substr_count($result, 'width='));
+    }
+
+    // ---- Cantiere 97 (100 cantieri Kairus): applyMediaAttribution() ----
+
+    private function mediaWithCredit(string $diskName, ?string $credit = 'Foto di Prova', ?string $license = null): Media
+    {
+        return Media::create([
+            'user_id' => User::factory()->create()->id,
+            'filename' => basename($diskName),
+            'disk_name' => $diskName,
+            'mime_type' => 'image/jpeg',
+            'size' => 1234,
+            'credit' => $credit,
+            'license' => $license,
+        ]);
+    }
+
+    public function test_an_image_matching_a_media_record_with_credit_is_wrapped_with_its_credit(): void
+    {
+        $this->mediaWithCredit('articles/covers/attributed.jpg', 'Mario Rossi');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<img src="/assets/img/articles/covers/attributed.jpg" alt="Foto">'
+        );
+
+        $this->assertStringContainsString('<figure class="kairus-inline-media">', $result);
+        $this->assertStringContainsString('<figcaption class="kairus-inline-media__credit">Credito: Mario Rossi</figcaption>', $result);
+        $this->assertStringContainsString('<img src="/assets/img/articles/covers/attributed.jpg" alt="Foto">', $result);
+    }
+
+    public function test_the_license_is_appended_to_the_caption_when_present(): void
+    {
+        $this->mediaWithCredit('articles/covers/licensed.jpg', 'Mario Rossi', 'CC BY 4.0');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<img src="/assets/img/articles/covers/licensed.jpg" alt="Foto">'
+        );
+
+        $this->assertStringContainsString('Credito: Mario Rossi · Licenza: CC BY 4.0', $result);
+    }
+
+    public function test_an_image_matching_a_media_record_without_credit_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/no-credit.jpg', credit: null);
+
+        $html = '<img src="/assets/img/articles/covers/no-credit.jpg" alt="Foto">';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+        $this->assertStringNotContainsString('kairus-inline-media', $result);
+    }
+
+    public function test_an_image_matching_a_media_record_with_a_blank_credit_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/blank-credit.jpg', credit: '');
+
+        $html = '<img src="/assets/img/articles/covers/blank-credit.jpg" alt="Foto">';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+    }
+
+    public function test_a_local_image_with_no_matching_media_record_is_never_wrapped(): void
+    {
+        $html = '<img src="/assets/img/articles/covers/not-in-library.jpg" alt="Foto">';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+    }
+
+    public function test_an_external_image_is_never_looked_up_or_wrapped(): void
+    {
+        $this->mediaWithCredit('foto.jpg', 'Chiunque');
+
+        $html = '<img src="https://esempio-esterno.test/foto.jpg" alt="Foto">';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+    }
+
+    public function test_only_the_matching_image_among_several_is_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/multi-attributed.jpg', 'Autore Uno');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<img src="/assets/img/articles/covers/multi-attributed.jpg" alt="A">'
+            .'<img src="/assets/img/articles/covers/multi-plain.jpg" alt="B">'
+        );
+
+        $this->assertSame(1, substr_count($result, '<figure class="kairus-inline-media">'));
+        $this->assertStringContainsString('Credito: Autore Uno', $result);
+        $this->assertStringContainsString('<img src="/assets/img/articles/covers/multi-plain.jpg" alt="B">', $result);
+    }
+
+    public function test_html_without_images_is_returned_unchanged_by_media_attribution(): void
+    {
+        $html = '<p>Solo testo.</p>';
+
+        $this->assertSame($html, $this->service()->applyMediaAttribution($html));
+    }
+
+    public function test_empty_html_is_returned_unchanged_by_media_attribution(): void
+    {
+        $this->assertSame('', $this->service()->applyMediaAttribution(''));
+    }
+
+    public function test_credit_and_license_text_are_html_escaped(): void
+    {
+        $this->mediaWithCredit(
+            'articles/covers/escaped.jpg',
+            '<script>alert(1)</script>',
+            '<b>Non HTML</b>'
+        );
+
+        $result = $this->service()->applyMediaAttribution(
+            '<img src="/assets/img/articles/covers/escaped.jpg" alt="Foto">'
+        );
+
+        $this->assertStringNotContainsString('<script>', $result);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $result);
+        $this->assertStringNotContainsString('<b>Non HTML</b>', $result);
+    }
+
+    public function test_dimensions_added_by_apply_lazy_loading_survive_a_subsequent_media_attribution_pass(): void
+    {
+        $this->placeLocalImage('articles/covers/chained.jpg', 640, 480);
+        $this->mediaWithCredit('articles/covers/chained.jpg', 'Autore Due');
+
+        $withLazy = $this->service()->applyLazyLoading(
+            '<img src="/assets/img/articles/covers/chained.jpg" alt="Foto">'
+        );
+        $result = $this->service()->applyMediaAttribution($withLazy);
+
+        $this->assertStringContainsString('width="640"', $result);
+        $this->assertStringContainsString('height="480"', $result);
+        $this->assertStringContainsString('loading="lazy"', $result);
+        $this->assertStringContainsString('Credito: Autore Due', $result);
     }
 }

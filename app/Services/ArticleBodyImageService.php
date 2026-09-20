@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Media;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -35,6 +36,13 @@ use DOMXPath;
  * esclusivamente in fase di rendering — stesso principio, stesso pattern
  * DOM (mai una regex su HTML) di TableOfContentsService::build(), con cui
  * questo servizio condivide la pipeline di rendering del corpo articolo.
+ *
+ * Cantiere 97 (100 cantieri Kairus): applyMediaAttribution(), un secondo
+ * metodo pubblico indipendente (stesso parsing DOM condiviso via
+ * parseFragment(), ma un passaggio separato — nomi diversi per
+ * responsabilita' diverse, mai un terzo comportamento nascosto dentro
+ * applyLazyLoading()), mostra credito/licenza delle immagini del corpo
+ * che provengono dalla Libreria media E hanno un credito compilato.
  */
 class ArticleBodyImageService
 {
@@ -55,10 +63,123 @@ class ArticleBodyImageService
 
     public function applyLazyLoading(string $html): string
     {
+        $parsed = $this->parseFragment($html);
+
+        if ($parsed === null) {
+            return $html;
+        }
+
+        [$dom, $root, $xpath] = $parsed;
+
+        $images = $xpath->query('.//img', $root);
+
+        if ($images === false || $images->length === 0) {
+            return $html;
+        }
+
+        foreach ($images as $image) {
+            /** @var DOMElement $image */
+            if (! $image->hasAttribute('loading')) {
+                $image->setAttribute('loading', 'lazy');
+            }
+
+            if (! $image->hasAttribute('decoding')) {
+                $image->setAttribute('decoding', 'async');
+            }
+
+            $this->applyIntrinsicSize($image);
+        }
+
+        return $this->innerHtml($dom, $root);
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Per ogni immagine locale del corpo
+     * il cui file corrisponde (per disk_name, stesso confronto per
+     * uguaglianza esatta gia' usato da MediaUsageService per le coperture —
+     * mai un "contiene" sul nome file) a un record della Libreria media CON
+     * credito compilato, avvolge l'immagine in <figure>+<figcaption> col
+     * credito (e la licenza, se compilata) — stesso testo "Credito:"/
+     * "Licenza:" gia' usato dal pannello "Informazioni sull'immagine" della
+     * cover (articles/partials/body.blade.php), ma inline, senza il
+     * pannello a comparsa: qui puo' comparire piu' volte nello stesso
+     * articolo, non ha senso richiedere un click per ciascuna.
+     *
+     * Una sola query batch (non una per immagine) per tutte le disk_name
+     * presenti nel frammento. Nessuna immagine SENZA credito compilato
+     * viene toccata: mantiene esattamente l'HTML esistente per il caso
+     * comune (la stragrande maggioranza delle immagini incollate nel corpo
+     * non proviene dalla Libreria media, o vi proviene senza credito
+     * compilato).
+     */
+    public function applyMediaAttribution(string $html): string
+    {
+        $parsed = $this->parseFragment($html);
+
+        if ($parsed === null) {
+            return $html;
+        }
+
+        [$dom, $root, $xpath] = $parsed;
+
+        $images = $xpath->query('.//img', $root);
+
+        if ($images === false || $images->length === 0) {
+            return $html;
+        }
+
+        $imagesWithDiskName = [];
+        $diskNames = [];
+
+        foreach ($images as $image) {
+            /** @var DOMElement $image */
+            $diskName = $this->resolveLocalDiskName($image->getAttribute('src'));
+
+            if ($diskName === null) {
+                continue;
+            }
+
+            $imagesWithDiskName[] = [$image, $diskName];
+            $diskNames[$diskName] = true;
+        }
+
+        if ($diskNames === []) {
+            return $html;
+        }
+
+        $mediaByDiskName = Media::query()
+            ->whereIn('disk_name', array_keys($diskNames))
+            ->whereNotNull('credit')
+            ->where('credit', '!=', '')
+            ->get(['disk_name', 'credit', 'license'])
+            ->keyBy('disk_name');
+
+        if ($mediaByDiskName->isEmpty()) {
+            return $html;
+        }
+
+        foreach ($imagesWithDiskName as [$image, $diskName]) {
+            $media = $mediaByDiskName->get($diskName);
+
+            if ($media === null) {
+                continue;
+            }
+
+            $this->wrapWithAttribution($dom, $image, $media);
+        }
+
+        return $this->innerHtml($dom, $root);
+    }
+
+    /**
+     * @return array{0: DOMDocument, 1: DOMElement, 2: DOMXPath}|null
+     */
+    private function parseFragment(string $html): ?array
+    {
         $trimmed = trim($html);
 
         if ($trimmed === '') {
-            return $html;
+            return null;
         }
 
         libxml_use_internal_errors(true);
@@ -82,33 +203,113 @@ class ArticleBodyImageService
         // silenzio, troncando l'articolo pubblicato (testo E immagini
         // successive). Se il wrapper non e' rimasto l'unico nodo di primo
         // livello del documento sintetico, il parsing e' compromesso:
-        // meglio restituire l'HTML originale invariato (nessun
-        // loading="lazy" aggiunto quella volta) che rischiare di troncare
-        // un articolo pubblicato.
-        if ($root === null || $root->nextSibling !== null) {
-            return $html;
+        // meglio restituire l'HTML originale invariato (nessuna modifica
+        // applicata quella volta) che rischiare di troncare un articolo
+        // pubblicato.
+        if (! $root instanceof DOMElement || $root->nextSibling !== null) {
+            return null;
         }
 
-        $images = $xpath->query('.//img', $root);
+        return [$dom, $root, $xpath];
+    }
 
-        if ($images === false || $images->length === 0) {
-            return $html;
+    /**
+     * Avvolge l'immagine in <figure class="kairus-inline-media"> con una
+     * <figcaption> di credito/licenza, riusando i nodi DOM esistenti
+     * (nessuna ricostruzione da stringa: l'immagine e i suoi attributi
+     * restano esattamente quelli gia' presenti, incluso qualunque
+     * width/height/loading gia' applicato da applyLazyLoading()).
+     */
+    private function wrapWithAttribution(DOMDocument $dom, DOMElement $image, Media $media): void
+    {
+        $parent = $image->parentNode;
+
+        if ($parent === null) {
+            return;
         }
 
-        foreach ($images as $image) {
-            /** @var DOMElement $image */
-            if (! $image->hasAttribute('loading')) {
-                $image->setAttribute('loading', 'lazy');
+        $figure = $dom->createElement('figure');
+        $figure->setAttribute('class', 'kairus-inline-media');
+
+        $parent->replaceChild($figure, $image);
+        $figure->appendChild($image);
+
+        $figcaption = $dom->createElement('figcaption');
+        $figcaption->setAttribute('class', 'kairus-inline-media__credit');
+
+        $creditText = $dom->createTextNode('Credito: '.$media->credit);
+        $figcaption->appendChild($creditText);
+
+        if (filled($media->license)) {
+            $figcaption->appendChild($dom->createTextNode(' · Licenza: '.$media->license));
+        }
+
+        $figure->appendChild($figcaption);
+    }
+
+    /**
+     * Come resolveLocalImagePath(), ma restituisce il disk_name (percorso
+     * RELATIVO a /assets/img/, es. "articles/covers/foto.jpg" — Media.disk_name
+     * puo' includere sottocartelle, non e' mai solo il nome file: stesso
+     * valore costruito da public_path('assets/img/'.$media->disk_name) in
+     * MediaController, mai un basename()) invece del path assoluto —
+     * confronto per uguaglianza esatta, stesso approccio gia' in uso da
+     * MediaUsageService per le coperture. A differenza di
+     * resolveLocalImagePath(), NON verifica is_file(): una disk_name che
+     * non corrisponde a nessun record Media (o che punta a un file gia'
+     * cancellato dalla Libreria) semplicemente non produce alcun match
+     * nella query batch a valle — comportamento identico a un'immagine
+     * locale qualunque, mai un errore; verificare l'esistenza del file qui
+     * sarebbe una lettura disco superflua, la query batch e' gia' l'unica
+     * fonte di verita' su cosa esiste davvero in Libreria.
+     */
+    private function resolveLocalDiskName(string $src): ?string
+    {
+        $path = $this->normalizeLocalPath($src);
+
+        return $path !== null
+            ? ltrim(substr($path, strlen(self::LOCAL_IMAGE_PATH_PREFIX)), '/')
+            : null;
+    }
+
+    /**
+     * Normalizza e valida un src di <img> a percorso pubblico locale
+     * (es. "/assets/img/foo.webp"), condiviso da resolveLocalImagePath()
+     * (che poi verifica anche is_file()) e resolveLocalDiskName() (che si
+     * ferma qui). Stessa unica logica di validazione host/prefisso/
+     * traversal per entrambi — nessuna duplicazione che potrebbe divergere
+     * nel tempo.
+     */
+    private function normalizeLocalPath(string $src): ?string
+    {
+        $src = trim($src);
+
+        if ($src === '') {
+            return null;
+        }
+
+        $host = parse_url($src, PHP_URL_HOST);
+        $path = parse_url($src, PHP_URL_PATH);
+
+        if ($path === null || $path === false || $path === '') {
+            return null;
+        }
+
+        if ($host !== null) {
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+            if ($appHost === null || $appHost === false || strcasecmp($host, (string) $appHost) !== 0) {
+                return null;
             }
-
-            if (! $image->hasAttribute('decoding')) {
-                $image->setAttribute('decoding', 'async');
-            }
-
-            $this->applyIntrinsicSize($image);
         }
 
-        return $this->innerHtml($dom, $root);
+        $path = rawurldecode($path);
+
+        if (! str_starts_with($path, self::LOCAL_IMAGE_PATH_PREFIX) || str_contains($path, '..')) {
+            return null;
+        }
+
+        return $path;
     }
 
     /**
@@ -157,30 +358,9 @@ class ArticleBodyImageService
      */
     private function resolveLocalImagePath(string $src): ?string
     {
-        $src = trim($src);
+        $path = $this->normalizeLocalPath($src);
 
-        if ($src === '') {
-            return null;
-        }
-
-        $host = parse_url($src, PHP_URL_HOST);
-        $path = parse_url($src, PHP_URL_PATH);
-
-        if ($path === null || $path === false || $path === '') {
-            return null;
-        }
-
-        if ($host !== null) {
-            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-
-            if ($appHost === null || $appHost === false || strcasecmp($host, (string) $appHost) !== 0) {
-                return null;
-            }
-        }
-
-        $path = rawurldecode($path);
-
-        if (! str_starts_with($path, self::LOCAL_IMAGE_PATH_PREFIX) || str_contains($path, '..')) {
+        if ($path === null) {
             return null;
         }
 
