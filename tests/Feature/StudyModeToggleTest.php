@@ -54,6 +54,36 @@ class StudyModeToggleTest extends TestCase
         $response->assertSee('Modalità studio');
     }
 
+    public function test_the_toggle_has_a_mobile_copy_before_the_article_body(): void
+    {
+        // Regressione Codex (P2, PR #652): sotto i 900px .article-premium__layout
+        // collassa a colonna singola SENZA riordinare il DOM, quindi senza una
+        // copia in cima al contenuto principale un lettore mobile dovrebbe
+        // scorrere oltre l'intero articolo prima di poter attivare la modalità
+        // pensata proprio per leggerlo con più agio. Stesso pattern già in uso
+        // da toc.blade.php (toc-panel--mobile/--desktop).
+        $article = $this->article();
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertSeeInOrder([
+            'study-mode-toggle--mobile',
+            "Corpo dell'articolo.",
+            'study-mode-toggle--desktop',
+        ], false);
+
+        // Frammento unico del tag <button> (non compare nel selettore
+        // querySelectorAll('[data-study-mode-toggle]') dello script, a
+        // differenza della sola stringa 'data-study-mode-toggle').
+        $content = $response->getContent();
+        $this->assertSame(
+            2,
+            substr_count($content, 'data-study-mode-toggle'."\n".'          data-label-active='),
+            'Attese esattamente due istanze del pulsante (mobile + desktop).'
+        );
+    }
+
     public function test_the_anti_fouc_script_is_present_in_the_page_head(): void
     {
         $article = $this->article();

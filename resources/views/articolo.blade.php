@@ -124,6 +124,13 @@
         <div class="article-premium__layout kairus-sidebar-layout">
             <main>
                 @include('articles.partials.toc', ['tocVariant' => 'toc-panel--mobile'])
+                {{--
+                    Cantiere 95 — variante mobile del toggle "Modalità
+                    studio", prima del corpo articolo: stesso motivo del
+                    toc-panel--mobile appena sopra, vedi
+                    articles/partials/study-mode-toggle.blade.php.
+                --}}
+                @include('articles.partials.study-mode-toggle', ['studyModeVariant' => 'study-mode-toggle--mobile'])
                 @include('articles.partials.body')
                 {{--
                     Trust Layer — riconciliazione Kairus (#516). Fonti
@@ -146,7 +153,7 @@
                 @include('articles.partials.toc', ['tocVariant' => 'toc-panel--desktop'])
                 @include('articles.partials.author-card')
                 @include('articles.partials.save-for-later')
-                @include('articles.partials.study-mode-toggle')
+                @include('articles.partials.study-mode-toggle', ['studyModeVariant' => 'study-mode-toggle--desktop'])
                 @include('articles.partials.share-card')
                 @include('components.sidebar')
             </aside>

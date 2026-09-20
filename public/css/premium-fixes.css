@@ -222,6 +222,14 @@
   display: none;
 }
 
+/* Cantiere 95 (100 cantieri Kairus) — stesso pattern di .toc-panel--mobile
+   qui sopra, stesso motivo: due istanze dello stesso toggle "Modalità
+   studio" (vedi articles/partials/study-mode-toggle.blade.php), una sola
+   visibile alla volta secondo il breakpoint sotto. */
+.study-mode-toggle--mobile {
+  display: none;
+}
+
 .article-premium__body h2,
 .article-premium__body h3 {
   scroll-margin-top: calc(var(--header-height) + 1rem);
@@ -352,6 +360,14 @@ button[type="submit"]:hover {
   }
 
   .toc-panel--desktop {
+    display: none !important;
+  }
+
+  .study-mode-toggle--mobile {
+    display: block;
+  }
+
+  .study-mode-toggle--desktop {
     display: none !important;
   }
 }

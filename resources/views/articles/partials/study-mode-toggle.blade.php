@@ -16,8 +16,20 @@
     già applicato la classe su <html> PRIMA del primo paint, quindi il
     testo è già nell'aspetto corretto: solo l'aria-pressed/etichetta del
     pulsante restano da allineare.
+
+    Incluso due volte con varianti diverse (study-mode-toggle--mobile in
+    cima al contenuto principale, study-mode-toggle--desktop nella
+    colonna laterale) — stesso pattern già stabilito da toc.blade.php,
+    stessa motivazione: senza duplicarlo, un lettore su mobile (layout a
+    colonna singola sotto i 900px, ordine DOM invariato) dovrebbe
+    scorrere oltre l'intero articolo prima di poter attivare la modalità
+    pensata proprio per leggerlo con più agio (Codex, PR #652). Il CSS ne
+    mostra una sola per volta secondo il breakpoint; lo script wiring
+    (study-mode-script.blade.php) gestisce entrambe le istanze come un
+    unico stato condiviso, stesso pattern già in uso da
+    saved-articles-script.blade.php per data-save-for-later.
 --}}
-<div class="article-premium__panel" data-study-mode-panel>
+<div class="article-premium__panel {{ $studyModeVariant }}" data-study-mode-panel>
   <h3>Modalità studio</h3>
   <button type="button"
           class="kairus-focusable btn-save-for-later"
