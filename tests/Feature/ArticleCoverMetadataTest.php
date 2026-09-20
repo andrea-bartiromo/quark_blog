@@ -303,9 +303,10 @@ class ArticleCoverMetadataTest extends TestCase
      * body.blade.php (dove vive quel pannello) solo piu' avanti nello
      * stesso documento: il lookup risolveva sempre null, e la condizione
      * impediva la registrazione stessa del listener. Il lookup deve stare
-     * DENTRO il callback dell'evento 'error', mai prima.
+     * DENTRO una funzione di riconciliazione richiamata dal callback
+     * dell'evento 'error', mai risolto prima che l'evento scatti.
      */
-    public function test_cover_info_panel_lookup_happens_inside_the_error_callback_not_before(): void
+    public function test_cover_info_panel_lookup_happens_inside_a_reconcile_function_not_before(): void
     {
         $author = $this->author();
         $article = $this->publishedArticle($author, [
@@ -316,8 +317,38 @@ class ArticleCoverMetadataTest extends TestCase
         $response = $this->get(route('articolo', $article->slug));
 
         $this->assertMatchesRegularExpression(
-            "/addEventListener\('error', function \(\) \{[\s\S]*?document\.getElementById\('cover-info-panel'\)[\s\S]*?\}\);/",
+            "/function reconcile\(\)\s*\{[\s\S]*?document\.getElementById\('cover-info-panel'\)[\s\S]*?\}/",
             $response->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            "/addEventListener\('error', function \(\) \{\s*failed = true;\s*reconcile\(\);\s*\}\);/",
+            $response->getContent()
+        );
+    }
+
+    /**
+     * Trovato da Codex (P2, undicesima occorrenza): spostare il lookup
+     * dentro il callback riduce ma non elimina la corsa — l'<img> hero e'
+     * eager e ad alta priorita', un fallimento rapido puo' scattare PRIMA
+     * che il parser HTML abbia finito di analizzare il resto del
+     * documento (dove vive il pannello), non solo prima di questo
+     * script. Un secondo tentativo di riconciliazione deve scattare su
+     * DOMContentLoaded (garantito dopo che l'intero documento e' stato
+     * analizzato), per coprire anche questo ordine.
+     */
+    public function test_reconciliation_also_retries_on_domcontentloaded(): void
+    {
+        $author = $this->author();
+        $article = $this->publishedArticle($author, [
+            'cover_image' => 'copertina.jpg',
+            'cover_credit' => 'Foto di Mario Rossi',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertSee(
+            "document.addEventListener('DOMContentLoaded', reconcile)",
+            false
         );
     }
 }

@@ -68,20 +68,50 @@
       solo piu' avanti nello stesso documento. Il lookup risolveva sempre
       null, e la condizione impediva la registrazione stessa del
       listener. Il lookup del pannello e' ora DENTRO il callback
-      dell'evento 'error', non prima: quando quel callback scatta
-      davvero (sempre dopo che l'intero documento e' stato analizzato),
-      il pannello esiste gia' nel DOM.
+      dell'evento 'error', non prima.
+
+      Trovato in review (Codex, P2, undicesima occorrenza): spostare il
+      lookup dentro il callback riduce ma non elimina la corsa — questa
+      <img> e' eager e ad alta priorita': un fallimento rapido (file
+      mancante, risposta quasi immediata da un server sullo stesso
+      dominio) puo' scattare PRIMA che il parser HTML abbia finito di
+      analizzare il resto del documento (dove vive il pannello), non solo
+      prima di questo script. Un solo evento non basta: l'handler 'error'
+      ora si limita a REGISTRARE il fallimento (una variabile, sempre
+      disponibile subito perche' riguarda solo l'<img> stesso, gia'
+      presente) e a tentare la riconciliazione; un secondo tentativo
+      scatta su DOMContentLoaded (garantito DOPO che l'intero documento,
+      pannello incluso, e' stato analizzato) solo se il documento non era
+      ancora pronto quando questo script e' stato eseguito — copre
+      entrambi gli ordini possibili (errore prima o dopo il parsing
+      completo) senza ipotesi sulla velocita' relativa dei due.
   --}}
   <script>
   (function () {
       var img = document.getElementById('article-hero-cover');
-      if (img) {
-          img.addEventListener('error', function () {
-              var info = document.getElementById('cover-info-panel');
-              if (info) {
-                  info.hidden = true;
-              }
-          });
+      if (!img) {
+          return;
+      }
+
+      var failed = false;
+
+      function reconcile() {
+          if (!failed) {
+              return;
+          }
+          var info = document.getElementById('cover-info-panel');
+          if (info) {
+              info.hidden = true;
+          }
+      }
+
+      img.addEventListener('error', function () {
+          failed = true;
+          reconcile();
+      });
+
+      if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', reconcile);
       }
   })();
   </script>
