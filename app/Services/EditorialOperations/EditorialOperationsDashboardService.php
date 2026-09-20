@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\ArticleMaintenanceTask;
 use App\Models\ContentCluster;
 use App\Models\ContentDistributionDraft;
+use App\Models\InternalIssueReport;
 use App\Services\ContentClusters\PercorsoCoverageAuditService;
 use App\Services\ContentClusters\PercorsoPublicationReadinessService;
 use App\Services\ContentGraph\ContentGraphCoverageService;
@@ -47,6 +48,11 @@ use Illuminate\Support\Collection;
  * sezioni: MAI chiamare `EditorialMaintenanceQueueService::
  * syncNewCandidates()` da qui, quella resta un'azione della sua pagina
  * dedicata.
+ *
+ * Cantiere 88 (programma "100 cantieri Kairus"): "Inbox interna issue
+ * editoriali/tecniche" — integrata qui fin dal suo stesso PR, seguendo lo
+ * stesso principio del Cantiere 86 invece di aspettare un cantiere
+ * futuro dedicato a "wire the newest tool in".
  */
 class EditorialOperationsDashboardService
 {
@@ -449,6 +455,18 @@ class EditorialOperationsDashboardService
             ])
             ->values();
 
+        // Cantiere 88 — inbox interna issue editoriali/tecniche: stesso
+        // trattamento già riservato alla coda di manutenzione sopra (una
+        // segnalazione aperta/in lavorazione è un problema da mostrare,
+        // risolta/ignorata non lo è più) — riusa lo scope già scritto sul
+        // modello (openOrInProgress()), mai una nuova query di stato scritta
+        // qui.
+        $internalIssueReports = InternalIssueReport::query()
+            ->openOrInProgress()
+            ->with('article:id,title,slug')
+            ->orderBy('created_at')
+            ->get();
+
         // Cantiere 86 — bozze di distribuzione (Cantiere 85): a differenza
         // della coda di manutenzione, una bozza in draft/reviewed/approved
         // non è un problema — è lavoro editoriale in corso normale, stesso
@@ -482,7 +500,8 @@ class EditorialOperationsDashboardService
             + $percorsiOperational['actionable_pillar_count']
             + count($nonPublishableMembers)
             + $contentGraphActionableTotal
-            + $maintenanceQueue->count();
+            + $maintenanceQueue->count()
+            + $internalIssueReports->count();
 
         return [
             // Missione 26 (Fase D — Editorial Operations Command Center):
@@ -596,6 +615,22 @@ class EditorialOperationsDashboardService
                 'pending_count' => $maintenanceQueue->count(),
                 'items' => $maintenanceQueue->all(),
                 'tool_url' => route('admin.editorial-maintenance-queue'),
+            ],
+            // Cantiere 88 — inbox interna issue editoriali/tecniche. Sola
+            // lettura: nessuna scrittura avviene qui, vedi docblock della
+            // classe.
+            'inbox_interna' => [
+                'pending_count' => $internalIssueReports->count(),
+                'items' => $internalIssueReports->map(fn (InternalIssueReport $report) => [
+                    'report_id' => $report->id,
+                    'type' => $report->type,
+                    'title' => $report->title,
+                    'status' => $report->status,
+                    'priority' => $report->priority,
+                    'article_id' => $report->article_id,
+                    'article_title' => $report->article?->title,
+                ])->values()->all(),
+                'tool_url' => route('admin.internal-issue-reports.index'),
             ],
         ];
     }

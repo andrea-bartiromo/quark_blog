@@ -189,6 +189,15 @@
     <a href="{{ $snapshot['distribuzione']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;">In corso (bozza/revisionata/approvata) — Bozze →</a>
   </div>
 
+  {{-- Cantiere 88 (programma "100 cantieri Kairus"): inbox interna issue
+       editoriali/tecniche integrata nell'unica vista editoriale, fin dal
+       proprio PR (stesso principio del Cantiere 86). --}}
+  <div style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;">
+    <div style="font-family:var(--font-ui);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#6b7280;">Inbox interna</div>
+    <div style="font-size:1.9rem;font-weight:700;margin:.35rem 0;">{{ $snapshot['inbox_interna']['pending_count'] }}</div>
+    <a href="{{ $snapshot['inbox_interna']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;">Aperte/in lavorazione — Inbox →</a>
+  </div>
+
 </div>
 
 <section style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;margin-bottom:1.25rem;">
@@ -288,6 +297,31 @@
     </ul>
   @endif
   <a href="{{ $snapshot['manutenzione_editoriale']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;display:inline-block;margin-top:.6rem;">Apri la coda di manutenzione →</a>
+</section>
+
+{{-- Cantiere 88 (programma "100 cantieri Kairus"): inbox interna issue
+     editoriali/tecniche integrata nell'unica vista editoriale — sola
+     lettura, nessuna azione qui: la pagina dedicata resta l'unico posto
+     per assegnare responsabile/priorità/stato. --}}
+<section style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;margin-bottom:1.25rem;">
+  <h2 style="font-size:1rem;margin:0 0 .75rem;">Inbox interna</h2>
+  @if(empty($snapshot['inbox_interna']['items']))
+    <p style="font-size:.82rem;color:#6b7280;margin:0;">Nessuna segnalazione aperta o in lavorazione.</p>
+  @else
+    <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.4rem;">
+      @foreach($snapshot['inbox_interna']['items'] as $row)
+        <li style="font-size:.85rem;">
+          <span style="font-weight:600;color:{{ $row['priority'] === 'high' ? '#b91c1c' : '#374151' }};">{{ \App\Models\InternalIssueReport::typeOptions()[$row['type']] ?? $row['type'] }}</span>
+          {{ $row['title'] }}
+          @if($row['article_title'])
+            <a href="{{ route('admin.articles.edit', $row['article_id']) }}" style="color:#0d9488;"> — {{ $row['article_title'] }}</a>
+          @endif
+          <span style="color:#6b7280;"> · {{ \App\Models\InternalIssueReport::statusOptions()[$row['status']] ?? $row['status'] }}</span>
+        </li>
+      @endforeach
+    </ul>
+  @endif
+  <a href="{{ $snapshot['inbox_interna']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;display:inline-block;margin-top:.6rem;">Apri l'inbox interna →</a>
 </section>
 
 {{-- Cantiere 86: bozze di distribuzione (Cantiere 85) integrate

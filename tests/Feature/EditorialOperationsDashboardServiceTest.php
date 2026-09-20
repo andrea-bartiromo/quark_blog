@@ -8,6 +8,7 @@ use App\Models\ArticleMaintenanceTask;
 use App\Models\Concept;
 use App\Models\ContentCluster;
 use App\Models\ContentDistributionDraft;
+use App\Models\InternalIssueReport;
 use App\Models\SearchConsoleQuery;
 use App\Models\User;
 use App\Services\ContentDistribution\ContentDistributionDraftService;
@@ -102,6 +103,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertSame([], $snapshot['distribuzione']['items']);
         $this->assertSame(0, $snapshot['manutenzione_editoriale']['pending_count']);
         $this->assertSame([], $snapshot['manutenzione_editoriale']['items']);
+        $this->assertSame(0, $snapshot['inbox_interna']['pending_count']);
+        $this->assertSame([], $snapshot['inbox_interna']['items']);
     }
 
     /**
@@ -188,7 +191,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
             + $snapshot['content_graph_actionable']['total']
-            + $snapshot['manutenzione_editoriale']['pending_count'];
+            + $snapshot['manutenzione_editoriale']['pending_count']
+            + $snapshot['inbox_interna']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
         $this->assertSame('DA_RIVEDERE', $snapshot['salute_operativa']['status']);
@@ -234,6 +238,83 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertSame('24+', $snapshot['manutenzione_editoriale']['items'][0]['tier']);
         $this->assertSame(ArticleMaintenanceTask::PRIORITY_MEDIUM, $snapshot['manutenzione_editoriale']['items'][0]['priority']);
         $this->assertSame(0, ArticleMaintenanceTask::count());
+    }
+
+    /**
+     * Cantiere 88 — inbox interna issue editoriali/tecniche integrata
+     * nell'unica vista editoriale fin dal proprio PR (stesso principio del
+     * Cantiere 86, vedi il docblock della classe). Sola lettura: riusa lo
+     * scope openOrInProgress() già scritto sul modello, mai una nuova
+     * query di stato qui.
+     */
+    public function test_an_open_internal_issue_report_appears_and_counts_as_an_open_problem(): void
+    {
+        $article = $this->article('inbox-interna-operations-test', Article::STATUS_PUBLISHED, now()->subDay());
+        $report = InternalIssueReport::create([
+            'type' => InternalIssueReport::TYPE_TECHNICAL,
+            'title' => 'Il pulsante di upload non risponde',
+            'status' => InternalIssueReport::STATUS_OPEN,
+            'article_id' => $article->id,
+        ]);
+
+        $snapshot = $this->service()->snapshot();
+
+        $this->assertSame(1, $snapshot['inbox_interna']['pending_count']);
+        $this->assertSame($report->id, $snapshot['inbox_interna']['items'][0]['report_id']);
+        $this->assertSame($article->id, $snapshot['inbox_interna']['items'][0]['article_id']);
+        $this->assertSame(route('admin.internal-issue-reports.index'), $snapshot['inbox_interna']['tool_url']);
+
+        $expectedOpenProblems = count($snapshot['da_sistemare'])
+            + count($snapshot['contenuti_isolati'])
+            + count($snapshot['contenuti_senza_concept'])
+            + count($snapshot['programmati_non_assegnati'])
+            + $snapshot['percorsi_operativi']['actionable_readiness_count']
+            + $snapshot['percorsi_operativi']['actionable_order_count']
+            + count($snapshot['seo']['violations'])
+            + collect($snapshot['da_pubblicare'])->where('overdue', true)->count()
+            + collect($snapshot['da_pubblicare'])->where('collision', true)->count()
+            + count($snapshot['contenuti_da_aggiornare'])
+            + $snapshot['percorsi_operativi']['actionable_pillar_count']
+            + count($snapshot['percorsi_non_publishable_members'])
+            + $snapshot['content_graph_actionable']['total']
+            + $snapshot['manutenzione_editoriale']['pending_count']
+            + $snapshot['inbox_interna']['pending_count'];
+
+        $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
+        $this->assertSame('DA_RIVEDERE', $snapshot['salute_operativa']['status']);
+    }
+
+    public function test_an_in_progress_internal_issue_report_appears_and_counts_as_an_open_problem(): void
+    {
+        InternalIssueReport::create([
+            'type' => InternalIssueReport::TYPE_EDITORIAL,
+            'title' => 'Verifica una fonte citata',
+            'status' => InternalIssueReport::STATUS_IN_PROGRESS,
+        ]);
+
+        $snapshot = $this->service()->snapshot();
+
+        $this->assertSame(1, $snapshot['inbox_interna']['pending_count']);
+    }
+
+    public function test_a_resolved_internal_issue_report_does_not_appear_or_count(): void
+    {
+        InternalIssueReport::create([
+            'type' => InternalIssueReport::TYPE_TECHNICAL,
+            'title' => 'Bug già risolto',
+            'status' => InternalIssueReport::STATUS_RESOLVED,
+            'resolved_at' => now(),
+        ]);
+        InternalIssueReport::create([
+            'type' => InternalIssueReport::TYPE_TECHNICAL,
+            'title' => 'Segnalazione ignorata',
+            'status' => InternalIssueReport::STATUS_DISMISSED,
+        ]);
+
+        $snapshot = $this->service()->snapshot();
+
+        $this->assertSame(0, $snapshot['inbox_interna']['pending_count']);
+        $this->assertSame([], $snapshot['inbox_interna']['items']);
     }
 
     public function test_snapshot_aggregates_real_sources_and_marks_unavailable_sections_explicitly(): void
@@ -832,7 +913,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
             + $snapshot['content_graph_actionable']['total']
-            + $snapshot['manutenzione_editoriale']['pending_count'];
+            + $snapshot['manutenzione_editoriale']['pending_count']
+            + $snapshot['inbox_interna']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
         $this->assertGreaterThan(0, $snapshot['salute_operativa']['open_problems_total']);
@@ -900,7 +982,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
             + $snapshot['content_graph_actionable']['total']
-            + $snapshot['manutenzione_editoriale']['pending_count'];
+            + $snapshot['manutenzione_editoriale']['pending_count']
+            + $snapshot['inbox_interna']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
     }
@@ -1031,7 +1114,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
             + $snapshot['content_graph_actionable']['total']
-            + $snapshot['manutenzione_editoriale']['pending_count'];
+            + $snapshot['manutenzione_editoriale']['pending_count']
+            + $snapshot['inbox_interna']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
         $this->assertSame($expectedOpenProblems === 0 ? 'SANA' : 'DA_RIVEDERE', $snapshot['salute_operativa']['status']);
@@ -1070,7 +1154,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
             + $snapshot['content_graph_actionable']['total']
-            + $snapshot['manutenzione_editoriale']['pending_count'];
+            + $snapshot['manutenzione_editoriale']['pending_count']
+            + $snapshot['inbox_interna']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
     }

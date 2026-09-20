@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\EditorialMaintenanceQueueController;
 use App\Http\Controllers\Admin\EditorialOperationsDashboardController;
 use App\Http\Controllers\Admin\EditorialOpportunityDecisionController;
 use App\Http\Controllers\Admin\EditorialQualityAuditController;
+use App\Http\Controllers\Admin\InternalIssueReportController;
 use App\Http\Controllers\Admin\InternalLinkAuditController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MediaFolderController;
@@ -346,6 +347,12 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     // Manutenzione editoriale (Cantiere 77: coda owner/priorità sui candidati del Cantiere 76)
     Route::get('/manutenzione-editoriale', [EditorialMaintenanceQueueController::class, 'index'])->name('editorial-maintenance-queue');
     Route::patch('/manutenzione-editoriale/{articleMaintenanceTask}', [EditorialMaintenanceQueueController::class, 'update'])->name('editorial-maintenance-queue.update');
+
+    // Cantiere 88 (programma "100 cantieri Kairus"): inbox interna issue editoriali/tecniche
+    Route::get('/segnalazioni-interne', [InternalIssueReportController::class, 'index'])->name('internal-issue-reports.index');
+    Route::get('/segnalazioni-interne/nuova', [InternalIssueReportController::class, 'create'])->name('internal-issue-reports.create');
+    Route::post('/segnalazioni-interne', [InternalIssueReportController::class, 'store'])->name('internal-issue-reports.store');
+    Route::patch('/segnalazioni-interne/{internalIssueReport}', [InternalIssueReportController::class, 'update'])->name('internal-issue-reports.update');
 
     // Statistiche e log
     Route::get('/stats', [StatsController::class, 'index'])->name('stats');
