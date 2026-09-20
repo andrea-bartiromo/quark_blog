@@ -642,7 +642,10 @@ class EditorialQualityChecker
 
         $previousLibxmlState = libxml_use_internal_errors(true);
         $dom = new DOMDocument('1.0', 'UTF-8');
-        $dom->loadHTML('<?xml encoding="UTF-8"><div>'.$html.'</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        $dom->loadHTML(
+            '<?xml encoding="UTF-8"><div>'.$html.'</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
         libxml_clear_errors();
         libxml_use_internal_errors($previousLibxmlState);
 
@@ -655,26 +658,36 @@ class EditorialQualityChecker
         $collecting = false;
         $sectionHeadingLevel = null;
 
-        foreach ($wrapper->childNodes as $node) {
+        foreach ($wrapper->getElementsByTagName('*') as $node) {
             if (! $node instanceof DOMElement) {
                 continue;
             }
 
             $tag = strtolower($node->tagName);
-            $headingLevel = preg_match('/^h([1-6])$/', $tag, $m) === 1 ? (int) $m[1] : null;
+            $headingLevel = preg_match('/^h([1-6])$/', $tag, $m) === 1
+                ? (int) $m[1]
+                : null;
 
-            if (! $collecting) {
-                if ($headingLevel !== null && in_array($tag, self::SOURCES_HEADING_TAGS, true) && $this->isSourcesHeadingLabel($node->textContent)) {
-                    $collecting = true;
-                    $sectionHeadingLevel = $headingLevel;
-                }
+            if (
+                $headingLevel !== null
+                && in_array($tag, self::SOURCES_HEADING_TAGS, true)
+                && $this->isSourcesHeadingLabel($node->textContent)
+            ) {
+                $collecting = true;
+                $sectionHeadingLevel = $headingLevel;
 
                 continue;
             }
 
+            if (! $collecting) {
+                continue;
+            }
+
             if ($headingLevel !== null && $headingLevel <= $sectionHeadingLevel) {
-                // Heading di livello pari o superiore: la sezione fonti finisce qui.
-                return false;
+                $collecting = false;
+                $sectionHeadingLevel = null;
+
+                continue;
             }
 
             if ($this->nodeHasSubstantialSourceContent($node)) {
