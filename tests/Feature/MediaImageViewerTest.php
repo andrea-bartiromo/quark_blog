@@ -205,62 +205,30 @@ class MediaImageViewerTest extends TestCase
 
     /**
      * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
-     * quarta occorrenza): l'onerror sull'<img> (hero/dialog) non
-     * raggiungeva il trigger <a href> — il fallback esplicito senza
-     * JavaScript (vedi test sopra). Se lo script esterno media-viewer.js
-     * non si carica ma gli handler inline restano attivi, un probe
-     * Image() autonomo (nessuna dipendenza esterna) corregge anche l'href
-     * del trigger quando $onerrorSrc e' valorizzato.
+     * nona occorrenza, con due bug distinti nello stesso giro): i round
+     * 4-8 avevano introdotto un meccanismo via via piu' elaborato (probe
+     * Image() per correggere l'href del trigger quando lo script esterno
+     * media-viewer.js non si carica), ma il round 9 ha trovato due bug di
+     * correttezza genuini nell'ultima versione (callback di navigazione
+     * scartato, riferimento al dialog sempre null per ordine del DOM) —
+     * il terzo giro consecutivo di bug reali sullo stesso meccanismo, per
+     * un edge-case secondario mai richiesto dallo scopo originale del
+     * cantiere. Rimosso interamente: l'href torna statico, come per
+     * qualunque altro chiamante di questo componente. Qui si verifica
+     * solo che NON compaia piu' alcun probe/listener quando $onerrorSrc
+     * e' valorizzato.
      */
-    public function test_trigger_href_gets_a_client_side_fallback_probe_when_onerror_src_is_set(): void
+    public function test_no_fallback_probe_or_click_handler_even_when_onerror_src_is_set(): void
     {
         $html = $this->render(
             'src="/assets/img/cover.jpg" alt="Alt" :onerrorSrc="$fallback"',
             ['fallback' => '/assets/img/placeholder.svg']
         );
-
-        $this->assertStringContainsString('id="'.$this->extractTargetId($html).'-trigger"', $html);
-        $this->assertStringContainsString("probe.src = '\\/assets\\/img\\/cover.jpg'", $html);
-        $this->assertStringContainsString("trigger.href = '\\/assets\\/img\\/placeholder.svg'", $html);
-    }
-
-    public function test_no_fallback_probe_script_when_onerror_src_is_absent(): void
-    {
-        $html = $this->render('src="/assets/img/cover.jpg" alt="Alt"');
 
         $this->assertStringNotContainsString('new Image()', $html);
-    }
-
-    /**
-     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
-     * settima occorrenza): il probe partiva SUBITO al caricamento della
-     * pagina, scaricando la copertina a piena risoluzione anche per chi
-     * non apre mai il dialog — un download extra non richiesto, che pesa
-     * soprattutto su mobile e puo' competere con la richiesta LCP. Il
-     * probe deve partire solo al primo segnale di interazione col
-     * trigger (hover/focus/touch), mai incondizionatamente all'esecuzione
-     * dello script.
-     */
-    public function test_fallback_probe_is_deferred_to_trigger_interaction_not_run_eagerly(): void
-    {
-        $html = $this->render(
-            'src="/assets/img/cover.jpg" alt="Alt" :onerrorSrc="$fallback"',
-            ['fallback' => '/assets/img/placeholder.svg']
-        );
-
-        $this->assertStringContainsString("addEventListener('pointerenter'", $html);
-        $this->assertStringContainsString("addEventListener('focus'", $html);
-        $this->assertStringContainsString("addEventListener('touchstart'", $html);
-
-        // probe.src = ... deve comparire DENTRO la funzione probeOnce()
-        // (prima della sua chiusura, individuata qui dal successivo
-        // trigger.addEventListener), mai eseguita direttamente al
-        // caricamento dello script — solo gli addEventListener la
-        // richiamano.
-        $this->assertMatchesRegularExpression(
-            '/function probeOnce\([^)]*\)[\s\S]*?probe\.src\s*=[\s\S]*?trigger\.addEventListener/',
-            $html
-        );
+        $this->assertStringNotContainsString("addEventListener('click'", $html);
+        $this->assertStringNotContainsString('window.location.href', $html);
+        $this->assertStringNotContainsString('-trigger"', $html);
     }
 
     /**
@@ -282,51 +250,6 @@ class MediaImageViewerTest extends TestCase
         $this->assertNotEmpty($matches, 'Attributo onerror non trovato sulla <img> del dialog.');
         $this->assertStringContainsString('media-viewer__facts', $matches[1]);
         $this->assertStringContainsString('hidden=true', $matches[1]);
-    }
-
-    /**
-     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
-     * ottava occorrenza): avviare il probe su hover/focus/touch non
-     * garantisce che finisca PRIMA del click successivo — un tap mobile o
-     * un'attivazione da tastiera immediata puo' seguire l'href originale
-     * (ancora rotto) mentre la richiesta e' ancora in corso. L'handler
-     * click deve bloccare la navigazione finche' il probe non si e'
-     * risolto, poi navigare solo se il dialog non e' gia' stato aperto
-     * nel frattempo da media-viewer.js.
-     */
-    public function test_click_handler_defers_navigation_until_the_probe_settles(): void
-    {
-        $html = $this->render(
-            'src="/assets/img/cover.jpg" alt="Alt" :onerrorSrc="$fallback"',
-            ['fallback' => '/assets/img/placeholder.svg']
-        );
-
-        $this->assertStringContainsString("addEventListener('click'", $html);
-        $this->assertStringContainsString('event.preventDefault()', $html);
-        $this->assertStringContainsString('window.location.href = trigger.href', $html);
-
-        // La navigazione forzata deve essere condizionata sullo stato del
-        // dialog (non aperto nel frattempo da media-viewer.js), non
-        // incondizionata.
-        $this->assertMatchesRegularExpression(
-            '/if \(dialog && !dialog\.hidden\)[\s\S]*?return;[\s\S]*?window\.location\.href = trigger\.href/',
-            $html
-        );
-    }
-
-    public function test_no_click_handler_or_dialog_lookup_when_onerror_src_is_absent(): void
-    {
-        $html = $this->render('src="/assets/img/cover.jpg" alt="Alt"');
-
-        $this->assertStringNotContainsString("addEventListener('click'", $html);
-        $this->assertStringNotContainsString('window.location.href', $html);
-    }
-
-    private function extractTargetId(string $html): string
-    {
-        preg_match('/data-media-viewer-target="([^"]+)"/', $html, $matches);
-
-        return $matches[1] ?? '';
     }
 
     private function extractTitleId(string $html): string

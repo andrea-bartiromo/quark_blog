@@ -37,6 +37,7 @@
       lo ha già.
   --}}
   <x-responsive-image
+      id="article-hero-cover"
       :diskName="$article->cover_image ?: null"
       :src="$cover"
       :alt="$article->cover_alt ?: $article->title"
@@ -46,6 +47,31 @@
       :onerrorSrc="asset('assets/img/hero-placeholder.svg')"
   />
   <div class="article-premium__overlay"></div>
+  {{--
+      Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+      nona occorrenza): quando l'hero cade sul placeholder (:onerrorSrc
+      sopra), il pannello "Informazioni sull'immagine" in
+      articles/partials/body.blade.php (<details id="cover-info-panel">,
+      un contenitore SEPARATO da questo — sempre visibile, non dentro il
+      dialog) restava invariato: continuava ad attribuire il placeholder
+      al fotografo/licenza della copertina originale. Un listener nativo
+      sull'evento 'error' (coesiste senza conflitti con l'attributo
+      onerror gia' emesso da x-responsive-image, stesso evento) nasconde
+      quel pannello se presente — nessuna modifica al componente
+      condiviso responsive-image.blade.php, usato altrove per immagini
+      che non hanno alcun pannello simile da nascondere.
+  --}}
+  <script>
+  (function () {
+      var img = document.getElementById('article-hero-cover');
+      var info = document.getElementById('cover-info-panel');
+      if (img && info) {
+          img.addEventListener('error', function () {
+              info.hidden = true;
+          });
+      }
+  })();
+  </script>
 
   {{--
       Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2):

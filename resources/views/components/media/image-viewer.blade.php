@@ -95,9 +95,36 @@
 @endphp
 
 @if($variant === 'badge')
+{{--
+    Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2, nona
+    occorrenza, e due bug distinti riscontrati nello stesso giro): i round
+    4-8 avevano introdotto qui un meccanismo via via piu' elaborato (probe
+    Image() eager, poi differito su hover/focus/touch, poi con
+    intercettazione del click per attendere l'esito) per correggere questo
+    <a href> quando lo script esterno media-viewer.js non si carica. Il
+    round 9 ha trovato DUE bug di correttezza genuini nell'ultima versione
+    (il callback di navigazione veniva scartato se il probe era gia' in
+    corso al momento del click; il riferimento al dialog veniva risolto
+    PRIMA che il suo markup esistesse nel DOM, sempre null) — il terzo
+    giro consecutivo di bug reali sullo stesso meccanismo, per un
+    edge-case secondario (script esterno non caricato + clic rapido senza
+    hover precedente) mai richiesto dallo scopo originale di questo
+    cantiere, introdotto da un suggerimento di Codex al round 4.
+
+    Rimosso interamente invece di un nono giro di patch: l'href torna
+    statico, esattamente come prima del round 4 e come lo era da sempre
+    per qualunque altro chiamante di questo componente. Il caso limite
+    che questo meccanismo tentava di coprire (script esterno non
+    caricato) degrada semplicemente al comportamento pre-esistente
+    dell'intero sito: un click apre il file direttamente, eventualmente
+    rotto — nessuna perdita di dati, nessun problema di sicurezza, la
+    stessa esperienza che l'utente avrebbe avuto su qualunque pagina
+    prima di questo intero cantiere. L'onerror sulle <img> di hero e
+    dialog (che corregge cio' che l'utente VEDE, il caso comune e
+    reale) resta intatto.
+--}}
 <a
     href="{{ $src }}"
-    id="{{ $viewerId }}-trigger"
     class="media-viewer__trigger media-viewer__trigger--badge"
     data-media-viewer-target="{{ $viewerId }}"
     aria-haspopup="dialog"
@@ -109,105 +136,6 @@
     </span>
     <span class="media-viewer__trigger-label">{{ $triggerLabel }}</span>
 </a>
-@if(filled($onerrorSrc))
-{{--
-    Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2, quarta
-    occorrenza): l'onerror sull'<img> dell'hero/dialog corregge l'immagine
-    visibile, ma questo <a href> — il fallback esplicito senza JavaScript
-    documentato in media-viewer.js e verificato da
-    MediaImageViewerTest::test_renders_a_link_trigger_pointing_directly_at_the_image()
-    — restava puntato al file originale: se lo script esterno
-    media-viewer.js non si carica (bloccato, errore di rete, ...) ma gli
-    handler inline restano attivi, cliccare il badge naviga comunque verso
-    il file rotto. Un probe Image() autonomo (nessuna dipendenza da
-    media-viewer.js) aggiorna l'href solo se il caricamento fallisce
-    davvero: mai una verifica is_file() lato server, che tratterebbe
-    cover_image come non fidato — scartato in precedenza in questo stesso
-    cantiere perche' in conflitto con la convenzione gia' testata altrove
-    (ArticleStructuredDataTest, ArticleCoverImageViewerTest) e perche' il
-    caso "JavaScript interamente disattivato" resta comunque irraggiungibile
-    da qualunque script, inline o esterno: qui si copre solo il caso
-    intermedio, reale e distinto, dello script esterno che non si carica.
-
-    Trovato in review (Codex, P2, settima occorrenza): la prima versione
-    avviava il probe SUBITO al caricamento della pagina, scaricando la
-    copertina a piena risoluzione anche per chi non apre mai il dialog —
-    l'hero visibile puo' usare una variante srcset piu' piccola, e
-    l'<img> del dialog e' deliberatamente lazy: un download aggiuntivo e
-    non richiesto, che pesa soprattutto su mobile e puo' competere con la
-    richiesta LCP. Il probe parte ora solo al primo segnale di interazione
-    col trigger (hover/focus/touch), non piu' incondizionatamente.
-
-    Trovato in review (Codex, P2, ottava occorrenza): avviare il probe su
-    hover/focus/touch non garantisce che finisca PRIMA del click che lo
-    segue — un tap mobile o un'attivazione da tastiera immediata puo'
-    seguire l'href originale (ancora rotto) mentre la richiesta e'
-    ancora in corso, esattamente lo scenario che questo meccanismo dovrebbe
-    coprire. L'handler click ora blocca la navigazione (preventDefault)
-    finche' il probe non si e' risolto, poi naviga PROGRAMMATICAMENTE —
-    ma solo se il dialog non e' gia' stato aperto nel frattempo da
-    media-viewer.js (controllo su dialog.hidden): se lo script esterno
-    funziona, il suo handler delegato su document intercetta lo stesso
-    click, apre il dialog, e la nostra navigazione forzata verrebbe
-    altrimenti a dirottare la pagina fuori da un dialog gia' aperto.
---}}
-<script>
-(function () {
-    var trigger = document.getElementById({{ Js::from($viewerId.'-trigger') }});
-    if (!trigger) {
-        return;
-    }
-
-    var dialog = document.getElementById({{ Js::from($viewerId) }});
-    var probed = false;
-    var resolved = false;
-
-    function probeOnce(onSettled) {
-        if (probed) {
-            if (resolved && onSettled) {
-                onSettled();
-            }
-            return;
-        }
-        probed = true;
-
-        var probe = new Image();
-
-        function settle() {
-            resolved = true;
-            if (onSettled) {
-                onSettled();
-            }
-        }
-
-        probe.onerror = function () {
-            trigger.href = {{ Js::from($onerrorSrc) }};
-            settle();
-        };
-        probe.onload = settle;
-        probe.src = {{ Js::from($src) }};
-    }
-
-    trigger.addEventListener('pointerenter', function () { probeOnce(); }, {once: true});
-    trigger.addEventListener('focus', function () { probeOnce(); }, {once: true});
-    trigger.addEventListener('touchstart', function () { probeOnce(); }, {once: true, passive: true});
-
-    trigger.addEventListener('click', function (event) {
-        if (resolved) {
-            return;
-        }
-
-        event.preventDefault();
-        probeOnce(function () {
-            if (dialog && !dialog.hidden) {
-                return;
-            }
-            window.location.href = trigger.href;
-        });
-    });
-})();
-</script>
-@endif
 @endif
 
 <div

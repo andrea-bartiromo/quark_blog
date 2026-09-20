@@ -261,4 +261,38 @@ class ArticleCoverMetadataTest extends TestCase
             'Attese esattamente due <img> con fallback onerror: hero e dialog del lightbox.'
         );
     }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+     * nona occorrenza): quando l'hero cade sul placeholder, il pannello
+     * "Informazioni sull'immagine" (<details id="cover-info-panel"> in
+     * articles/partials/body.blade.php) — un contenitore SEPARATO,
+     * sempre visibile, non dentro il dialog — restava invariato: continuava
+     * ad attribuire il placeholder al fotografo/licenza della copertina
+     * originale. Un listener nativo sull'evento 'error' dell'<img> hero
+     * (id="article-hero-cover") deve nascondere quel pannello, se presente.
+     */
+    public function test_cover_info_panel_gets_hidden_when_the_hero_image_fails_to_load(): void
+    {
+        $author = $this->author();
+        $article = $this->publishedArticle($author, [
+            'cover_image' => 'copertina.jpg',
+            'cover_credit' => 'Foto di Mario Rossi',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertSee('id="article-hero-cover"', false);
+        $response->assertSee('id="cover-info-panel"', false);
+        $response->assertSee(
+            "document.getElementById('article-hero-cover')",
+            false
+        );
+        $response->assertSee(
+            "document.getElementById('cover-info-panel')",
+            false
+        );
+        $response->assertSee('info.hidden = true', false);
+    }
 }
