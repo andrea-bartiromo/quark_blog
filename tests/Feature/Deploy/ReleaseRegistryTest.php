@@ -3,6 +3,7 @@
 namespace Tests\Feature\Deploy;
 
 use App\Services\Deploy\ReleaseRegistry;
+use DateTimeImmutable;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -224,4 +225,22 @@ class ReleaseRegistryTest extends TestCase
 
         chmod($path, 0644);
     }
+    public function test_prune_removes_only_valid_entries_older_than_the_cutoff_and_preserves_malformed_lines(): void
+    {
+        $path = $this->useTempRegistryPath();
+
+        file_put_contents($path, implode(PHP_EOL, [
+            json_encode(['revision' => 'old', 'stage' => 'deployed', 'recorded_at_utc' => '2026-01-01T00:00:00Z', 'note' => null]),
+            'manually-corrupted-line',
+            json_encode(['revision' => 'recent', 'stage' => 'deployed', 'recorded_at_utc' => '2026-09-20T00:00:00Z', 'note' => null]),
+        ]).PHP_EOL);
+
+        $removed = $this->registry()->pruneOlderThan(new DateTimeImmutable('2026-06-01T00:00:00Z'));
+
+        $this->assertSame(1, $removed);
+        $this->assertStringContainsString('manually-corrupted-line', (string) file_get_contents($path));
+        $this->assertSame(['recent'], array_column($this->registry()->entries(), 'revision'));
+    }
+
+
 }
