@@ -53,7 +53,7 @@
 @endphp
 <div style="display:flex;align-items:center;gap:.85rem;padding:.85rem 1.1rem;border-radius:var(--radius);margin-bottom:1.25rem;background:{{ $health['status'] === 'SANA' ? '#ecfdf5' : '#fffbeb' }};border:1px solid {{ $health['status'] === 'SANA' ? '#a7f3d0' : '#fde68a' }};">
   <span aria-hidden="true" style="font-size:1.4rem;">{{ $health['status'] === 'SANA' ? '✅' : '⚠️' }}</span>
-  <div>
+  <div style="flex:1;">
     <strong style="color:{{ $health['status'] === 'SANA' ? '#065f46' : '#92400e' }};">
       @if($health['status'] === 'SANA')
         Macchina editoriale sana — nessun problema aperto.
@@ -69,7 +69,28 @@
       </div>
     @endif
   </div>
+  <div style="text-align:center;padding-left:.85rem;border-left:1px solid {{ $health['status'] === 'SANA' ? '#a7f3d0' : '#fde68a' }};">
+    <div style="font-size:1.6rem;font-weight:800;line-height:1;color:{{ $health['status'] === 'SANA' ? '#065f46' : '#92400e' }};">{{ $catalogHealthScore['score'] }}<span style="font-size:.9rem;font-weight:600;">/{{ $catalogHealthScore['max_score'] }}</span></div>
+    <div style="font-size:.68rem;color:#6b7280;margin-top:.1rem;">Punteggio salute catalogo</div>
+  </div>
 </div>
+
+{{-- Cantiere 89 (programma "100 cantieri Kairus"): punteggio spiegabile —
+     mai un numero opaco, ogni punto sottratto ha una riga con etichetta e
+     conteggio, riflesso 1:1 dai termini già sommati in
+     salute_operativa.open_problems_total. --}}
+<details style="margin-bottom:1.25rem;border:1px solid #e5e7eb;border-radius:var(--radius);padding:.85rem 1.1rem;background:var(--color-white);">
+  <summary style="cursor:pointer;font-weight:600;font-size:.85rem;">Come è calcolato il punteggio ({{ $catalogHealthScore['score'] }}/{{ $catalogHealthScore['max_score'] }})</summary>
+  <p style="font-size:.78rem;color:#6b7280;margin:.6rem 0;">100 meno un punto per ogni problema aperto elencato qui sotto (pavimento a 0). Nessun peso diverso tra categorie.</p>
+  <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.3rem;">
+    @foreach($catalogHealthScore['breakdown'] as $row)
+      <li style="font-size:.8rem;display:flex;justify-content:space-between;gap:1rem;{{ $row['count'] === 0 ? 'color:#9ca3af;' : 'color:#374151;' }}">
+        <span>{{ $row['label'] }}</span>
+        <span style="font-weight:600;white-space:nowrap;">{{ $row['count'] }}</span>
+      </li>
+    @endforeach
+  </ul>
+</details>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem;">
 
