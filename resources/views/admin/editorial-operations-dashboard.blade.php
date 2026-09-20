@@ -173,18 +173,23 @@
     <a href="{{ route('admin.verification') }}" style="font-size:.78rem;color:#0d9488;">Aggiornamento necessario — Verifica →</a>
   </div>
 
-</div>
-
-@foreach(['distribuzione' => 'Distribuzione'] as $key => $label)
-  @if(! $snapshot[$key]['available'])
-  <div style="background:#f9fafb;border:1px dashed #d1d5db;border-radius:6px;padding:.75rem 1rem;margin-bottom:.75rem;font-size:.78rem;color:#6b7280;">
-    <strong>{{ $label }}:</strong> non disponibile — {{ $snapshot[$key]['reason'] }}
-    @if(! empty($snapshot[$key]['tool_url']))
-      <a href="{{ $snapshot[$key]['tool_url'] }}" style="color:#0d9488;">Apri lo strumento →</a>
-    @endif
+  {{-- Cantiere 86 (programma "100 cantieri Kairus"): coda di manutenzione
+       editoriale (Cantiere 77) integrata nell'unica vista editoriale. --}}
+  <div style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;">
+    <div style="font-family:var(--font-ui);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#6b7280;">Manutenzione editoriale</div>
+    <div style="font-size:1.9rem;font-weight:700;margin:.35rem 0;">{{ $snapshot['manutenzione_editoriale']['pending_count'] }}</div>
+    <a href="{{ $snapshot['manutenzione_editoriale']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;">Candidati alla revisione stagionale — Coda →</a>
   </div>
-  @endif
-@endforeach
+
+  {{-- Cantiere 86: bozze di distribuzione (Cantiere 85) integrate
+       nell'unica vista editoriale. --}}
+  <div style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;">
+    <div style="font-family:var(--font-ui);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#6b7280;">Bozze distribuzione</div>
+    <div style="font-size:1.9rem;font-weight:700;margin:.35rem 0;">{{ $snapshot['distribuzione']['in_progress_count'] }}</div>
+    <a href="{{ $snapshot['distribuzione']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;">In corso (bozza/revisionata/approvata) — Bozze →</a>
+  </div>
+
+</div>
 
 <section style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;margin-bottom:1.25rem;">
   <h2 style="font-size:1rem;margin:0 0 .75rem;">Da pubblicare</h2>
@@ -262,6 +267,48 @@
       @endforeach
     </ul>
   @endif
+</section>
+
+{{-- Cantiere 86 (programma "100 cantieri Kairus"): coda di manutenzione
+     editoriale (Cantiere 77) integrata nell'unica vista editoriale — sola
+     lettura, nessuna azione qui: la stessa pagina dedicata resta l'unico
+     posto per assegnare responsabile/priorità/stato. --}}
+<section style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;margin-bottom:1.25rem;">
+  <h2 style="font-size:1rem;margin:0 0 .75rem;">Manutenzione editoriale</h2>
+  @if(empty($snapshot['manutenzione_editoriale']['items']))
+    <p style="font-size:.82rem;color:#6b7280;margin:0;">Nessun candidato in coda per la revisione stagionale.</p>
+  @else
+    <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.4rem;">
+      @foreach($snapshot['manutenzione_editoriale']['items'] as $row)
+        <li style="font-size:.85rem;">
+          <a href="{{ route('admin.articles.edit', $row['article_id']) }}">{{ $row['title'] }}</a>
+          <span style="color:#6b7280;"> — {{ $row['tier'] }} mesi · priorità {{ \App\Models\ArticleMaintenanceTask::priorityOptions()[$row['priority']] ?? $row['priority'] }}</span>
+        </li>
+      @endforeach
+    </ul>
+  @endif
+  <a href="{{ $snapshot['manutenzione_editoriale']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;display:inline-block;margin-top:.6rem;">Apri la coda di manutenzione →</a>
+</section>
+
+{{-- Cantiere 86: bozze di distribuzione (Cantiere 85) integrate
+     nell'unica vista editoriale — sola lettura, il ciclo
+     bozza→revisionata→approvata→programmata resta gestito solo dalla
+     pagina dedicata. --}}
+<section style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;margin-bottom:1.25rem;">
+  <h2 style="font-size:1rem;margin:0 0 .75rem;">Bozze di distribuzione</h2>
+  @if(empty($snapshot['distribuzione']['items']))
+    <p style="font-size:.82rem;color:#6b7280;margin:0;">Nessuna bozza in corso (bozza/revisionata/approvata).</p>
+  @else
+    <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.4rem;">
+      @foreach($snapshot['distribuzione']['items'] as $row)
+        <li style="font-size:.85rem;">
+          <a href="{{ route('admin.content-distribution-drafts.show', $row['draft_id']) }}">{{ $row['title'] }}</a>
+          <span style="color:#6b7280;"> — {{ \App\Models\ContentDistributionDraft::channelOptions()[$row['channel']] ?? $row['channel'] }} · {{ \App\Models\ContentDistributionDraft::statusOptions()[$row['status']] ?? $row['status'] }}</span>
+        </li>
+      @endforeach
+    </ul>
+  @endif
+  <a href="{{ $snapshot['distribuzione']['tool_url'] }}" style="font-size:.78rem;color:#0d9488;display:inline-block;margin-top:.6rem;">Apri le bozze di distribuzione →</a>
 </section>
 
 <section style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem;margin-bottom:1.25rem;">

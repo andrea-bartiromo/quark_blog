@@ -3,7 +3,9 @@
 namespace App\Services\EditorialOperations;
 
 use App\Models\Article;
+use App\Models\ArticleMaintenanceTask;
 use App\Models\ContentCluster;
+use App\Models\ContentDistributionDraft;
 use App\Services\ContentClusters\PercorsoCoverageAuditService;
 use App\Services\ContentClusters\PercorsoPublicationReadinessService;
 use App\Services\ContentGraph\ContentGraphCoverageService;
@@ -15,6 +17,7 @@ use App\Services\ContinuationAnalyticsService;
 use App\Services\EditorialQuality\SeoMetadataQualityAuditService;
 use App\Services\EditorialQuality\SourceImageAttributionHealthService;
 use App\Services\EditorialRadar\EditorialRadarProviderGraphService;
+use App\Services\EvergreenSeasonalAuditService;
 use App\Services\SearchConsole\SearchConsoleFreshnessService;
 use Illuminate\Support\Collection;
 
@@ -28,6 +31,22 @@ use Illuminate\Support\Collection;
  * espressa da un servizio esistente — questo aggregatore chiama, raccoglie
  * e riassume, non decide nulla di nuovo. Read-only per costruzione: nessun
  * metodo qui scrive sul database.
+ *
+ * Cantiere 86 (programma "100 cantieri Kairus"): "vista editoriale unica
+ * ciclo contenuto" — questa dashboard (Mission 09) è già l'unica vista
+ * editoriale esistente nel progetto, quindi il cantiere consiste
+ * nell'estenderla con i due strumenti più recenti del ciclo contenuto che
+ * non vi confluivano ancora e che hanno entrambi una pagina admin reale di
+ * drill-down: la coda di manutenzione editoriale (Cantiere 77,
+ * `ArticleMaintenanceTask`) e le bozze di distribuzione (Cantiere 85,
+ * `ContentDistributionDraft`). Il Cantiere 84 (radar fonti interno) resta
+ * deliberatamente fuori: è solo CLI per design (nessuna pagina admin da
+ * linkare per il drill-down), e ogni card qui esistente rimanda sempre a
+ * uno strumento reale — aggiungerne una senza un posto dove andare
+ * sarebbe l'eccezione, non la regola. Lettura pura anche per le due nuove
+ * sezioni: MAI chiamare `EditorialMaintenanceQueueService::
+ * syncNewCandidates()` da qui, quella resta un'azione della sua pagina
+ * dedicata.
  */
 class EditorialOperationsDashboardService
 {
@@ -44,6 +63,7 @@ class EditorialOperationsDashboardService
         private readonly ContinuationAnalyticsService $continuationAnalytics,
         private readonly SearchConsoleFreshnessService $searchConsoleFreshness,
         private readonly PublicationCadenceService $publicationCadence,
+        private readonly EvergreenSeasonalAuditService $evergreenSeasonalAudit,
     ) {}
 
     /**
@@ -385,6 +405,70 @@ class EditorialOperationsDashboardService
         $seoViolations = $this->seoViolations($seo['articles'], $articlesById);
         $overdueCount = collect($toPublish)->where('overdue', true)->count();
         $collisionCount = collect($toPublish)->where('collision', true)->count();
+
+        // Cantiere 86 — coda di manutenzione editoriale (Cantiere 77): un
+        // candidato in coda è lo stesso tipo di segnale "richiede
+        // attenzione" già trattato da $staleContentCandidates sotto, quindi
+        // entra in open_problems_total con lo stesso criterio. Sola
+        // lettura: nessun syncNewCandidates() qui (vedi docblock).
+        //
+        // Codex #647 (P2, verificato reale): ArticleMaintenanceTask::pending()
+        // da sola dipende dal sync lazy di EditorialMaintenanceQueueService
+        // (righe create solo quando un editor visita /admin/manutenzione-editoriale)
+        // — un articolo appena diventato candidato, o l'intero corpus
+        // storico subito dopo il deploy di questo cantiere, non
+        // comparirebbe qui finché nessuno visita quella pagina, e la
+        // dashboard potrebbe dichiarare "SANA" mentre candidati reali
+        // esistono. Corretto leggendo EvergreenSeasonalAuditService::audit()
+        // (Cantiere 76, sola lettura, la STESSA fonte usata da
+        // syncNewCandidates() — mai una seconda regola di candidatura) in
+        // tempo reale, escludendo solo i candidati già risolti/ignorati
+        // (mai una riapertura automatica, stesso principio già stabilito
+        // dal Cantiere 77): il risultato è identico a "quello che
+        // ArticleMaintenanceTask::pending() conterrebbe SE il sync fosse
+        // già avvenuto", senza dipendere dal fatto che sia avvenuto.
+        $resolvedMaintenanceArticleIds = ArticleMaintenanceTask::query()
+            ->whereIn('status', [ArticleMaintenanceTask::STATUS_DONE, ArticleMaintenanceTask::STATUS_DISMISSED])
+            ->pluck('article_id');
+        $maintenanceTasksByArticleId = ArticleMaintenanceTask::query()
+            ->pending()
+            ->get()
+            ->keyBy('article_id');
+        $maintenanceQueue = collect($this->evergreenSeasonalAudit->audit()['candidates'])
+            ->reject(fn (array $candidate) => $resolvedMaintenanceArticleIds->contains($candidate['id']))
+            ->map(fn (array $candidate) => [
+                'article_id' => $candidate['id'],
+                'title' => $candidate['title'],
+                'tier' => $candidate['tier'],
+                // Priorità già assegnata da un editor se una riga esiste
+                // già (pending, non ancora sincronizzata la prossima
+                // volta), altrimenti il default che syncNewCandidates()
+                // le darebbe alla creazione — mai un terzo valore
+                // inventato qui.
+                'priority' => $maintenanceTasksByArticleId->get($candidate['id'])?->priority ?? ArticleMaintenanceTask::PRIORITY_MEDIUM,
+            ])
+            ->values();
+
+        // Cantiere 86 — bozze di distribuzione (Cantiere 85): a differenza
+        // della coda di manutenzione, una bozza in draft/reviewed/approved
+        // non è un problema — è lavoro editoriale in corso normale, stesso
+        // trattamento già riservato a 'da_pubblicare' (il totale non entra
+        // in open_problems_total, solo i suoi sottoinsiemi davvero
+        // problematici come overdue/collision lo fanno).
+        $distributionDraftsInProgress = ContentDistributionDraft::query()
+            ->whereIn('status', [
+                ContentDistributionDraft::STATUS_DRAFT,
+                ContentDistributionDraft::STATUS_REVIEWED,
+                ContentDistributionDraft::STATUS_APPROVED,
+            ])
+            ->with('article:id,title,slug')
+            ->orderBy('created_at')
+            ->get();
+        $distributionStatusCounts = ContentDistributionDraft::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
         $openProblemsTotal = count($toFix)
             + count($isolatedArticles)
             + count($articlesWithoutConcept)
@@ -397,7 +481,8 @@ class EditorialOperationsDashboardService
             + count($staleContentCandidates)
             + $percorsiOperational['actionable_pillar_count']
             + count($nonPublishableMembers)
-            + $contentGraphActionableTotal;
+            + $contentGraphActionableTotal
+            + $maintenanceQueue->count();
 
         return [
             // Missione 26 (Fase D — Editorial Operations Command Center):
@@ -477,16 +562,40 @@ class EditorialOperationsDashboardService
                 'total' => $opportunities->count(),
                 'items' => $opportunities->take(self::OPPORTUNITA_DISPLAY_LIMIT)->values()->all(),
             ],
-            // Mission 36: UtmLinkGenerator è già su main, ma è deliberatamente
-            // stateless (vedi docs/SOCIAL_DISTRIBUTION.md) — nessuna campagna
-            // o click viene mai persistito, quindi non esiste alcun dato
-            // aggregato reale da riassumere in una card. 'available' resta
-            // false per non inventare metriche, ma tool_url punta comunque
-            // allo strumento reale così l'editor non perde l'accesso.
+            // Mission 36 → Cantiere 86: 'available' era false perché
+            // UtmLinkGenerator (Growth S3) è deliberatamente stateless
+            // (nessuna campagna persistita). Il Cantiere 85 ha introdotto
+            // un modello persistente DIVERSO — le bozze di distribuzione,
+            // non le campagne UTM stesse — quindi ora esiste un dato reale
+            // da riassumere qui: non un ripensamento della decisione
+            // Mission 36 (l'UTM resta stateless), solo un dominio nuovo che
+            // la rendeva possibile.
             'distribuzione' => [
-                'available' => false,
-                'reason' => 'Il generatore di link UTM è già su main ma è deliberatamente stateless: nessuna campagna o click viene persistito, quindi non c’è alcun dato aggregato da mostrare qui.',
-                'tool_url' => route('admin.social-distribution'),
+                'available' => true,
+                'total' => (int) $distributionStatusCounts->sum(),
+                'by_status' => [
+                    ContentDistributionDraft::STATUS_DRAFT => (int) ($distributionStatusCounts[ContentDistributionDraft::STATUS_DRAFT] ?? 0),
+                    ContentDistributionDraft::STATUS_REVIEWED => (int) ($distributionStatusCounts[ContentDistributionDraft::STATUS_REVIEWED] ?? 0),
+                    ContentDistributionDraft::STATUS_APPROVED => (int) ($distributionStatusCounts[ContentDistributionDraft::STATUS_APPROVED] ?? 0),
+                    ContentDistributionDraft::STATUS_SCHEDULED => (int) ($distributionStatusCounts[ContentDistributionDraft::STATUS_SCHEDULED] ?? 0),
+                ],
+                'in_progress_count' => $distributionDraftsInProgress->count(),
+                'items' => $distributionDraftsInProgress->map(fn (ContentDistributionDraft $draft) => [
+                    'draft_id' => $draft->id,
+                    'article_id' => $draft->article_id,
+                    'title' => $draft->article?->title,
+                    'channel' => $draft->channel,
+                    'status' => $draft->status,
+                ])->values()->all(),
+                'tool_url' => route('admin.content-distribution-drafts.index'),
+            ],
+            // Cantiere 86 — coda di manutenzione editoriale (Cantiere 77).
+            // Sola lettura: vedi il docblock della classe per il perché
+            // nessun sync avviene qui.
+            'manutenzione_editoriale' => [
+                'pending_count' => $maintenanceQueue->count(),
+                'items' => $maintenanceQueue->all(),
+                'tool_url' => route('admin.editorial-maintenance-queue'),
             ],
         ];
     }
