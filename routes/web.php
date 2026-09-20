@@ -21,10 +21,10 @@ use App\Http\Controllers\Admin\ConceptQuestionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardDataExportController;
 use App\Http\Controllers\Admin\DiscoverReadinessController;
+use App\Http\Controllers\Admin\EditorialMaintenanceQueueController;
 use App\Http\Controllers\Admin\EditorialOperationsDashboardController;
 use App\Http\Controllers\Admin\EditorialOpportunityDecisionController;
 use App\Http\Controllers\Admin\EditorialQualityAuditController;
-use App\Http\Controllers\Admin\ReleaseRegistryController;
 use App\Http\Controllers\Admin\InternalLinkAuditController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MediaFolderController;
@@ -42,6 +42,7 @@ use App\Http\Controllers\Admin\ProjectDocumentController;
 use App\Http\Controllers\Admin\ProjectPromptController;
 use App\Http\Controllers\Admin\ProjectTaskController;
 use App\Http\Controllers\Admin\PublicHealthDashboardController;
+use App\Http\Controllers\Admin\ReleaseRegistryController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ScheduledPublicationsReportController;
 use App\Http\Controllers\Admin\SearchCannibalizationController;
@@ -329,6 +330,10 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/revisione', [ReviewController::class, 'index'])->name('review');
     Route::patch('/revisione/{article}/approva', [ReviewController::class, 'approve'])->name('review.approve');
     Route::patch('/revisione/{article}/rifiuta', [ReviewController::class, 'reject'])->name('review.reject');
+
+    // Manutenzione editoriale (Cantiere 77: coda owner/priorità sui candidati del Cantiere 76)
+    Route::get('/manutenzione-editoriale', [EditorialMaintenanceQueueController::class, 'index'])->name('editorial-maintenance-queue');
+    Route::patch('/manutenzione-editoriale/{articleMaintenanceTask}', [EditorialMaintenanceQueueController::class, 'update'])->name('editorial-maintenance-queue.update');
 
     // Statistiche e log
     Route::get('/stats', [StatsController::class, 'index'])->name('stats');
