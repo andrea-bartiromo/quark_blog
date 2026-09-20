@@ -174,4 +174,49 @@ class InternalIssueReportControllerTest extends TestCase
 
         $this->assertSame($assignee->id, $report->fresh()->assigned_to);
     }
+
+    /**
+     * Codex #649 (P2, verificato reale): assignedOptions() nella vista offre
+     * solo editor/admin, ma la regola di validazione accettava qualunque
+     * utente esistente (es. l'autore stesso) — la select avrebbe poi
+     * mostrato "Nessuno" al prossimo caricamento perché quell'utente non
+     * compare in assigneeOptions().
+     */
+    public function test_assigning_a_user_without_an_eligible_role_is_rejected(): void
+    {
+        $report = InternalIssueReport::create(['type' => InternalIssueReport::TYPE_TECHNICAL, 'title' => 'Bug', 'status' => InternalIssueReport::STATUS_OPEN]);
+        $ineligible = User::factory()->create(['role' => 'author']);
+
+        $response = $this->actingAs($this->editor())->patch(route('admin.internal-issue-reports.update', $report), [
+            'status' => InternalIssueReport::STATUS_OPEN,
+            'priority' => InternalIssueReport::PRIORITY_MEDIUM,
+            'assigned_to' => $ineligible->id,
+        ]);
+
+        $response->assertSessionHasErrors('assigned_to');
+        $this->assertNull($report->fresh()->assigned_to);
+    }
+
+    /**
+     * Codex #649 (P2, verificato reale): salvare solo priorità/responsabile
+     * su una segnalazione già risolta sovrascriveva resolved_at con
+     * l'istante corrente, anche senza alcuna transizione di stato reale.
+     */
+    public function test_updating_priority_on_an_already_resolved_report_preserves_its_original_resolved_at(): void
+    {
+        $originalResolvedAt = now()->subDays(3);
+        $report = InternalIssueReport::create([
+            'type' => InternalIssueReport::TYPE_TECHNICAL,
+            'title' => 'Bug',
+            'status' => InternalIssueReport::STATUS_RESOLVED,
+            'resolved_at' => $originalResolvedAt,
+        ]);
+
+        $this->actingAs($this->editor())->patch(route('admin.internal-issue-reports.update', $report), [
+            'status' => InternalIssueReport::STATUS_RESOLVED,
+            'priority' => InternalIssueReport::PRIORITY_HIGH,
+        ]);
+
+        $this->assertSame($originalResolvedAt->toDateTimeString(), $report->fresh()->resolved_at->toDateTimeString());
+    }
 }

@@ -21,7 +21,11 @@ class UpdateInternalIssueReportRequest extends FormRequest
         return [
             'status' => ['required', Rule::in(array_keys(InternalIssueReport::statusOptions()))],
             'priority' => ['required', Rule::in(array_keys(InternalIssueReport::priorityOptions()))],
-            'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
+            'assigned_to' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->whereIn('role', ['editor', 'admin']),
+            ],
         ];
     }
 }

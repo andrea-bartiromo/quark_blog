@@ -102,11 +102,24 @@ class InternalIssueReportController extends Controller
             $previousStatus = $locked->status;
             $isTerminal = in_array($validated['status'], [InternalIssueReport::STATUS_RESOLVED, InternalIssueReport::STATUS_DISMISSED], true);
 
+            // Codex (P2, verificato reale): salvare solo priorità/responsabile
+            // su una segnalazione già risolta/ignorata sovrascriveva
+            // resolved_at con l'istante corrente, anche senza alcuna
+            // transizione di stato — resolved_at deve riflettere QUANDO è
+            // stata chiusa, non l'ultimo salvataggio. Preservato quando lo
+            // stato non cambia, stampato solo entrando in uno stato
+            // terminale, azzerato riaprendo.
+            $resolvedAt = match (true) {
+                ! $isTerminal => null,
+                $validated['status'] === $previousStatus => $locked->resolved_at,
+                default => now(),
+            };
+
             $locked->update([
                 'status' => $validated['status'],
                 'priority' => $validated['priority'],
                 'assigned_to' => $validated['assigned_to'] ?? null,
-                'resolved_at' => $isTerminal ? now() : null,
+                'resolved_at' => $resolvedAt,
             ]);
 
             if ($validated['status'] !== $previousStatus) {
