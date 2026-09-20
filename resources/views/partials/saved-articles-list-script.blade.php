@@ -78,6 +78,12 @@
             statusEl.textContent = '"' + (item.title || item.slug) + '" rimosso dai salvati.';
           }
           render();
+          // Finding Codex (P2, PR #640): l'evento 'storage' (usato per
+          // aggiornare il badge nell'header) scatta solo sulle ALTRE
+          // schede, mai su questo stesso documento — senza questa
+          // chiamata esplicita il badge qui sopra resterebbe con il
+          // conteggio precedente fino a un reload.
+          api.refreshBadge();
         });
       }
 
@@ -94,6 +100,7 @@
         statusEl.textContent = 'Tutti gli articoli salvati sono stati rimossi.';
       }
       render();
+      api.refreshBadge();
     });
   }
 

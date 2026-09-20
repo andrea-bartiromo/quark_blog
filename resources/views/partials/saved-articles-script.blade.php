@@ -21,25 +21,16 @@
   const STORAGE_KEY = 'kairus:saved-articles:v1';
   const MAX_ITEMS = 200;
 
-  function testStorage() {
-    try {
-      const testKey = STORAGE_KEY + ':quota-test';
-      window.localStorage.setItem(testKey, '1');
-      window.localStorage.removeItem(testKey);
-
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  const storageAvailable = testStorage();
-
+  // Finding Codex (P2, PR #640): lettura, scrittura e cancellazione sono
+  // wrappate CIASCUNA nel proprio try/catch, senza un'unica sonda iniziale
+  // che le disabiliti tutte in blocco. Con la quota dell'origine piena, un
+  // browser può rifiutare la scrittura di una chiave NUOVA (come lo era la
+  // vecchia sonda quota-test) pur continuando a permettere normalmente
+  // getItem/removeItem sulla chiave esistente: un'unica sonda in scrittura
+  // avrebbe nascosto gli articoli già salvati (readAll bloccata) e reso
+  // impossibile liberare spazio rimuovendoli (clearAll bloccata) — esattamente
+  // l'opposto di quello che serve in quel momento.
   function readAll() {
-    if (! storageAvailable) {
-      return [];
-    }
-
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (! raw) {
@@ -55,18 +46,13 @@
   }
 
   function writeAll(items) {
-    if (! storageAvailable) {
-      return false;
-    }
-
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 
       return true;
     } catch (e) {
-      // QuotaExceededError o storage disabilitato a metà sessione: il
-      // pulsante resta cliccabile, semplicemente il salvataggio non ha
-      // effetto — nessuna eccezione deve mai raggiungere il chiamante.
+      // QuotaExceededError o storage disabilitato a metà sessione: mai
+      // un'eccezione al chiamante, solo un esito negativo da mostrare.
       return false;
     }
   }
@@ -105,10 +91,6 @@
   }
 
   function clearAll() {
-    if (! storageAvailable) {
-      return false;
-    }
-
     try {
       window.localStorage.removeItem(STORAGE_KEY);
 
@@ -117,17 +99,6 @@
       return false;
     }
   }
-
-  // API condivisa tra il pulsante "Salva per dopo" (pagina articolo) e la
-  // pagina /articoli-salvati (che legge/rimuove/svuota la stessa lista).
-  window.KairusSavedArticles = {
-    isAvailable: function () { return storageAvailable; },
-    readAll: readAll,
-    isSaved: isSaved,
-    save: save,
-    remove: remove,
-    clearAll: clearAll,
-  };
 
   // --- Badge conteggio nell'header, su ogni pagina -----------------------
 
@@ -146,6 +117,23 @@
       badge.hidden = true;
     }
   }
+
+  // API condivisa tra il pulsante "Salva per dopo" (pagina articolo) e la
+  // pagina /articoli-salvati (che legge/rimuove/svuota la stessa lista).
+  // refreshBadge: esposta perché una mutazione fatta da QUESTO documento
+  // (es. il pulsante "Rimuovi" o "Svuota tutti" in /articoli-salvati) non fa
+  // scattare l'evento 'storage' qui sotto — quell'evento arriva solo alle
+  // ALTRE schede, mai al documento che ha scritto (Finding Codex P2, PR
+  // #640): senza questa funzione esposta, il badge nell'header di quella
+  // stessa pagina resterebbe con il conteggio vecchio fino a un reload.
+  window.KairusSavedArticles = {
+    readAll: readAll,
+    isSaved: isSaved,
+    save: save,
+    remove: remove,
+    clearAll: clearAll,
+    refreshBadge: updateBadge,
+  };
 
   updateBadge();
 
@@ -178,37 +166,34 @@
 
     render();
 
-    if (! storageAvailable) {
-      button.disabled = true;
-      if (statusEl) {
-        statusEl.textContent = 'Salvataggio locale non disponibile in questo browser.';
-      }
-
-      return;
-    }
-
+    // Nessuna disabilitazione preventiva basata su una sonda iniziale
+    // (Finding Codex P2, PR #640): il pulsante resta sempre cliccabile,
+    // ogni click tenta davvero l'operazione e mostra l'esito reale —
+    // lettura/rimozione possono funzionare anche quando una scrittura di
+    // una chiave nuova fallirebbe per quota piena.
     button.addEventListener('click', function () {
       const wasSaved = isSaved(slug);
-
-      if (wasSaved) {
-        remove(slug);
-      } else {
-        save({
+      const succeeded = wasSaved
+        ? remove(slug)
+        : save({
           slug: slug,
           title: button.dataset.saveTitle,
           category: button.dataset.saveCategory,
           categoryLabel: button.dataset.saveCategoryLabel,
           url: button.dataset.saveUrl,
         });
-      }
 
       render();
       updateBadge();
 
       if (statusEl) {
-        statusEl.textContent = wasSaved
-          ? 'Articolo rimosso dai salvati.'
-          : 'Articolo salvato per dopo, in questo browser.';
+        if (! succeeded) {
+          statusEl.textContent = 'Salvataggio locale non riuscito in questo browser (spazio esaurito o non disponibile).';
+        } else {
+          statusEl.textContent = wasSaved
+            ? 'Articolo rimosso dai salvati.'
+            : 'Articolo salvato per dopo, in questo browser.';
+        }
       }
     });
   });
