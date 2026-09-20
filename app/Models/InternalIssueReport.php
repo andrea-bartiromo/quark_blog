@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * problemi editoriali/tecnici non coperti da nessun flusso automatico
  * esistente — si legga il docblock della migration per il confine con
  * ArticleMaintenanceTask/Project.
+ *
+ * Cantiere 90: queue_rank — si legga il docblock della migration
+ * add_queue_rank_for_priority_queue e di EditorialPriorityQueueService.
  */
 class InternalIssueReport extends Model
 {
@@ -42,10 +45,12 @@ class InternalIssueReport extends Model
         'assigned_to',
         'reported_by',
         'resolved_at',
+        'queue_rank',
     ];
 
     protected $casts = [
         'resolved_at' => 'datetime',
+        'queue_rank' => 'integer',
     ];
 
     public function article(): BelongsTo
