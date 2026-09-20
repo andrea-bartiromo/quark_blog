@@ -136,11 +136,20 @@
     l'<img> del dialog e' deliberatamente lazy: un download aggiuntivo e
     non richiesto, che pesa soprattutto su mobile e puo' competere con la
     richiesta LCP. Il probe parte ora solo al primo segnale di interazione
-    col trigger (hover/focus/touch), non piu' incondizionatamente: nessun
-    download extra per la stragrande maggioranza delle visite che non
-    interagiscono mai col pulsante, mentre l'href resta comunque corretto
-    prima del click nel percorso d'uso comune (hover o focus precedono il
-    click).
+    col trigger (hover/focus/touch), non piu' incondizionatamente.
+
+    Trovato in review (Codex, P2, ottava occorrenza): avviare il probe su
+    hover/focus/touch non garantisce che finisca PRIMA del click che lo
+    segue — un tap mobile o un'attivazione da tastiera immediata puo'
+    seguire l'href originale (ancora rotto) mentre la richiesta e'
+    ancora in corso, esattamente lo scenario che questo meccanismo dovrebbe
+    coprire. L'handler click ora blocca la navigazione (preventDefault)
+    finche' il probe non si e' risolto, poi naviga PROGRAMMATICAMENTE —
+    ma solo se il dialog non e' gia' stato aperto nel frattempo da
+    media-viewer.js (controllo su dialog.hidden): se lo script esterno
+    funziona, il suo handler delegato su document intercetta lo stesso
+    click, apre il dialog, e la nostra navigazione forzata verrebbe
+    altrimenti a dirottare la pagina fuori da un dialog gia' aperto.
 --}}
 <script>
 (function () {
@@ -149,24 +158,53 @@
         return;
     }
 
+    var dialog = document.getElementById({{ Js::from($viewerId) }});
     var probed = false;
+    var resolved = false;
 
-    function probeOnce() {
+    function probeOnce(onSettled) {
         if (probed) {
+            if (resolved && onSettled) {
+                onSettled();
+            }
             return;
         }
         probed = true;
 
         var probe = new Image();
+
+        function settle() {
+            resolved = true;
+            if (onSettled) {
+                onSettled();
+            }
+        }
+
         probe.onerror = function () {
             trigger.href = {{ Js::from($onerrorSrc) }};
+            settle();
         };
+        probe.onload = settle;
         probe.src = {{ Js::from($src) }};
     }
 
-    trigger.addEventListener('pointerenter', probeOnce, {once: true});
-    trigger.addEventListener('focus', probeOnce, {once: true});
-    trigger.addEventListener('touchstart', probeOnce, {once: true, passive: true});
+    trigger.addEventListener('pointerenter', function () { probeOnce(); }, {once: true});
+    trigger.addEventListener('focus', function () { probeOnce(); }, {once: true});
+    trigger.addEventListener('touchstart', function () { probeOnce(); }, {once: true, passive: true});
+
+    trigger.addEventListener('click', function (event) {
+        if (resolved) {
+            return;
+        }
+
+        event.preventDefault();
+        probeOnce(function () {
+            if (dialog && !dialog.hidden) {
+                return;
+            }
+            window.location.href = trigger.href;
+        });
+    });
 })();
 </script>
 @endif

@@ -258,7 +258,7 @@ class MediaImageViewerTest extends TestCase
         // caricamento dello script — solo gli addEventListener la
         // richiamano.
         $this->assertMatchesRegularExpression(
-            '/function probeOnce\(\)[\s\S]*?probe\.src\s*=[\s\S]*?trigger\.addEventListener/',
+            '/function probeOnce\([^)]*\)[\s\S]*?probe\.src\s*=[\s\S]*?trigger\.addEventListener/',
             $html
         );
     }
@@ -282,6 +282,44 @@ class MediaImageViewerTest extends TestCase
         $this->assertNotEmpty($matches, 'Attributo onerror non trovato sulla <img> del dialog.');
         $this->assertStringContainsString('media-viewer__facts', $matches[1]);
         $this->assertStringContainsString('hidden=true', $matches[1]);
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+     * ottava occorrenza): avviare il probe su hover/focus/touch non
+     * garantisce che finisca PRIMA del click successivo — un tap mobile o
+     * un'attivazione da tastiera immediata puo' seguire l'href originale
+     * (ancora rotto) mentre la richiesta e' ancora in corso. L'handler
+     * click deve bloccare la navigazione finche' il probe non si e'
+     * risolto, poi navigare solo se il dialog non e' gia' stato aperto
+     * nel frattempo da media-viewer.js.
+     */
+    public function test_click_handler_defers_navigation_until_the_probe_settles(): void
+    {
+        $html = $this->render(
+            'src="/assets/img/cover.jpg" alt="Alt" :onerrorSrc="$fallback"',
+            ['fallback' => '/assets/img/placeholder.svg']
+        );
+
+        $this->assertStringContainsString("addEventListener('click'", $html);
+        $this->assertStringContainsString('event.preventDefault()', $html);
+        $this->assertStringContainsString('window.location.href = trigger.href', $html);
+
+        // La navigazione forzata deve essere condizionata sullo stato del
+        // dialog (non aperto nel frattempo da media-viewer.js), non
+        // incondizionata.
+        $this->assertMatchesRegularExpression(
+            '/if \(dialog && !dialog\.hidden\)[\s\S]*?return;[\s\S]*?window\.location\.href = trigger\.href/',
+            $html
+        );
+    }
+
+    public function test_no_click_handler_or_dialog_lookup_when_onerror_src_is_absent(): void
+    {
+        $html = $this->render('src="/assets/img/cover.jpg" alt="Alt"');
+
+        $this->assertStringNotContainsString("addEventListener('click'", $html);
+        $this->assertStringNotContainsString('window.location.href', $html);
     }
 
     private function extractTargetId(string $html): string
