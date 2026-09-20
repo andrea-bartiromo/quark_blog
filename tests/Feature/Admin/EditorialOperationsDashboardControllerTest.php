@@ -64,6 +64,36 @@ class EditorialOperationsDashboardControllerTest extends TestCase
         $response->assertSee('Macchina editoriale sana — nessun problema aperto.');
         $response->assertSee('Ogni articolo pubblicato è collegato ad almeno un Concept del Content Graph.');
         $response->assertSee('Ogni articolo programmato è già collegato ad almeno un Percorso.');
+        $response->assertSee('Punteggio salute catalogo');
+        $response->assertSee('100/100', false);
+    }
+
+    /**
+     * Cantiere 89 (programma "100 cantieri Kairus"): il punteggio deve
+     * riflettere lo stesso open_problems_total già mostrato dal banner di
+     * salute_operativa — un problema reale abbassa entrambi i numeri in
+     * modo coerente, mai due storie diverse sulla stessa pagina.
+     */
+    public function test_editor_sees_a_lower_score_when_a_real_problem_exists(): void
+    {
+        Article::withoutEvents(fn () => Article::create([
+            'user_id' => $this->editor()->id,
+            'title' => 'Articolo isolato punteggio dashboard',
+            'slug' => 'articolo-isolato-punteggio-dashboard',
+            'excerpt' => 'Sommario.',
+            'body' => '<p>Corpo.</p>',
+            'category' => 'fisica',
+            'status' => Article::STATUS_PUBLISHED,
+            'published_at' => now()->subDay(),
+            'read_minutes' => 2,
+        ]));
+
+        $response = $this->actingAs($this->editor())->get(route('admin.editorial-operations'));
+
+        $response->assertOk();
+        $response->assertDontSee('100/100', false);
+        $response->assertSee('Come è calcolato il punteggio', false);
+        $response->assertSee('Articoli pubblicati senza Percorso');
     }
 
     public function test_editor_sees_a_scheduled_article_in_the_da_pubblicare_section(): void
