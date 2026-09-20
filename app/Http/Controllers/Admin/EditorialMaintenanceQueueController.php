@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateArticleMaintenanceTaskRequest;
+use App\Models\ActivityLog;
 use App\Models\ArticleMaintenanceTask;
 use App\Models\User;
 use App\Services\EditorialMaintenanceQueueService;
@@ -14,6 +15,22 @@ use App\Services\EditorialMaintenanceQueueService;
  * verdetto automatico: qui un editor assegna un responsabile, imposta la
  * priorità e segna un articolo come risolto/ignorato dopo averlo
  * effettivamente rivisto.
+ *
+ * Cantiere 87 (programma "100 cantieri Kairus"): "transizioni di stato
+ * con audit trail" — ispezione diretta ha confermato che esiste già un
+ * log attività generico e riusato in tutto il pannello admin
+ * (ActivityLog::record(), /admin/activity, già usato da
+ * ArticleController/ReviewController/ProjectController/... per le loro
+ * transizioni di stato), ma questa coda non vi scriveva mai. Solo le
+ * transizioni di STATO effettive (pending→done/dismissed, riapertura)
+ * vengono registrate qui, mai ogni modifica di priorità/responsabile/nota
+ * — coerente col titolo del cantiere, e con l'unico segnale che un
+ * editor cerca in un log attività: "chi ha deciso cosa, e quando", non
+ * un diff di ogni campo. La creazione automatica dei candidati
+ * (EditorialMaintenanceQueueService::syncNewCandidates(), lazy al
+ * caricamento pagina) resta deliberatamente non loggata: non è una
+ * decisione editoriale, e attribuirla all'editor che semplicemente ha
+ * aperto la pagina sarebbe fuorviante.
  */
 class EditorialMaintenanceQueueController extends Controller
 {
@@ -43,6 +60,7 @@ class EditorialMaintenanceQueueController extends Controller
     public function update(UpdateArticleMaintenanceTaskRequest $request, ArticleMaintenanceTask $articleMaintenanceTask)
     {
         $validated = $request->validated();
+        $previousStatus = $articleMaintenanceTask->status;
 
         $articleMaintenanceTask->update([
             'status' => $validated['status'],
@@ -52,11 +70,29 @@ class EditorialMaintenanceQueueController extends Controller
             'resolved_at' => $validated['status'] === ArticleMaintenanceTask::STATUS_PENDING ? null : now(),
         ]);
 
+        if ($validated['status'] !== $previousStatus) {
+            ActivityLog::record(
+                $this->statusTransitionLabel($validated['status']),
+                'article_maintenance_task',
+                $articleMaintenanceTask->id,
+                $articleMaintenanceTask->article?->title,
+            );
+        }
+
         return redirect()->route('admin.editorial-maintenance-queue')->with('success', 'Voce della coda aggiornata.');
     }
 
     private function assigneeOptions()
     {
         return User::whereIn('role', ['editor', 'admin'])->orderBy('name')->get();
+    }
+
+    private function statusTransitionLabel(string $newStatus): string
+    {
+        return match ($newStatus) {
+            ArticleMaintenanceTask::STATUS_DONE => 'Candidato manutenzione risolto',
+            ArticleMaintenanceTask::STATUS_DISMISSED => 'Candidato manutenzione ignorato',
+            default => 'Candidato manutenzione riaperto',
+        };
     }
 }
