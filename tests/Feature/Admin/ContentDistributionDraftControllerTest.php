@@ -193,4 +193,49 @@ class ContentDistributionDraftControllerTest extends TestCase
         $response->assertRedirect(route('admin.content-distribution-drafts.show', $draft));
         $this->assertSame(1, ContentDistributionDraft::count());
     }
+
+    public function test_the_preview_falls_back_to_the_article_cover_alt_when_the_draft_has_no_custom_cover(): void
+    {
+        $author = User::factory()->create();
+        $article = Article::create([
+            'user_id' => $author->id,
+            'title' => 'Articolo con copertina',
+            'slug' => 'articolo-con-copertina',
+            'body' => '<p>Corpo.</p>',
+            'category' => 'spazio',
+            'status' => Article::STATUS_PUBLISHED,
+            'published_at' => now()->subDay(),
+            'cover_image' => 'copertina-articolo.jpg',
+            'cover_alt' => 'Descrizione copertina articolo',
+        ]);
+        $editor = $this->editor();
+        $draft = app(ContentDistributionDraftService::class)
+            ->createDraft($article, 'facebook', [], $editor);
+
+        $response = $this->actingAs($editor)->get(route('admin.content-distribution-drafts.show', $draft));
+
+        $response->assertOk();
+        $response->assertSee('alt="Descrizione copertina articolo"', false);
+    }
+
+    public function test_an_invalid_utm_campaign_shows_a_validation_error_on_the_create_form(): void
+    {
+        $article = $this->publishedArticle();
+        $editor = $this->editor();
+        $createUrl = route('admin.content-distribution-drafts.create', ['slug' => $article->slug]);
+
+        $this->actingAs($editor)->from($createUrl)->post(route('admin.content-distribution-drafts.store'), [
+            'article_id' => $article->id,
+            'channel' => 'facebook',
+            'campaign' => 'Lancio 2026 !',
+        ])->assertRedirect($createUrl);
+
+        // La stessa sessione di test porta con sé gli errori flashati:
+        // questa GET è la "prossima richiesta" a cui Laravel li rende
+        // disponibili tramite ShareErrorsFromSession — esattamente il
+        // percorso reale di un editor che vede il redirect nel browser.
+        $followUp = $this->get($createUrl);
+        $followUp->assertSee('Nome campagna non valido', false);
+        $this->assertSame(0, ContentDistributionDraft::count());
+    }
 }

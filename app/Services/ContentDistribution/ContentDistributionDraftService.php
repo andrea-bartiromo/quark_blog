@@ -8,6 +8,7 @@ use App\Models\ContentDistributionDraftActivityLog;
 use App\Models\User;
 use App\Services\SocialDistribution\UtmLinkGenerator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -90,6 +91,14 @@ class ContentDistributionDraftService
      * mai a ritroso, mai saltando uno stato. Idempotente: richiedere lo
      * stato già corrente è un no-op che non scrive un secondo log — un
      * doppio submit dello stesso form non deve sporcare l'audit trail.
+     *
+     * lockForUpdate() dentro una transazione (Codex #646, P1): senza,
+     * due richieste concorrenti sulla stessa bozza leggono entrambe lo
+     * stato "vecchio" dall'istanza che ricevono, superano entrambe il
+     * controllo di idempotenza/sequenza e scrivono entrambe una riga di
+     * log per la stessa transizione — con reviewer diversi, reviewed_by
+     * riflette solo l'ultima scrittura mentre lo storico ne registra due.
+     * Stesso pattern già in uso da SearchOpportunityDecisionService.
      */
     public function transition(ContentDistributionDraft $draft, string $toStatus, User $actor): ContentDistributionDraft
     {
@@ -97,35 +106,42 @@ class ContentDistributionDraftService
             throw new InvalidArgumentException("Stato non valido: {$toStatus}.");
         }
 
-        if ($draft->status === $toStatus) {
-            return $draft;
-        }
+        return DB::transaction(function () use ($draft, $toStatus, $actor) {
+            $locked = ContentDistributionDraft::query()
+                ->whereKey($draft->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $currentIndex = array_search($draft->status, ContentDistributionDraft::STATUS_ORDER, true);
-        $targetIndex = array_search($toStatus, ContentDistributionDraft::STATUS_ORDER, true);
+            if ($locked->status === $toStatus) {
+                return $locked;
+            }
 
-        if ($currentIndex === false || $targetIndex !== $currentIndex + 1) {
-            throw new InvalidArgumentException("Transizione non consentita da \"{$draft->status}\" a \"{$toStatus}\".");
-        }
+            $currentIndex = array_search($locked->status, ContentDistributionDraft::STATUS_ORDER, true);
+            $targetIndex = array_search($toStatus, ContentDistributionDraft::STATUS_ORDER, true);
 
-        $fromStatus = $draft->status;
+            if ($currentIndex === false || $targetIndex !== $currentIndex + 1) {
+                throw new InvalidArgumentException("Transizione non consentita da \"{$locked->status}\" a \"{$toStatus}\".");
+            }
 
-        $draft->status = $toStatus;
+            $fromStatus = $locked->status;
 
-        if ($toStatus === ContentDistributionDraft::STATUS_REVIEWED) {
-            $draft->reviewed_by = $actor->id;
-        }
+            $locked->status = $toStatus;
 
-        $draft->save();
+            if ($toStatus === ContentDistributionDraft::STATUS_REVIEWED) {
+                $locked->reviewed_by = $actor->id;
+            }
 
-        ContentDistributionDraftActivityLog::record(
-            $draft,
-            ContentDistributionDraftActivityLog::ACTION_STATUS_CHANGED,
-            $fromStatus,
-            $toStatus,
-            $actor->id,
-        );
+            $locked->save();
 
-        return $draft;
+            ContentDistributionDraftActivityLog::record(
+                $locked,
+                ContentDistributionDraftActivityLog::ACTION_STATUS_CHANGED,
+                $fromStatus,
+                $toStatus,
+                $actor->id,
+            );
+
+            return $locked;
+        });
     }
 }

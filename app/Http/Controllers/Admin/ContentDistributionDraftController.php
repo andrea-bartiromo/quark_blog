@@ -96,7 +96,7 @@ class ContentDistributionDraftController extends Controller
     public function show(ContentDistributionDraft $contentDistributionDraft)
     {
         $contentDistributionDraft->load([
-            'article:id,title,slug,cover_image',
+            'article:id,title,slug,cover_image,cover_alt',
             'createdBy:id,name',
             'reviewedBy:id,name',
             'activityLogs.actor:id,name',

@@ -25,10 +25,17 @@
       </div>
 
       @php
+        // Quando si usa la copertina di fallback dell'articolo, va usato
+        // anche il suo alt: l'articolo ha già un cover_alt proprio, non
+        // ha senso scartarlo a favore di un alt vuoto (Codex #646, P2).
+        $usingArticleCover = ! $draft->cover_image;
         $previewCover = $draft->cover_image ?: $draft->article->cover_image;
+        $previewCoverAlt = $usingArticleCover
+            ? ($draft->article->cover_alt ?: '')
+            : ($draft->cover_alt ?: '');
       @endphp
       @if($previewCover)
-      <img src="{{ asset('assets/img/'.$previewCover) }}" alt="{{ $draft->cover_alt ?: '' }}"
+      <img src="{{ asset('assets/img/'.$previewCover) }}" alt="{{ $previewCoverAlt }}"
            style="max-width:100%;border-radius:8px;margin-bottom:1rem;">
       @endif
 
