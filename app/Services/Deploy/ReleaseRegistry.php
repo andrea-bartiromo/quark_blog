@@ -77,11 +77,13 @@ class ReleaseRegistry
             throw new RuntimeException('Failed to encode release registry entry as JSON.');
         }
 
-        $written = @file_put_contents($path, $line.PHP_EOL, FILE_APPEND | LOCK_EX);
+        $this->withExclusiveLock($path, function () use ($path, $line): void {
+            $written = @file_put_contents($path, $line.PHP_EOL, FILE_APPEND);
 
-        if ($written === false) {
-            throw new RuntimeException("Failed to append to release registry at: {$path}");
-        }
+            if ($written === false) {
+                throw new RuntimeException("Failed to append to release registry at: {$path}");
+            }
+        });
 
         return true;
     }
@@ -182,6 +184,96 @@ class ReleaseRegistry
             fn (string $revision) => ['revision' => $revision, 'stages' => $byRevision[$revision]],
             $order
         );
+    }
+
+    /**
+     * Rimuove dal file solo gli eventi validi anteriori al cutoff. Le righe
+     * malformate sono preservate: un comando di manutenzione non deve mai
+     * trasformarsi in una perdita silenziosa di diagnostica.
+     */
+    public function pruneOlderThan(\DateTimeInterface $cutoff): int
+    {
+        $path = $this->path();
+
+        if ($path === null || ! is_file($path)) {
+            return 0;
+        }
+
+        $this->assertOutsideReleaseDirectory(dirname($path), $path);
+
+        return $this->withExclusiveLock($path, function () use ($path, $cutoff): int {
+            $contents = @file_get_contents($path);
+
+            if ($contents === false || $contents === '') {
+                return 0;
+            }
+
+            $kept = [];
+            $removed = 0;
+
+            foreach (preg_split('/\r\n|\r|\n/', $contents) ?: [] as $line) {
+                if ($line === '') {
+                    continue;
+                }
+
+                $decoded = json_decode($line, true);
+                $recordedAt = is_array($decoded) && is_string($decoded['recorded_at_utc'] ?? null)
+                    ? strtotime($decoded['recorded_at_utc'])
+                    : false;
+
+                if ($recordedAt !== false && $recordedAt < $cutoff->getTimestamp()) {
+                    $removed++;
+
+                    continue;
+                }
+
+                $kept[] = $line;
+            }
+
+            if ($removed === 0) {
+                return 0;
+            }
+
+            $temporaryPath = $path.'.tmp.'.bin2hex(random_bytes(6));
+
+            try {
+                $written = @file_put_contents($temporaryPath, implode(PHP_EOL, $kept).($kept === [] ? '' : PHP_EOL));
+
+                if ($written === false || ! @rename($temporaryPath, $path)) {
+                    throw new RuntimeException("Failed to prune release registry at: {$path}");
+                }
+            } finally {
+                @unlink($temporaryPath);
+            }
+
+            return $removed;
+        });
+    }
+
+    /**
+     * Serializza append e prune sullo stesso lock esterno al registro. Il
+     * lock resta valido anche quando prune sostituisce il file in modo
+     * atomico tramite rename(), evitando una scrittura concorrente persa
+     * sul vecchio inode.
+     */
+    private function withExclusiveLock(string $path, callable $callback): mixed
+    {
+        $lockHandle = @fopen($path.'.lock', 'c');
+
+        if ($lockHandle === false) {
+            throw new RuntimeException("Failed to open release registry lock: {$path}.lock");
+        }
+
+        try {
+            if (! @flock($lockHandle, LOCK_EX)) {
+                throw new RuntimeException("Failed to lock release registry: {$path}");
+            }
+
+            return $callback();
+        } finally {
+            @flock($lockHandle, LOCK_UN);
+            @fclose($lockHandle);
+        }
     }
 
     /**
