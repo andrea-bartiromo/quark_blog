@@ -102,6 +102,15 @@ class EditorialPriorityQueueServiceTest extends TestCase
         $this->assertSame(2, $task->fresh()->queue_rank);
     }
 
+    /**
+     * Codex #651 (P2, verificato reale): la vecchia implementazione
+     * materializzava un rank su TUTTE le righe prima di verificare che lo
+     * spostamento fosse davvero possibile — un no-op documentato
+     * trasformava silenziosamente un'intera coda "naturale" in una coda
+     * interamente rankata, facendo sì che un futuro elemento ad alta
+     * priorità (rank null) finisse sempre in fondo invece di seguire
+     * l'ordine naturale. Qui si prova che un no-op non scrive nulla.
+     */
     public function test_moving_the_top_item_up_is_a_silent_no_op(): void
     {
         $article = $this->article('coda-priorita-top-noop');
@@ -110,6 +119,7 @@ class EditorialPriorityQueueServiceTest extends TestCase
         $this->service()->moveUp('maintenance', $task->id);
 
         $this->assertSame(['maintenance'], $this->service()->queue()->pluck('type')->all());
+        $this->assertNull($task->fresh()->queue_rank);
     }
 
     public function test_moving_the_bottom_item_down_is_a_silent_no_op(): void
@@ -120,6 +130,7 @@ class EditorialPriorityQueueServiceTest extends TestCase
         $this->service()->moveDown('maintenance', $task->id);
 
         $this->assertSame(['maintenance'], $this->service()->queue()->pluck('type')->all());
+        $this->assertNull($task->fresh()->queue_rank);
     }
 
     public function test_moving_an_item_down_swaps_it_with_its_lower_neighbor(): void

@@ -31,10 +31,15 @@ use InvalidArgumentException;
  * prima) — mai un ordine arbitrario o casuale.
  *
  * Sola lettura per queue(): nessuna scrittura implicita. moveUp()/
- * moveDown() sono le uniche scritture, entrambe dentro una transazione
- * con lockForUpdate sulle righe coinvolte — stessa corsa di scrittura
- * concorrente già affrontata nei Cantieri 85/87/88, qui applicata
- * proattivamente fin dal primo giorno.
+ * moveDown() sono le uniche scritture, entrambe dentro una transazione che
+ * blocca con lockForUpdate() OGNI riga di entrambi i domini prima di
+ * leggerla (lockedQueue()) — non solo le due righe coinvolte nello
+ * scambio, perché lo spostamento materializza un rank su TUTTE le righe
+ * attualmente in coda: due editor in concorrenza che leggessero lo stesso
+ * snapshot non ancora rankato potrebbero altrimenti sovrascriversi a
+ * vicenda (Codex #651, P1). Stessa corsa di scrittura concorrente già
+ * affrontata nei Cantieri 85/87/88, qui estesa a un intero insieme di
+ * righe invece che a una singola.
  */
 class EditorialPriorityQueueService
 {
@@ -53,10 +58,41 @@ class EditorialPriorityQueueService
      */
     public function queue(): Collection
     {
-        $maintenance = ArticleMaintenanceTask::query()
-            ->pending()
-            ->with('article:id,title,slug')
-            ->get()
+        return $this->buildQueue(lock: false);
+    }
+
+    /**
+     * Stessa lista di queue(), ma con lockForUpdate() sulle righe di
+     * entrambi i domini PRIMA di leggerle (Codex #651, P1, verificato
+     * reale): senza, due editor che riordinano in concorrenza potevano
+     * entrambi leggere lo stesso snapshot non ancora rankato, materializzare
+     * ciascuno il proprio ordine 1..N e l'ultimo a scrivere cancellava
+     * silenziosamente lo spostamento dell'altro. Usata solo dentro
+     * swapWithNeighbor(), mai per il rendering della pagina (dove un
+     * lockForUpdate() fuori da una transazione di scrittura non avrebbe
+     * senso).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function lockedQueue(): Collection
+    {
+        return $this->buildQueue(lock: true);
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function buildQueue(bool $lock): Collection
+    {
+        $maintenanceQuery = ArticleMaintenanceTask::query()->pending()->with('article:id,title,slug');
+        $inboxQuery = InternalIssueReport::query()->openOrInProgress();
+
+        if ($lock) {
+            $maintenanceQuery->lockForUpdate();
+            $inboxQuery->lockForUpdate();
+        }
+
+        $maintenance = $maintenanceQuery->get()
             ->map(fn (ArticleMaintenanceTask $task) => $this->row(
                 self::TYPE_MAINTENANCE,
                 $task->id,
@@ -67,9 +103,7 @@ class EditorialPriorityQueueService
                 route('admin.editorial-maintenance-queue'),
             ));
 
-        $inbox = InternalIssueReport::query()
-            ->openOrInProgress()
-            ->get()
+        $inbox = $inboxQuery->get()
             ->map(fn (InternalIssueReport $report) => $this->row(
                 self::TYPE_INBOX,
                 $report->id,
@@ -106,18 +140,11 @@ class EditorialPriorityQueueService
     private function swapWithNeighbor(string $type, int $id, int $direction): void
     {
         DB::transaction(function () use ($type, $id, $direction) {
-            // Materializza un queue_rank 1..N per OGNI riga attualmente in
-            // coda, secondo l'ordine corrente (già calcolato da queue()) —
-            // necessario perché finché l'editor non è mai intervenuto
-            // nessuna riga ha un rank esplicito, e uno scambio tra vicini
-            // non è definibile senza numeri concreti su cui operare. Righe
-            // già rankate mantengono implicitamente la stessa posizione
-            // relativa (l'ordinamento di queue() le mette già per rank).
-            $ordered = $this->queue();
-
-            $ordered->values()->each(function (array $item, int $index) {
-                $this->updateRank($item['type'], $item['id'], $index + 1);
-            });
+            // lockedQueue() blocca ogni riga di entrambi i domini PRIMA di
+            // leggerla (Codex #651, P1): due editor in concorrenza non
+            // possono più leggere lo stesso snapshot non ancora rankato — il
+            // secondo attende, poi rilegge lo stato già scritto dal primo.
+            $ordered = $this->lockedQueue();
 
             $currentIndex = $ordered->search(fn (array $item) => $item['type'] === $type && $item['id'] === $id);
 
@@ -131,24 +158,30 @@ class EditorialPriorityQueueService
                 // Già in cima/fondo: nessuno scambio possibile, non un
                 // errore — lo stesso comportamento "no-op silenzioso" già
                 // atteso da un pulsante disabilitato ai bordi della lista.
+                // Verificato PRIMA di scrivere qualunque rank (Codex #651,
+                // P2): scrivere prima e controllare dopo trasformava un
+                // no-op documentato in una materializzazione permanente
+                // dell'intera coda, facendo sì che un nuovo elemento futuro
+                // senza rank (quindi teoricamente ad alta priorità) finisse
+                // sempre in fondo invece di seguire l'ordine naturale.
                 return;
             }
+
+            // Materializza un queue_rank 1..N per OGNI riga attualmente in
+            // coda, secondo l'ordine corrente — necessario perché finché
+            // l'editor non è mai intervenuto nessuna riga ha un rank
+            // esplicito, e uno scambio tra vicini non è definibile senza
+            // numeri concreti su cui operare.
+            $ordered->values()->each(function (array $item, int $index) {
+                $this->updateRank($item['type'], $item['id'], $index + 1);
+            });
 
             $current = $ordered[$currentIndex];
             $target = $ordered[$targetIndex];
 
-            $this->lockRow($current['type'], $current['id']);
-            $this->lockRow($target['type'], $target['id']);
-
             $this->updateRank($current['type'], $current['id'], $targetIndex + 1);
             $this->updateRank($target['type'], $target['id'], $currentIndex + 1);
         });
-    }
-
-    private function lockRow(string $type, int $id): void
-    {
-        $modelClass = $this->modelClass($type);
-        $modelClass::query()->whereKey($id)->lockForUpdate()->firstOrFail();
     }
 
     private function updateRank(string $type, int $id, int $rank): void
