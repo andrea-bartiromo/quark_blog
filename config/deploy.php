@@ -53,6 +53,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Retention del registro rilasci
+    |--------------------------------------------------------------------------
+    |
+    | Il registro conserva metadati minimi (SHA, fase e timestamp), non
+    | copie di commit o diff. Il prune schedulato usa questo valore per
+    | eliminare gli eventi più vecchi, mantenendo il file piccolo e la
+    | cronologia operativa leggibile.
+    */
+    'release_registry_retention_days' => (int) env('DEPLOY_RELEASE_REGISTRY_RETENTION_DAYS', 90),
+
+    /*
+    |--------------------------------------------------------------------------
     | Percorsi da confrontare (drift detector)
     |--------------------------------------------------------------------------
     |

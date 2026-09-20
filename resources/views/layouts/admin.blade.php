@@ -131,6 +131,7 @@
       $isInternalLinkAudit = request()->routeIs('admin.internal-link-audit*');
       $isArticleDiscoveryAudit = request()->routeIs('admin.article-discovery-audit*');
       $isOrganicDiscoveryReadiness = request()->routeIs('admin.organic-discovery-readiness*');
+      $isReleaseRegistry = request()->routeIs('admin.release-registry');
       $isActivity      = request()->routeIs('admin.activity');
       $isNewsletterPrev = request()->routeIs('admin.newsletter.preview');
       $isProfile       = request()->routeIs('admin.profile*');
@@ -151,7 +152,7 @@
       $strumentiOpen = $isTuring || $isSuggestions || $isSocialDistribution;
       $monetizzazioneOpen = $isAds;
       $analisiOpen = $isStats || $isSearchOpportunities || $isSearchConsoleBaselineReport || $isSearchConsoleCoverage || $isEditorialOpportunityDecisions || $isSearchCannibalization || $isOrganicDiscoveryOperationalReport || $isTopicalAuthority || $isSecondRead || $isEditorialOperations || $isScheduledPublicationsReport || $isEditorialQuality || $isPublicHealth || $isInternalLinkAudit || $isArticleDiscoveryAudit || $isOrganicDiscoveryReadiness;
-      $sistemaOpen = $isActivity;
+      $sistemaOpen = $isActivity || $isReleaseRegistry;
     @endphp
 
     <nav class="admin-nav" aria-label="Navigazione amministrazione">
@@ -225,6 +226,7 @@
 
       <x-admin.nav-group label="Sistema" :open="$sistemaOpen">
         <x-admin.nav-link :route="route('admin.activity')" :active="$isActivity" icon="🕐">Attività</x-admin.nav-link>
+        <x-admin.nav-link :route="route('admin.release-registry')" :active="$isReleaseRegistry" icon="🚀">Cronologia release</x-admin.nav-link>
       </x-admin.nav-group>
 
       <span class="admin-nav__section">Account</span>

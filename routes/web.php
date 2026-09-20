@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\DiscoverReadinessController;
 use App\Http\Controllers\Admin\EditorialOperationsDashboardController;
 use App\Http\Controllers\Admin\EditorialOpportunityDecisionController;
 use App\Http\Controllers\Admin\EditorialQualityAuditController;
+use App\Http\Controllers\Admin\ReleaseRegistryController;
 use App\Http\Controllers\Admin\InternalLinkAuditController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MediaFolderController;
@@ -332,6 +333,7 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     // Statistiche e log
     Route::get('/stats', [StatsController::class, 'index'])->name('stats');
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
+    Route::get('/cronologia-release', [ReleaseRegistryController::class, 'index'])->name('release-registry');
     Route::get('/stats/charts', [StatsController::class, 'charts'])->name('stats.charts');
 
     // Opportunità di ricerca (Search Console, import CSV manuale)
