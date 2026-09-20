@@ -90,7 +90,7 @@
 .btn-save-for-later{border:1px solid #0f766e;background:#fff;color:#0f766e;border-radius:999px;padding:.5rem 1.1rem;font-weight:800;font-size:.85rem;cursor:pointer}
 .btn-save-for-later[aria-pressed="true"]{background:#0f766e;color:#fff}
 .saved-articles-controls{margin-bottom:1rem}
-.saved-articles-controls .btn-outline-plain{border:1px solid rgba(15,23,42,.15);background:#fff;color:#475569;border-radius:999px;padding:.5rem 1.1rem;font-size:.82rem;font-weight:800;cursor:pointer}
+.btn-outline-plain{border:1px solid rgba(15,23,42,.15);background:#fff;color:#475569;border-radius:999px;padding:.5rem 1.1rem;font-size:.82rem;font-weight:800;cursor:pointer}
 .saved-articles-list{list-style:none;margin:1.5rem 0;padding:0;display:grid;gap:.75rem}
 .saved-articles-list__item{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 1.1rem;border:1px solid rgba(15,23,42,.1);border-radius:16px;background:#fff}
 .saved-articles-list__item a{color:#020617;text-decoration:none;font-weight:800;display:flex;flex-direction:column;gap:.2rem}
@@ -104,3 +104,10 @@
    nascosto qui, la funzionalità resta raggiungibile da /articoli-salvati
    e dal pulsante "Salva per dopo" nella pagina articolo. */
 @media(max-width:480px){.btn-saved-articles{display:none}}
+/* Cantiere 94: banner "ripresa di lettura locale" (articolo.blade.php,
+   sotto l'hero). Stesso family look del pulsante "Salva per dopo" del
+   Cantiere 93 (.btn-save-for-later, .btn-outline-plain), mai un nuovo
+   sistema di bottoni. */
+.reading-progress-banner{max-width:1040px;margin:0 auto 1.5rem;padding:1rem 1.25rem;border-radius:16px;background:#f0fdfa;border:1px solid rgba(15,118,110,.25)}
+.reading-progress-banner p{margin:0 0 .75rem;color:#0f172a;font-size:.9rem}
+.reading-progress-banner__actions{display:flex;flex-wrap:wrap;gap:.6rem}
