@@ -71,4 +71,26 @@ class MediaDuplicateAuditReportCommandTest extends TestCase
     {
         $this->artisan('media:duplicate-audit', ['--json' => true])->assertExitCode(0);
     }
+
+    /**
+     * Finding Codex (P2, PR #639): quando nessun duplicato viene trovato
+     * ma una parte dei file analizzati non era leggibile, il testo non
+     * deve suonare come un audit completo — deve dire esplicitamente
+     * quanti file sono stati esclusi dal confronto.
+     */
+    public function test_the_no_duplicates_message_surfaces_unreadable_files_instead_of_claiming_completeness(): void
+    {
+        Media::create([
+            'user_id' => User::factory()->create()->id,
+            'filename' => 'fantasma.png',
+            'disk_name' => 'fantasma.png',
+            'mime_type' => 'image/png',
+            'size' => 1000,
+        ]);
+
+        $this->artisan('media:duplicate-audit')
+            ->assertExitCode(0)
+            ->expectsOutputToContain('1 file su 1 analizzati non sono stati leggibili')
+            ->doesntExpectOutputToContain('Nessun duplicato rilevato su 1 file analizzati.');
+    }
 }

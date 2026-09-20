@@ -31,6 +31,21 @@ class MediaDuplicateAuditReport extends Command
         }
 
         if ($result['duplicate_groups'] === []) {
+            // Finding Codex (P2): "nessun duplicato" non deve suonare come
+            // un audit completo se una parte dei file analizzati non è
+            // stata effettivamente confrontata (root inaccessibile, file
+            // rimosso, permessi) — l'esito resta SUCCESS (non è un gate di
+            // rilascio), ma il testo deve dirlo esplicitamente.
+            if ($result['unreadable_count'] > 0) {
+                $this->warn(sprintf(
+                    'Nessun duplicato rilevato tra i file confrontabili, ma %d file su %d analizzati non sono stati leggibili e sono stati esclusi dal confronto — il risultato non copre l\'intera Libreria media.',
+                    $result['unreadable_count'],
+                    $result['analyzed']
+                ));
+
+                return self::SUCCESS;
+            }
+
             $this->info("Nessun duplicato rilevato su {$result['analyzed']} file analizzati.");
 
             return self::SUCCESS;
@@ -57,6 +72,14 @@ class MediaDuplicateAuditReport extends Command
             $result['duplicate_file_count'],
             Media::humanFileSize($result['wasted_bytes'])
         ));
+
+        if ($result['unreadable_count'] > 0) {
+            $this->warn(sprintf(
+                'Inoltre %d file su %d analizzati non sono stati leggibili e sono stati esclusi dal confronto — il risultato non copre l\'intera Libreria media.',
+                $result['unreadable_count'],
+                $result['analyzed']
+            ));
+        }
 
         return self::FAILURE;
     }

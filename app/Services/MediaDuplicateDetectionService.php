@@ -64,7 +64,14 @@ class MediaDuplicateDetectionService
                 continue;
             }
 
-            $hash = hash_file('sha256', $path);
+            // @: stesso pattern già in uso altrove nel dominio media
+            // (MediaWebpAuditService, PublicMediaSyncService, ImageService)
+            // — un file non leggibile (permessi, rimosso tra la risoluzione
+            // del path e questa riga) emette un warning PHP che
+            // l'error handler di Laravel converte in ErrorException non
+            // gestita: senza @ l'intero audit si interromperebbe invece di
+            // contare il file come non leggibile e proseguire (Codex P2).
+            $hash = @hash_file('sha256', $path);
 
             if ($hash === false) {
                 $unreadable++;
