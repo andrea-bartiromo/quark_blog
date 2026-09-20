@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\ArticleMaintenanceTask;
 use App\Models\User;
 use App\Services\EditorialMaintenanceQueueService;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Cantiere 77 (programma "100 cantieri Kairus"). Coda con owner/priorità
@@ -60,24 +61,43 @@ class EditorialMaintenanceQueueController extends Controller
     public function update(UpdateArticleMaintenanceTaskRequest $request, ArticleMaintenanceTask $articleMaintenanceTask)
     {
         $validated = $request->validated();
-        $previousStatus = $articleMaintenanceTask->status;
 
-        $articleMaintenanceTask->update([
-            'status' => $validated['status'],
-            'priority' => $validated['priority'],
-            'assigned_to' => $validated['assigned_to'] ?? null,
-            'note' => $validated['note'] ?? null,
-            'resolved_at' => $validated['status'] === ArticleMaintenanceTask::STATUS_PENDING ? null : now(),
-        ]);
+        // lockForUpdate() dentro una transazione (Codex #648, P1): senza,
+        // due editor che sottopongono lo stesso task in concorrenza
+        // leggono entrambi lo status "vecchio" dall'istanza già risolta
+        // dal route model binding — entrambi potrebbero decidere che una
+        // transizione è avvenuta e scrivere due voci di log duplicate, o
+        // una submission di sola priorità già superata potrebbe
+        // silenziosamente riportare lo stato a un valore precedente senza
+        // registrare la riapertura, perché il suo $previousStatus locale
+        // era già superato. Stesso pattern già in uso da
+        // ContentDistributionDraftService::transition() e
+        // SearchOpportunityDecisionService.
+        DB::transaction(function () use ($validated, $articleMaintenanceTask) {
+            $locked = ArticleMaintenanceTask::query()
+                ->whereKey($articleMaintenanceTask->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($validated['status'] !== $previousStatus) {
-            ActivityLog::record(
-                $this->statusTransitionLabel($validated['status']),
-                'article_maintenance_task',
-                $articleMaintenanceTask->id,
-                $articleMaintenanceTask->article?->title,
-            );
-        }
+            $previousStatus = $locked->status;
+
+            $locked->update([
+                'status' => $validated['status'],
+                'priority' => $validated['priority'],
+                'assigned_to' => $validated['assigned_to'] ?? null,
+                'note' => $validated['note'] ?? null,
+                'resolved_at' => $validated['status'] === ArticleMaintenanceTask::STATUS_PENDING ? null : now(),
+            ]);
+
+            if ($validated['status'] !== $previousStatus) {
+                ActivityLog::record(
+                    $this->statusTransitionLabel($validated['status']),
+                    'article_maintenance_task',
+                    $locked->id,
+                    $locked->article?->title,
+                );
+            }
+        });
 
         return redirect()->route('admin.editorial-maintenance-queue')->with('success', 'Voce della coda aggiornata.');
     }
