@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ArticleMaintenanceTask;
+use Illuminate\Database\QueryException;
 
 /**
  * Cantiere 77 (programma "100 cantieri Kairus"). Ponte tra
@@ -32,12 +33,24 @@ class EditorialMaintenanceQueueService
                 continue;
             }
 
-            ArticleMaintenanceTask::create([
-                'article_id' => $candidate['id'],
-                'tier' => $candidate['tier'],
-            ]);
+            try {
+                ArticleMaintenanceTask::create([
+                    'article_id' => $candidate['id'],
+                    'tier' => $candidate['tier'],
+                ]);
 
-            $created++;
+                $created++;
+            } catch (QueryException $raceOnUniqueConstraint) {
+                // Due editor che aprono la coda nello stesso istante possono
+                // leggere lo stesso $existingArticleIds prima che l'uno o
+                // l'altro abbia inserito — un'altra richiesta ha già creato
+                // la riga per questo articolo tra la lettura sopra e questa
+                // INSERT (Codex P2, PR #644). Stesso esito finale
+                // (idempotente): la riga esiste comunque, non è un errore
+                // da propagare come 500 alla pagina della coda. Stesso
+                // pattern già in uso in SearchZeroResultDiagnosticsService.
+                continue;
+            }
         }
 
         return $created;
