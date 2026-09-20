@@ -1787,9 +1787,20 @@ html.kairus-study-mode .kairus-article-body {
   font-size: 1.15em;
 }
 
+/* .article-premium__body p/ul/ol/blockquote (public-premium.css) e
+   .kairus-article-body ul/ol (sopra, via --kairus-text-base) impostano già
+   un font-size esplicito sui singoli elementi: il font-size ereditato dal
+   contenitore .kairus-article-body qui sopra non li raggiunge (un
+   font-size dichiarato direttamente su un elemento vince sempre
+   sull'ereditarietà, indipendentemente dalla specificità). Da qui la
+   ridichiarazione esplicita, non un doppione: senza questa riga la
+   promessa centrale della modalità studio (testo più grande) non si
+   applicherebbe al corpo effettivo dell'articolo. */
 html.kairus-study-mode .kairus-article-body p,
 html.kairus-study-mode .kairus-article-body ul,
-html.kairus-study-mode .kairus-article-body ol {
+html.kairus-study-mode .kairus-article-body ol,
+html.kairus-study-mode .kairus-article-body blockquote {
+  font-size: 1.15rem;
   max-width: 58ch;
   line-height: 2.2;
   letter-spacing: 0.01em;

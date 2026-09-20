@@ -30,11 +30,22 @@ test.describe('modalità studio accessibile', () => {
     test('attivarla aggiunge la classe su <html>, aggiorna il pulsante e persiste in localStorage', async ({ page }) => {
         await page.goto(articlePath);
 
+        const firstParagraph = page.locator('.kairus-article-body p').first();
+        const fontSizeBefore = await firstParagraph.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+
         await page.locator('[data-study-mode-toggle]').click();
 
         await expect(page.locator('html')).toHaveClass(/kairus-study-mode/);
         await expect(page.locator('[data-study-mode-toggle]')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('[data-study-mode-status]')).toContainText('attivata');
+
+        // Regressione Codex (PR #652): .article-premium__body p impone un
+        // font-size esplicito che l'ereditarietà da .kairus-article-body
+        // non può superare — qui si prova che il paragrafo REALE sia più
+        // grande dopo l'attivazione, non solo che la classe sia presente
+        // su <html>.
+        const fontSizeAfter = await firstParagraph.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(fontSizeAfter).toBeGreaterThan(fontSizeBefore);
 
         const stored = await page.evaluate((key) => window.localStorage.getItem(key), storageKey);
         expect(stored).toBe('1');
