@@ -17,6 +17,7 @@ use App\Services\ContinuationAnalyticsService;
 use App\Services\EditorialQuality\SeoMetadataQualityAuditService;
 use App\Services\EditorialQuality\SourceImageAttributionHealthService;
 use App\Services\EditorialRadar\EditorialRadarProviderGraphService;
+use App\Services\EvergreenSeasonalAuditService;
 use App\Services\SearchConsole\SearchConsoleFreshnessService;
 use Illuminate\Support\Collection;
 
@@ -62,6 +63,7 @@ class EditorialOperationsDashboardService
         private readonly ContinuationAnalyticsService $continuationAnalytics,
         private readonly SearchConsoleFreshnessService $searchConsoleFreshness,
         private readonly PublicationCadenceService $publicationCadence,
+        private readonly EvergreenSeasonalAuditService $evergreenSeasonalAudit,
     ) {}
 
     /**
@@ -409,11 +411,43 @@ class EditorialOperationsDashboardService
         // attenzione" già trattato da $staleContentCandidates sotto, quindi
         // entra in open_problems_total con lo stesso criterio. Sola
         // lettura: nessun syncNewCandidates() qui (vedi docblock).
-        $maintenanceQueue = ArticleMaintenanceTask::query()
+        //
+        // Codex #647 (P2, verificato reale): ArticleMaintenanceTask::pending()
+        // da sola dipende dal sync lazy di EditorialMaintenanceQueueService
+        // (righe create solo quando un editor visita /admin/manutenzione-editoriale)
+        // — un articolo appena diventato candidato, o l'intero corpus
+        // storico subito dopo il deploy di questo cantiere, non
+        // comparirebbe qui finché nessuno visita quella pagina, e la
+        // dashboard potrebbe dichiarare "SANA" mentre candidati reali
+        // esistono. Corretto leggendo EvergreenSeasonalAuditService::audit()
+        // (Cantiere 76, sola lettura, la STESSA fonte usata da
+        // syncNewCandidates() — mai una seconda regola di candidatura) in
+        // tempo reale, escludendo solo i candidati già risolti/ignorati
+        // (mai una riapertura automatica, stesso principio già stabilito
+        // dal Cantiere 77): il risultato è identico a "quello che
+        // ArticleMaintenanceTask::pending() conterrebbe SE il sync fosse
+        // già avvenuto", senza dipendere dal fatto che sia avvenuto.
+        $resolvedMaintenanceArticleIds = ArticleMaintenanceTask::query()
+            ->whereIn('status', [ArticleMaintenanceTask::STATUS_DONE, ArticleMaintenanceTask::STATUS_DISMISSED])
+            ->pluck('article_id');
+        $maintenanceTasksByArticleId = ArticleMaintenanceTask::query()
             ->pending()
-            ->with('article:id,title,slug')
-            ->orderBy('created_at')
-            ->get();
+            ->get()
+            ->keyBy('article_id');
+        $maintenanceQueue = collect($this->evergreenSeasonalAudit->audit()['candidates'])
+            ->reject(fn (array $candidate) => $resolvedMaintenanceArticleIds->contains($candidate['id']))
+            ->map(fn (array $candidate) => [
+                'article_id' => $candidate['id'],
+                'title' => $candidate['title'],
+                'tier' => $candidate['tier'],
+                // Priorità già assegnata da un editor se una riga esiste
+                // già (pending, non ancora sincronizzata la prossima
+                // volta), altrimenti il default che syncNewCandidates()
+                // le darebbe alla creazione — mai un terzo valore
+                // inventato qui.
+                'priority' => $maintenanceTasksByArticleId->get($candidate['id'])?->priority ?? ArticleMaintenanceTask::PRIORITY_MEDIUM,
+            ])
+            ->values();
 
         // Cantiere 86 — bozze di distribuzione (Cantiere 85): a differenza
         // della coda di manutenzione, una bozza in draft/reviewed/approved
@@ -560,12 +594,7 @@ class EditorialOperationsDashboardService
             // nessun sync avviene qui.
             'manutenzione_editoriale' => [
                 'pending_count' => $maintenanceQueue->count(),
-                'items' => $maintenanceQueue->map(fn (ArticleMaintenanceTask $task) => [
-                    'article_id' => $task->article_id,
-                    'title' => $task->article?->title,
-                    'tier' => $task->tier,
-                    'priority' => $task->priority,
-                ])->values()->all(),
+                'items' => $maintenanceQueue->all(),
                 'tool_url' => route('admin.editorial-maintenance-queue'),
             ],
         ];

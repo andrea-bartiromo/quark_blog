@@ -210,6 +210,32 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertSame([], $snapshot['manutenzione_editoriale']['items']);
     }
 
+    /**
+     * Codex #647 (P2, verificato reale): prima del fix, un candidato
+     * emerso dall'audit stagionale (Cantiere 76) restava invisibile qui
+     * finché nessun editor avesse mai visitato /admin/manutenzione-editoriale
+     * — il lazy sync di EditorialMaintenanceQueueService::syncNewCandidates()
+     * crea la riga ArticleMaintenanceTask SOLO in quel momento. Questo
+     * test prova che la dashboard vede il candidato SUBITO, senza alcuna
+     * riga ArticleMaintenanceTask esistente e senza mai chiamare
+     * syncNewCandidates() (verificato: zero righe nella tabella prima E
+     * dopo la chiamata a snapshot() — la lettura resta pura).
+     */
+    public function test_a_candidate_article_appears_even_before_the_maintenance_queue_has_ever_been_synced(): void
+    {
+        $article = $this->article('mai-sincronizzato-test', Article::STATUS_PUBLISHED, now()->subYears(3));
+
+        $this->assertSame(0, ArticleMaintenanceTask::count());
+
+        $snapshot = $this->service()->snapshot();
+
+        $this->assertSame(1, $snapshot['manutenzione_editoriale']['pending_count']);
+        $this->assertSame($article->id, $snapshot['manutenzione_editoriale']['items'][0]['article_id']);
+        $this->assertSame('24+', $snapshot['manutenzione_editoriale']['items'][0]['tier']);
+        $this->assertSame(ArticleMaintenanceTask::PRIORITY_MEDIUM, $snapshot['manutenzione_editoriale']['items'][0]['priority']);
+        $this->assertSame(0, ArticleMaintenanceTask::count());
+    }
+
     public function test_snapshot_aggregates_real_sources_and_marks_unavailable_sections_explicitly(): void
     {
         $this->article('scheduled-operations-test', Article::STATUS_SCHEDULED, now()->addDay());
