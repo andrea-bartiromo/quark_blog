@@ -146,6 +146,7 @@
                 @include('articles.partials.toc', ['tocVariant' => 'toc-panel--desktop'])
                 @include('articles.partials.author-card')
                 @include('articles.partials.save-for-later')
+                @include('articles.partials.study-mode-toggle')
                 @include('articles.partials.share-card')
                 @include('components.sidebar')
             </aside>
@@ -158,4 +159,5 @@
     @include('articles.partials.scripts')
     @include('partials.content-clusters-analytics')
     @include('partials.reading-progress-script')
+    @include('partials.study-mode-script')
 @endpush

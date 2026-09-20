@@ -1768,3 +1768,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- Cantiere 95 (programma "100 cantieri Kairus"): "Modalità studio
+   accessibile" ------------------------------------------------------------
+   Opt-in, mai attiva di default: dimensione testo, interlinea e larghezza
+   di colonna aumentate per chi legge con più agio (bassa vista, dislessia,
+   o semplice preferenza) — vedi study-mode-toggle.blade.php e
+   study-mode-script.blade.php. Applicata via classe su <html> (mai su
+   <body>: uno script anti-FOUC in <head>, prima di qualunque CSS, deve
+   poterla leggere da localStorage e applicarla prima del primo paint).
+   Preferenza di sito, non per-articolo: a differenza del ripristino di
+   lettura del Cantiere 94 (per-slug, con TTL), qui è una scelta di
+   accessibilità che ha senso solo se resta identica su ogni articolo.
+   Nessun nuovo token di design: solo override mirati dentro lo scope
+   della classe, mai una ridefinizione dei token esistenti (che restano
+   l'aspetto di default per chi non ha mai attivato la modalità). */
+html.kairus-study-mode .kairus-article-body {
+  font-size: 1.15em;
+}
+
+html.kairus-study-mode .kairus-article-body p,
+html.kairus-study-mode .kairus-article-body ul,
+html.kairus-study-mode .kairus-article-body ol {
+  max-width: 58ch;
+  line-height: 2.2;
+  letter-spacing: 0.01em;
+}
+
+html.kairus-study-mode .kairus-article-body p {
+  margin: 1.8rem 0;
+}
