@@ -230,6 +230,16 @@ class ArticleCoverMetadataTest extends TestCase
      * lato server ($cover = ... ?? 'hero-placeholder.svg' in
      * articolo.blade.php) copre solo cover_image NULL/vuoto, mai questo
      * caso.
+     *
+     * Trovato in review (Codex, P2): l'onerror sull'hero corregge solo lo
+     * sfondo — x-media.image-viewer (il pulsante "Visualizza immagine
+     * completa") apriva comunque un dialog con la stessa immagine rotta.
+     * Corretto passando lo stesso :onerrorSrc anche al componente (nuovo
+     * prop opzionale, mai una verifica is_file() lato server — avrebbe
+     * nascosto il pulsante anche nei fixture di test esistenti, che
+     * referenziano di proposito nomi file mai creati su disco): qui si
+     * verifica che l'attributo compaia ESATTAMENTE due volte, una per
+     * ciascuna <img>, non genericamente "almeno una".
      */
     public function test_public_view_hero_has_an_onerror_fallback_to_the_placeholder(): void
     {
@@ -239,9 +249,12 @@ class ArticleCoverMetadataTest extends TestCase
         $response = $this->get(route('articolo', $article->slug));
 
         $response->assertOk();
-        $response->assertSee(
-            'onerror="this.onerror=null;this.src=\''.asset('assets/img/hero-placeholder.svg').'\';"',
-            false
+        $onerrorFragment = 'onerror="this.onerror=null;this.src=\''.asset('assets/img/hero-placeholder.svg').'\';"';
+        $response->assertSee($onerrorFragment, false);
+        $this->assertSame(
+            2,
+            substr_count($response->getContent(), $onerrorFragment),
+            'Attese esattamente due <img> con fallback onerror: hero e dialog del lightbox.'
         );
     }
 }

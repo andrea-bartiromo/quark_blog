@@ -47,6 +47,21 @@
   />
   <div class="article-premium__overlay"></div>
 
+  {{--
+      Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2):
+      quando cover_image punta a un file mancante/danneggiato su disco,
+      l'hero sopra si corregge da solo lato client (:onerrorSrc) ma
+      questo pulsante ("Visualizza immagine completa") apriva comunque
+      un dialog con la stessa immagine rotta, anche se lo sfondo appare
+      già sistemato. Stesso identico meccanismo onerror dell'hero,
+      passato al componente (mai una verifica is_file() lato server: il
+      resto dell'app tratta deliberatamente cover_image come riferimento
+      fidato — vedi structured-data.blade.php, dove un file assente
+      omette solo width/height calcolati, mai l'intera funzionalità;
+      verificarlo qui avrebbe nascosto il pulsante anche nei fixture di
+      test esistenti, che referenziano di proposito nomi file mai creati
+      su disco).
+  --}}
   <x-media.image-viewer
       :src="$cover"
       :alt="$article->cover_alt ?: $article->title"
@@ -56,6 +71,7 @@
       :source="$article->cover_source"
       :sourceUrl="$article->cover_source_url"
       :license="$article->cover_license"
+      :onerrorSrc="asset('assets/img/hero-placeholder.svg')"
   />
 
   <div class="article-premium__content">

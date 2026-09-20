@@ -47,6 +47,14 @@
        assente, generato qui: garantisce id/data-attribute univoci anche con
        più istanze del componente nella stessa pagina. */
     'id' => null,
+
+    /* Cantiere 97 (100 cantieri Kairus). Fallback lato client se $src punta
+       a un file mancante/danneggiato — stesso identico meccanismo, stesso
+       nome prop di components/responsive-image.blade.php: se assente
+       (default), nessun onerror emesso, comportamento invariato per
+       qualunque chiamante esistente (ContentClusterPublicTest, uso
+       standalone nei test del componente, ...). */
+    'onerrorSrc' => null,
 ])
 
 @php
@@ -143,6 +151,7 @@
                     @if($intrinsicHeight) height="{{ $intrinsicHeight }}" @endif
                     loading="lazy"
                     decoding="async"
+                    @if(filled($onerrorSrc)) onerror="this.onerror=null;this.src='{{ $onerrorSrc }}';" @endif
                 >
             </div>
         </div>

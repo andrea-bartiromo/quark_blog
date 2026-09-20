@@ -517,4 +517,83 @@ class ArticleBodyImageServiceTest extends TestCase
 
         $this->assertSame($html, $result);
     }
+
+    /**
+     * Trovato da Codex (P2, terza occorrenza): il body editor/admin non e'
+     * mai sanificato — un tag sconosciuto/personalizzato (qui simulato con
+     * un nome inventato, come lo tratterebbe libxml) puo' comparire come
+     * genitore immediato dell'immagine pur essendo esso stesso dentro un
+     * <p> con altro testo. Una versione precedente del codice considerava
+     * "sicuro" qualunque genitore non esplicitamente elencato come "solo
+     * fraseggio", fermandosi al primo livello — qui il tag sconosciuto
+     * avrebbe superato quel controllo, lasciando che il <figure> finisse
+     * comunque, per transitivita', dentro il <p> ancora aperto.
+     */
+    public function test_an_image_inside_an_unknown_custom_tag_inside_a_paragraph_with_text_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/custom-wrapper.jpg', 'Autore Wrapper');
+
+        $html = '<p>Testo <x-media-inline><img src="/assets/img/articles/covers/custom-wrapper.jpg" alt="Foto"></x-media-inline> testo dopo.</p>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+    }
+
+    /**
+     * Anche quando l'immagine E' l'unico contenuto significativo, un
+     * genitore sconosciuto non viene mai promosso (a differenza di <p>/<u>):
+     * non c'e' modo di sapere se scartarlo sia sicuro, quindi l'immagine
+     * resta invariata piuttosto che assumere che lo sia.
+     */
+    public function test_an_image_alone_inside_an_unknown_custom_tag_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/custom-alone.jpg', 'Autore Wrapper Solo');
+
+        $html = '<p><x-media-inline><img src="/assets/img/articles/covers/custom-alone.jpg" alt="Foto"></x-media-inline></p>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+    }
+
+    /**
+     * Trovato da Codex (P2, terza occorrenza): PHP trim() rimuove solo
+     * whitespace ASCII, mai U+00A0 (lo spazio unificatore prodotto da
+     * &nbsp; nell'HTML salvato — comune come padding attorno a
+     * un'immagine incollata dall'editor). Senza normalizzazione,
+     * un'immagine seguita da un solo &nbsp; veniva considerata "condivide
+     * il paragrafo con altro contenuto" e non riceveva mai il credito,
+     * anche se quel carattere non e' testo visibile per il lettore.
+     */
+    public function test_a_lone_non_breaking_space_next_to_the_image_does_not_prevent_wrapping(): void
+    {
+        $this->mediaWithCredit('articles/covers/nbsp-padding.jpg', 'Autore Nbsp');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<p><img src="/assets/img/articles/covers/nbsp-padding.jpg" alt="Foto">&nbsp;</p>'
+        );
+
+        $this->assertStringContainsString('<figure class="kairus-inline-media">', $result);
+        $this->assertStringContainsString('Credito: Autore Nbsp', $result);
+    }
+
+    /**
+     * Un &nbsp; non basta a nascondere testo REALE accanto all'immagine:
+     * qui c'e' anche altro contenuto visibile, quindi il comportamento
+     * resta "non avvolgere" come per qualunque altro testo condiviso.
+     */
+    public function test_a_non_breaking_space_followed_by_real_text_still_prevents_wrapping(): void
+    {
+        $this->mediaWithCredit('articles/covers/nbsp-with-text.jpg', 'Autore Nbsp Testo');
+
+        $html = '<p><img src="/assets/img/articles/covers/nbsp-with-text.jpg" alt="Foto">&nbsp;testo vero</p>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        // DOMDocument riserializza &nbsp; come il carattere U+00A0 letterale
+        // (round-trip di serializzazione pre-esistente, gia' documentato per
+        // <source .../> auto-chiuso — indipendente da questo fix): qui si
+        // verifica solo che non sia stato applicato alcun wrapping, non
+        // un'uguaglianza byte-per-byte con l'entita' HTML originale.
+        $this->assertStringNotContainsString('kairus-inline-media', $result);
+        $this->assertStringContainsString('testo vero', $result);
+    }
 }
