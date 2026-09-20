@@ -63,6 +63,14 @@ Schedule::command('newsletter:reconfirmation-process')
 Schedule::command('cache:prune-stale-tags')
     ->weeklyOn(0, '03:00');
 
+// ── Registro release: retention operativa ────────────────────────
+// Due volte al mese, il 1° e il 16° alle 03:30: conserva solo i metadati
+// degli ultimi 90 giorni (o il valore configurato), senza toccare Git.
+Schedule::command('release:prune-registry')
+    ->twiceMonthly(1, 16, '03:30')
+    ->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/release-registry-prune.log'));
+
 // ── Pulizia failed_jobs ──────────────────────────────────────────
 // Comando nativo Laravel (docs/STORAGE_AUDIT.md, sezione interventi
 // sicuri, gap già identificato: "failed_jobs mai ripulita, nessun
