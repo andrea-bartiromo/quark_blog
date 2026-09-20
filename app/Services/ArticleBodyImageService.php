@@ -62,15 +62,49 @@ class ArticleBodyImageService
     private const LOCAL_IMAGE_PATH_PREFIX = '/assets/img/';
 
     /**
-     * Tag il cui modello di contenuto ammette solo "phrasing content"
-     * (testo/elementi inline) — mai un elemento flow come <figure> come
-     * figlio diretto. <picture> e' incluso per un motivo diverso, non di
-     * validazione: i suoi <source> devono restare fratelli diretti
-     * dell'<img>, spostare solo l'<img> in un <figure> li separerebbe.
-     * Vedi resolveAttributionInsertionPoint().
+     * Trovato in review (Codex, P2, seconda occorrenza sullo stesso
+     * meccanismo): la prima versione di questa lista copriva solo i tag
+     * usati dalla toolbar TinyMCE configurata OGGI (p, span, a, em,
+     * strong, b, i, small, mark, sub, sup) — ma il body di editor/admin
+     * (a differenza di quello di 'author', sanificato da
+     * ArticleBodySanitizer con un allowlist ristretto) non e' mai
+     * sanificato: qualunque tag HTML standard puo' comparire, inclusi
+     * <u>/<s> (gia' nella toolbar admin, vedi
+     * admin/article-form.blade.php) ma anche altri mai usati dalla
+     * toolbar attuale se incollati o aggiunti da un plugin futuro. Un
+     * elenco basato sui tag "usati oggi" e' strutturalmente destinato a
+     * restare incompleto.
+     *
+     * Qui l'unione di DUE categorie distinte dello standard HTML
+     * (WHATWG), entrambe rilevanti per la stessa domanda ("posso
+     * inserire un <figure>, elemento flow, come figlio diretto di
+     * questo genitore?"):
+     *  - il contenuto "phrasing" (a, span, em, strong, u, s, mark, ...):
+     *    questi elementi accettano SOLO fraseggio come figli, mai flow;
+     *  - alcuni elementi che SONO flow content ma il cui modello di
+     *    contenuto ammette comunque solo fraseggio come figli — non
+     *    "phrasing" essi stessi, ma la stessa domanda si applica:
+     *    <p>, <h1>-<h6>, <dt>. Omessa la prima versione di questa lista
+     *    proprio perche' considerava solo "phrasing content", perdendo
+     *    <p> (la causa esatta della regressione ai test che verificano
+     *    la promozione dell'intero <p> — vedi resolveAttributionInsertionPoint()).
+     *
+     * <picture> e' incluso per un motivo diverso, non di validazione: i
+     * suoi <source> devono restare fratelli diretti dell'<img>, spostare
+     * solo l'<img> in un <figure> li separerebbe. Esclusi da questo
+     * elenco: <img> stesso (e' l'elemento che si sta spostando, non un
+     * suo genitore) e <area> (valido solo dentro <map>, irrilevante qui).
      */
     private const PHRASING_ONLY_PARENT_TAGS = [
-        'p', 'span', 'a', 'em', 'strong', 'b', 'i', 'small', 'mark', 'sub', 'sup', 'picture',
+        // Contenuto "phrasing" (WHATWG): accetta solo fraseggio come figli.
+        'a', 'abbr', 'audio', 'b', 'bdi', 'bdo', 'br', 'button', 'canvas', 'cite',
+        'code', 'data', 'datalist', 'del', 'dfn', 'em', 'embed', 'i', 'iframe',
+        'input', 'ins', 'kbd', 'label', 'map', 'mark', 'math', 'meter', 'noscript',
+        'object', 'output', 'picture', 'progress', 'q', 'ruby', 's', 'samp',
+        'script', 'select', 'slot', 'small', 'span', 'strong', 'sub', 'sup', 'svg',
+        'template', 'textarea', 'time', 'u', 'var', 'video', 'wbr',
+        // Flow content il cui modello ammette comunque solo fraseggio come figli.
+        'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dt',
     ];
 
     public function applyLazyLoading(string $html): string

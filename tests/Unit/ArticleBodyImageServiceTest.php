@@ -481,4 +481,40 @@ class ArticleBodyImageServiceTest extends TestCase
         $this->assertStringContainsString('<div class="wrapper"><figure class="kairus-inline-media">', $result);
         $this->assertStringContainsString('Credito: Autore Div', $result);
     }
+
+    /**
+     * Trovato da Codex (P2, seconda occorrenza): <u> e <s> sono disponibili
+     * nella toolbar TinyMCE admin (sottolineato/barrato) ed erano assenti
+     * dalla prima versione della lista, basata sui tag "usati oggi" invece
+     * che sulla categoria completa "phrasing content" dello standard HTML —
+     * un'immagine sottolineata/barrata avrebbe prodotto lo stesso HTML non
+     * valido gia' corretto per <p>/<span>/<a>.
+     */
+    public function test_an_image_inside_underline_or_strikethrough_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/underlined.jpg', 'Autore Sottolineato');
+        $this->mediaWithCredit('articles/covers/struck.jpg', 'Autore Barrato');
+
+        $underlineHtml = '<p>Testo <u><img src="/assets/img/articles/covers/underlined.jpg" alt="Foto"></u> testo.</p>';
+        $strikeHtml = '<p>Testo <s><img src="/assets/img/articles/covers/struck.jpg" alt="Foto"></s> testo.</p>';
+
+        $this->assertSame($underlineHtml, $this->service()->applyMediaAttribution($underlineHtml));
+        $this->assertSame($strikeHtml, $this->service()->applyMediaAttribution($strikeHtml));
+    }
+
+    /**
+     * <h1>-<h6> non sono "phrasing content" (sono flow content), ma il
+     * loro modello di contenuto ammette comunque solo fraseggio come
+     * figli — la stessa ragione per cui <p> e' nella lista, non "e'
+     * phrasing" ma "accetta solo phrasing".
+     */
+    public function test_an_image_inside_a_heading_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/in-heading.jpg', 'Autore Titolo');
+
+        $html = '<h2><img src="/assets/img/articles/covers/in-heading.jpg" alt="Foto"></h2>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+    }
 }
