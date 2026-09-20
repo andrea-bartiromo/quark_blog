@@ -383,4 +383,102 @@ class ArticleBodyImageServiceTest extends TestCase
         $this->assertStringContainsString('loading="lazy"', $result);
         $this->assertStringContainsString('Credito: Autore Due', $result);
     }
+
+    // ---- Codex P2 (PR #653): <figure> non e' ammesso dentro un genitore
+    // "solo fraseggio" (<p>, <span>, <a>, ...) — vedi
+    // resolveAttributionInsertionPoint(). ----
+
+    public function test_an_image_alone_in_its_own_paragraph_replaces_the_whole_paragraph_with_the_figure(): void
+    {
+        // Caso comune: TinyMCE incolla un'immagine isolata nel proprio
+        // <p> (nessun altro contenuto significativo). Sostituire l'intero
+        // <p> con la figure e' sicuro: il figure resta comunque a un
+        // livello di blocco valido, mai <p><figure>.
+        $this->mediaWithCredit('articles/covers/solo-in-paragraph.jpg', 'Autore Solo');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<p><img src="/assets/img/articles/covers/solo-in-paragraph.jpg" alt="Foto"></p>'
+        );
+
+        $this->assertStringNotContainsString('<p><figure', $result);
+        $this->assertStringContainsString('<figure class="kairus-inline-media">', $result);
+        $this->assertStringContainsString('Credito: Autore Solo', $result);
+    }
+
+    /**
+     * Trovato da Codex (P2): quando l'immagine condivide il proprio <p>
+     * con altro testo, sostituire SOLO l'<img> con un <figure> produce
+     * <p>testo<figure>...</figure>altro</p> — HTML non valido (<figure>
+     * e' flow content, <p> ammette solo fraseggio). Il browser
+     * chiuderebbe anticipatamente il <p> prima del figure, spostando
+     * "altro" FUORI dal paragrafo — un cambiamento di layout visibile su
+     * articoli esistenti. Piu' sicuro lasciare l'immagine invariata (il
+     * credito va semplicemente perso per quella singola immagine) che
+     * rischiare di rompere il rendering del testo circostante.
+     */
+    public function test_an_image_sharing_a_paragraph_with_other_text_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/shared-paragraph.jpg', 'Autore Condiviso');
+
+        $html = '<p>Testo prima <img src="/assets/img/articles/covers/shared-paragraph.jpg" alt="Foto"> testo dopo.</p>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+        $this->assertStringNotContainsString('kairus-inline-media', $result);
+    }
+
+    public function test_an_image_inside_a_link_is_never_wrapped(): void
+    {
+        // Un'immagine cliccabile (<a><img></a>): avvolgerla romperebbe
+        // sia la validita' HTML (<figure> dentro <a>, se <a> e' inline)
+        // sia, semanticamente, il link stesso.
+        $this->mediaWithCredit('articles/covers/linked.jpg', 'Autore Link');
+
+        $html = '<a href="https://esempio.test/"><img src="/assets/img/articles/covers/linked.jpg" alt="Foto"></a>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+    }
+
+    public function test_an_image_inside_a_picture_element_is_never_wrapped(): void
+    {
+        // <picture> impone che i suoi <source> restino fratelli diretti
+        // dell'<img>: spostare solo l'<img> in una <figure> li
+        // separerebbe, rompendo la selezione responsive del formato.
+        $this->mediaWithCredit('articles/covers/picture-source.jpg', 'Autore Picture');
+
+        // <source ... /> auto-chiuso: se scritto senza lo slash finale, il
+        // parser HTML di libxml usato da questo servizio non lo riconosce
+        // come vuoto e annida l'<img> successivo DENTRO <source> invece
+        // che come suo fratello (limite pre-esistente del parser, non
+        // specifico di questo fix — comunque nessuna immagine reale in
+        // questa codebase usa oggi <picture> nel corpo articolo).
+        //
+        // Non si confronta il risultato byte-per-byte con l'HTML
+        // originale: DOMDocument riserializza <source .../> auto-chiuso
+        // come <source ...></source> esplicito (round-trip di
+        // serializzazione pre-esistente, indipendente da questo fix) —
+        // qui si verifica solo che NESSUN wrapping sia stato applicato.
+        $html = '<picture><source srcset="/assets/img/articles/covers/picture-source.webp" type="image/webp" />'
+            .'<img src="/assets/img/articles/covers/picture-source.jpg" alt="Foto"></picture>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertStringNotContainsString('kairus-inline-media', $result);
+        $this->assertStringContainsString('<img src="/assets/img/articles/covers/picture-source.jpg" alt="Foto">', $result);
+    }
+
+    public function test_an_image_directly_inside_a_generic_block_element_is_still_wrapped_in_place(): void
+    {
+        // Nessuna regressione sul caso gia' coperto: un genitore che NON
+        // e' "solo fraseggio" (qui un <div> generico) resta sicuro da
+        // avvolgere sul posto, come nella prima versione dell'implementazione.
+        $this->mediaWithCredit('articles/covers/in-div.jpg', 'Autore Div');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<div class="wrapper"><img src="/assets/img/articles/covers/in-div.jpg" alt="Foto"></div>'
+        );
+
+        $this->assertStringContainsString('<div class="wrapper"><figure class="kairus-inline-media">', $result);
+        $this->assertStringContainsString('Credito: Autore Div', $result);
+    }
 }

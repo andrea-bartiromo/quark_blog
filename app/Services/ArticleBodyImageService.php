@@ -61,6 +61,18 @@ class ArticleBodyImageService
      */
     private const LOCAL_IMAGE_PATH_PREFIX = '/assets/img/';
 
+    /**
+     * Tag il cui modello di contenuto ammette solo "phrasing content"
+     * (testo/elementi inline) — mai un elemento flow come <figure> come
+     * figlio diretto. <picture> e' incluso per un motivo diverso, non di
+     * validazione: i suoi <source> devono restare fratelli diretti
+     * dell'<img>, spostare solo l'<img> in un <figure> li separerebbe.
+     * Vedi resolveAttributionInsertionPoint().
+     */
+    private const PHRASING_ONLY_PARENT_TAGS = [
+        'p', 'span', 'a', 'em', 'strong', 'b', 'i', 'small', 'mark', 'sub', 'sup', 'picture',
+    ];
+
     public function applyLazyLoading(string $html): string
     {
         $parsed = $this->parseFragment($html);
@@ -222,16 +234,18 @@ class ArticleBodyImageService
      */
     private function wrapWithAttribution(DOMDocument $dom, DOMElement $image, Media $media): void
     {
-        $parent = $image->parentNode;
+        $target = $this->resolveAttributionInsertionPoint($image);
 
-        if ($parent === null) {
+        if ($target === null) {
             return;
         }
+
+        [$container, $nodeToReplace] = $target;
 
         $figure = $dom->createElement('figure');
         $figure->setAttribute('class', 'kairus-inline-media');
 
-        $parent->replaceChild($figure, $image);
+        $container->replaceChild($figure, $nodeToReplace);
         $figure->appendChild($image);
 
         $figcaption = $dom->createElement('figcaption');
@@ -245,6 +259,83 @@ class ArticleBodyImageService
         }
 
         $figure->appendChild($figcaption);
+    }
+
+    /**
+     * Trovato in review (Codex, P2): <figure> e' flow content, non
+     * ammesso dentro un genitore che accetta solo phrasing content
+     * (<p>, <span>, <a>, <em>, <strong>, ..., e <picture>, che ha un
+     * proprio modello di contenuto con <source> come fratelli
+     * obbligatori dell'<img>). Se l'immagine vive in uno di questi
+     * genitori, sostituire SOLO l'<img> con un <figure> al suo posto
+     * produce HTML non valido: il browser chiude anticipatamente il
+     * genitore, spostando fuori qualunque testo/elemento successivo
+     * nello stesso genitore — un cambiamento visibile di layout su
+     * articoli esistenti, non solo un dettaglio di validazione.
+     *
+     * Sicuro in due soli casi:
+     *  - il genitore NON e' un elemento "solo fraseggio" (es. un <div>
+     *    generico attorno all'immagine): si avvolge l'immagine sul
+     *    posto, comportamento invariato rispetto alla prima versione.
+     *  - il genitore E' un <p> il cui UNICO contenuto significativo
+     *    (ignorando nodi di solo whitespace) e' proprio questa
+     *    immagine — il caso comune per un'immagine incollata da
+     *    TinyMCE nel proprio paragrafo isolato: si sostituisce l'intero
+     *    <p> con il <figure>, mai solo l'<img> al suo interno, cosi'
+     *    il figure finisce comunque a un livello di blocco valido.
+     *
+     * Qualunque altro caso (testo condiviso nello stesso <p>, genitore
+     * <span>/<a>/<picture>/altro fraseggio, nessun genitore utilizzabile)
+     * lascia l'immagine invariata — stesso principio "nel dubbio non
+     * toccare" gia' in uso in tutto questo servizio.
+     *
+     * @return array{0: DOMElement, 1: DOMElement}|null
+     */
+    private function resolveAttributionInsertionPoint(DOMElement $image): ?array
+    {
+        $parent = $image->parentNode;
+
+        if (! $parent instanceof DOMElement) {
+            return null;
+        }
+
+        if (! in_array(strtolower($parent->tagName), self::PHRASING_ONLY_PARENT_TAGS, true)) {
+            return [$parent, $image];
+        }
+
+        if (strtolower($parent->tagName) !== 'p' || ! $this->isOnlyMeaningfulChild($parent, $image)) {
+            return null;
+        }
+
+        $grandParent = $parent->parentNode;
+
+        if (! $grandParent instanceof DOMElement) {
+            return null;
+        }
+
+        return [$grandParent, $parent];
+    }
+
+    /**
+     * Vero se $image e' l'unico figlio di $parent che non sia un nodo di
+     * testo composto solo da whitespace (spazi/a-capo tra i tag, normali
+     * nell'HTML salvato, mai contenuto significativo).
+     */
+    private function isOnlyMeaningfulChild(DOMElement $parent, DOMElement $image): bool
+    {
+        foreach ($parent->childNodes as $child) {
+            if ($child === $image) {
+                continue;
+            }
+
+            if ($child instanceof \DOMText && trim($child->textContent) === '') {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
