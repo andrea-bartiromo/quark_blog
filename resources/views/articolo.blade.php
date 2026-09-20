@@ -120,6 +120,7 @@
     <article class="article-premium">
         @include('articles.partials.breadcrumb')
         @include('articles.partials.hero')
+        @include('articles.partials.reading-progress-banner')
         <div class="article-premium__layout kairus-sidebar-layout">
             <main>
                 @include('articles.partials.toc', ['tocVariant' => 'toc-panel--mobile'])
@@ -156,4 +157,5 @@
 @push('scripts')
     @include('articles.partials.scripts')
     @include('partials.content-clusters-analytics')
+    @include('partials.reading-progress-script')
 @endpush
