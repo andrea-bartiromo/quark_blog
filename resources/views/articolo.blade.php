@@ -144,6 +144,7 @@
             <aside class="article-premium__aside" style="position:static !important;top:auto !important;right:auto !important;bottom:auto !important;left:auto !important;align-self:start !important;transform:none !important;">
                 @include('articles.partials.toc', ['tocVariant' => 'toc-panel--desktop'])
                 @include('articles.partials.author-card')
+                @include('articles.partials.save-for-later')
                 @include('articles.partials.share-card')
                 @include('components.sidebar')
             </aside>
