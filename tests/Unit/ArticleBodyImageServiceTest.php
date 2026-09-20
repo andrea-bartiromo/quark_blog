@@ -596,4 +596,44 @@ class ArticleBodyImageServiceTest extends TestCase
         $this->assertStringNotContainsString('kairus-inline-media', $result);
         $this->assertStringContainsString('testo vero', $result);
     }
+
+    /**
+     * Trovato da Codex (P2, quarta occorrenza): wrapWithAttribution()
+     * sostituiva $nodeToReplace (il wrapper promosso, es. <p><span
+     * data-x="...">) con la nuova <figure>, ma poi appendeva alla figure
+     * solo l'<img> — scartando silenziosamente l'intero wrapper promosso e
+     * i suoi attributi (classi, stile, data-*), anche se quel wrapper (un
+     * PROMOTABLE_WRAPPER_TAGS) resta perfettamente valido come flow
+     * content dentro <figure>. Qui un <span> con un attributo data-*
+     * arbitrario deve sopravvivere intatto, annidato dentro la figure.
+     */
+    public function test_a_promoted_wrapper_keeps_its_own_attributes_inside_the_figure(): void
+    {
+        $this->mediaWithCredit('articles/covers/wrapper-attrs.jpg', 'Autore Wrapper Attrs');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<p><span data-x="conservami" class="evidenziato"><img src="/assets/img/articles/covers/wrapper-attrs.jpg" alt="Foto"></span></p>'
+        );
+
+        $this->assertStringContainsString('<figure class="kairus-inline-media">', $result);
+        $this->assertStringContainsString('<span data-x="conservami" class="evidenziato">', $result);
+        $this->assertStringContainsString('Credito: Autore Wrapper Attrs', $result);
+    }
+
+    /**
+     * Stessa correzione, caso del <p> promosso direttamente (senza wrapper
+     * intermedi): il <p> stesso, non solo l'<img> al suo interno, deve
+     * restare annidato dentro la figure — non piu' scartato.
+     */
+    public function test_a_promoted_paragraph_with_attributes_keeps_them_inside_the_figure(): void
+    {
+        $this->mediaWithCredit('articles/covers/paragraph-attrs.jpg', 'Autore Paragraph Attrs');
+
+        $result = $this->service()->applyMediaAttribution(
+            '<p class="centrato"><img src="/assets/img/articles/covers/paragraph-attrs.jpg" alt="Foto"></p>'
+        );
+
+        $this->assertStringContainsString('<figure class="kairus-inline-media"><p class="centrato">', $result);
+        $this->assertStringContainsString('Credito: Autore Paragraph Attrs', $result);
+    }
 }

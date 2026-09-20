@@ -97,6 +97,7 @@
 @if($variant === 'badge')
 <a
     href="{{ $src }}"
+    id="{{ $viewerId }}-trigger"
     class="media-viewer__trigger media-viewer__trigger--badge"
     data-media-viewer-target="{{ $viewerId }}"
     aria-haspopup="dialog"
@@ -108,6 +109,39 @@
     </span>
     <span class="media-viewer__trigger-label">{{ $triggerLabel }}</span>
 </a>
+@if(filled($onerrorSrc))
+{{--
+    Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2, quarta
+    occorrenza): l'onerror sull'<img> dell'hero/dialog corregge l'immagine
+    visibile, ma questo <a href> — il fallback esplicito senza JavaScript
+    documentato in media-viewer.js e verificato da
+    MediaImageViewerTest::test_renders_a_link_trigger_pointing_directly_at_the_image()
+    — restava puntato al file originale: se lo script esterno
+    media-viewer.js non si carica (bloccato, errore di rete, ...) ma gli
+    handler inline restano attivi, cliccare il badge naviga comunque verso
+    il file rotto. Un probe Image() autonomo (nessuna dipendenza da
+    media-viewer.js) aggiorna l'href solo se il caricamento fallisce
+    davvero: mai una verifica is_file() lato server, che tratterebbe
+    cover_image come non fidato — scartato in precedenza in questo stesso
+    cantiere perche' in conflitto con la convenzione gia' testata altrove
+    (ArticleStructuredDataTest, ArticleCoverImageViewerTest) e perche' il
+    caso "JavaScript interamente disattivato" resta comunque irraggiungibile
+    da qualunque script, inline o esterno: qui si copre solo il caso
+    intermedio, reale e distinto, dello script esterno che non si carica.
+--}}
+<script>
+(function () {
+    var probe = new Image();
+    probe.onerror = function () {
+        var trigger = document.getElementById({{ Js::from($viewerId.'-trigger') }});
+        if (trigger) {
+            trigger.href = {{ Js::from($onerrorSrc) }};
+        }
+    };
+    probe.src = {{ Js::from($src) }};
+})();
+</script>
+@endif
 @endif
 
 <div

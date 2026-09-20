@@ -288,8 +288,17 @@ class ArticleBodyImageService
         $figure = $dom->createElement('figure');
         $figure->setAttribute('class', 'kairus-inline-media');
 
+        // Trovato in review (Codex, P2, quarta occorrenza): quando
+        // $nodeToReplace e' un wrapper promosso (non l'<img> stesso, vedi
+        // resolveAttributionInsertionPoint()), appendere solo $image
+        // scartava l'intero wrapper — classi, stile, attributi data-*,
+        // direzione/lingua — anche se quel wrapper (un PROMOTABLE_WRAPPER_TAGS,
+        // sempre valido come flow content dentro <figure>) poteva restare
+        // intatto. $nodeToReplace e' $image stesso quando non c'e' stata
+        // promozione: appendere sempre $nodeToReplace copre entrambi i casi
+        // senza perdere markup.
         $container->replaceChild($figure, $nodeToReplace);
-        $figure->appendChild($image);
+        $figure->appendChild($nodeToReplace);
 
         $figcaption = $dom->createElement('figcaption');
         $figcaption->setAttribute('class', 'kairus-inline-media__credit');

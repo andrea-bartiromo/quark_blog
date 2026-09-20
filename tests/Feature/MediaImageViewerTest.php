@@ -203,6 +203,41 @@ class MediaImageViewerTest extends TestCase
         $this->assertStringNotContainsString('height="', $matches[0]);
     }
 
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+     * quarta occorrenza): l'onerror sull'<img> (hero/dialog) non
+     * raggiungeva il trigger <a href> — il fallback esplicito senza
+     * JavaScript (vedi test sopra). Se lo script esterno media-viewer.js
+     * non si carica ma gli handler inline restano attivi, un probe
+     * Image() autonomo (nessuna dipendenza esterna) corregge anche l'href
+     * del trigger quando $onerrorSrc e' valorizzato.
+     */
+    public function test_trigger_href_gets_a_client_side_fallback_probe_when_onerror_src_is_set(): void
+    {
+        $html = $this->render(
+            'src="/assets/img/cover.jpg" alt="Alt" :onerrorSrc="$fallback"',
+            ['fallback' => '/assets/img/placeholder.svg']
+        );
+
+        $this->assertStringContainsString('id="'.$this->extractTargetId($html).'-trigger"', $html);
+        $this->assertStringContainsString("probe.src = '\\/assets\\/img\\/cover.jpg'", $html);
+        $this->assertStringContainsString("trigger.href = '\\/assets\\/img\\/placeholder.svg'", $html);
+    }
+
+    public function test_no_fallback_probe_script_when_onerror_src_is_absent(): void
+    {
+        $html = $this->render('src="/assets/img/cover.jpg" alt="Alt"');
+
+        $this->assertStringNotContainsString('new Image()', $html);
+    }
+
+    private function extractTargetId(string $html): string
+    {
+        preg_match('/data-media-viewer-target="([^"]+)"/', $html, $matches);
+
+        return $matches[1] ?? '';
+    }
+
     private function extractTitleId(string $html): string
     {
         preg_match('/aria-labelledby="([^"]+)"/', $html, $matches);
