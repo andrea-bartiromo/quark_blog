@@ -1,6 +1,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+{{--
+    Cantiere 95 (programma "100 cantieri Kairus"): "Modalità studio
+    accessibile" — applica la preferenza (se già attivata in un browser
+    precedente) PRIMA di qualunque CSS, così la pagina non lampeggia
+    passando dall'aspetto normale a quello con testo ingrandito subito
+    dopo il primo paint. Stesso principio anti-FOUC già usato dal
+    pannello admin per la sidebar compatta (layouts/admin.blade.php).
+    Se localStorage non è disponibile (privacy mode, ecc.) la pagina
+    resta semplicemente nell'aspetto di default, comportamento identico
+    a prima di questa funzionalità: nessuna navigazione dipende da
+    questo script.
+--}}
+<script>
+  (function () {
+    try {
+      if (window.localStorage && localStorage.getItem('kairus:study-mode:v1') === '1') {
+        document.documentElement.classList.add('kairus-study-mode');
+      }
+    } catch (e) {}
+  })();
+</script>
+
 <title>@yield('title', config('laboratorio.name').' — '.config('laboratorio.tagline'))</title>
 
 <meta name="description" content="@yield('description', config('laboratorio.description'))">
