@@ -128,17 +128,45 @@
     caso "JavaScript interamente disattivato" resta comunque irraggiungibile
     da qualunque script, inline o esterno: qui si copre solo il caso
     intermedio, reale e distinto, dello script esterno che non si carica.
+
+    Trovato in review (Codex, P2, settima occorrenza): la prima versione
+    avviava il probe SUBITO al caricamento della pagina, scaricando la
+    copertina a piena risoluzione anche per chi non apre mai il dialog —
+    l'hero visibile puo' usare una variante srcset piu' piccola, e
+    l'<img> del dialog e' deliberatamente lazy: un download aggiuntivo e
+    non richiesto, che pesa soprattutto su mobile e puo' competere con la
+    richiesta LCP. Il probe parte ora solo al primo segnale di interazione
+    col trigger (hover/focus/touch), non piu' incondizionatamente: nessun
+    download extra per la stragrande maggioranza delle visite che non
+    interagiscono mai col pulsante, mentre l'href resta comunque corretto
+    prima del click nel percorso d'uso comune (hover o focus precedono il
+    click).
 --}}
 <script>
 (function () {
-    var probe = new Image();
-    probe.onerror = function () {
-        var trigger = document.getElementById({{ Js::from($viewerId.'-trigger') }});
-        if (trigger) {
-            trigger.href = {{ Js::from($onerrorSrc) }};
+    var trigger = document.getElementById({{ Js::from($viewerId.'-trigger') }});
+    if (!trigger) {
+        return;
+    }
+
+    var probed = false;
+
+    function probeOnce() {
+        if (probed) {
+            return;
         }
-    };
-    probe.src = {{ Js::from($src) }};
+        probed = true;
+
+        var probe = new Image();
+        probe.onerror = function () {
+            trigger.href = {{ Js::from($onerrorSrc) }};
+        };
+        probe.src = {{ Js::from($src) }};
+    }
+
+    trigger.addEventListener('pointerenter', probeOnce, {once: true});
+    trigger.addEventListener('focus', probeOnce, {once: true});
+    trigger.addEventListener('touchstart', probeOnce, {once: true, passive: true});
 })();
 </script>
 @endif

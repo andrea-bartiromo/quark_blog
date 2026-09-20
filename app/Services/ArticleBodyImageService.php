@@ -371,6 +371,23 @@ class ArticleBodyImageService
             }
 
             if (in_array($tag, self::FLOW_CONTENT_CONTAINER_TAGS, true)) {
+                // Trovato in review (Codex, P2, settima occorrenza): il
+                // controllo sopra ferma la risalita al primo <figure>
+                // DIRETTO, ma qui la risalita si ferma anche al primo
+                // contenitore allowlisted qualunque (es. <div>), senza mai
+                // controllare SE quel contenitore vive a sua volta dentro
+                // un <figure> piu' esterno — <figure><div><img></div>
+                // <figcaption>...</figcaption></figure> superava il
+                // controllo diretto (il genitore immediato e' <div>, non
+                // <figure>) e produceva comunque una figure annidata. Stesso
+                // problema per un'immagine dentro <figcaption> (anch'esso
+                // allowlisted): il suo genitore e' quasi sempre un <figure>.
+                // Risalita esplicita di TUTTI gli antenati residui, non solo
+                // il primo, prima di accettare il contenitore come sicuro.
+                if ($this->hasFigureAncestor($parent)) {
+                    return null;
+                }
+
                 return [$parent, $current];
             }
 
@@ -387,6 +404,28 @@ class ArticleBodyImageService
         }
 
         return null;
+    }
+
+    /**
+     * Vero se $node ha un <figure> tra i propri antenati (padre, nonno,
+     * ...), a qualunque profondita' — non solo il padre diretto. Usato da
+     * resolveAttributionInsertionPoint() per decidere se un contenitore
+     * altrimenti sicuro (es. <div>) vive comunque dentro un <figure> gia'
+     * esistente piu' esterno.
+     */
+    private function hasFigureAncestor(DOMElement $node): bool
+    {
+        $ancestor = $node->parentNode;
+
+        while ($ancestor instanceof DOMElement) {
+            if (strtolower($ancestor->tagName) === 'figure') {
+                return true;
+            }
+
+            $ancestor = $ancestor->parentNode;
+        }
+
+        return false;
     }
 
     /**

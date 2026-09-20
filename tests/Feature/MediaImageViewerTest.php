@@ -233,6 +233,38 @@ class MediaImageViewerTest extends TestCase
 
     /**
      * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+     * settima occorrenza): il probe partiva SUBITO al caricamento della
+     * pagina, scaricando la copertina a piena risoluzione anche per chi
+     * non apre mai il dialog — un download extra non richiesto, che pesa
+     * soprattutto su mobile e puo' competere con la richiesta LCP. Il
+     * probe deve partire solo al primo segnale di interazione col
+     * trigger (hover/focus/touch), mai incondizionatamente all'esecuzione
+     * dello script.
+     */
+    public function test_fallback_probe_is_deferred_to_trigger_interaction_not_run_eagerly(): void
+    {
+        $html = $this->render(
+            'src="/assets/img/cover.jpg" alt="Alt" :onerrorSrc="$fallback"',
+            ['fallback' => '/assets/img/placeholder.svg']
+        );
+
+        $this->assertStringContainsString("addEventListener('pointerenter'", $html);
+        $this->assertStringContainsString("addEventListener('focus'", $html);
+        $this->assertStringContainsString("addEventListener('touchstart'", $html);
+
+        // probe.src = ... deve comparire DENTRO la funzione probeOnce()
+        // (prima della sua chiusura, individuata qui dal successivo
+        // trigger.addEventListener), mai eseguita direttamente al
+        // caricamento dello script — solo gli addEventListener la
+        // richiamano.
+        $this->assertMatchesRegularExpression(
+            '/function probeOnce\(\)[\s\S]*?probe\.src\s*=[\s\S]*?trigger\.addEventListener/',
+            $html
+        );
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
      * quinta occorrenza): quando l'onerror sostituisce l'immagine del
      * dialog con il placeholder generico, il blocco .media-viewer__facts
      * (didascalia/credito/fonte/licenza) restava quello della copertina

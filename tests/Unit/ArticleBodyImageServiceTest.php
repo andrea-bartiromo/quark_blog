@@ -680,4 +680,38 @@ class ArticleBodyImageServiceTest extends TestCase
         $this->assertSame($html, $result);
         $this->assertStringNotContainsString('kairus-inline-media', $result);
     }
+
+    /**
+     * Trovato da Codex (P2, settima occorrenza): il controllo del round
+     * precedente ferma la risalita al primo <figure> DIRETTO, ma si ferma
+     * anche al primo contenitore allowlisted qualunque (qui un <div>)
+     * senza mai controllare se QUEL contenitore vive a sua volta dentro un
+     * <figure> piu' esterno — producendo comunque una figure annidata.
+     */
+    public function test_an_image_inside_a_container_nested_in_an_existing_figure_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/nested-in-figure.jpg', 'Autore Nidificato');
+
+        $html = '<figure><div><img src="/assets/img/articles/covers/nested-in-figure.jpg" alt="Foto"></div><figcaption>Didascalia originale</figcaption></figure>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+        $this->assertStringNotContainsString('kairus-inline-media', $result);
+    }
+
+    /**
+     * Stessa correzione, caso dell'immagine il cui genitore immediato e'
+     * <figcaption> (anch'esso allowlisted come contenitore sicuro): il suo
+     * genitore e', per semantica HTML, quasi sempre un <figure>.
+     */
+    public function test_an_image_inside_a_figcaption_of_an_existing_figure_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/in-figcaption.jpg', 'Autore Figcaption');
+
+        $html = '<figure><figcaption>Prima <img src="/assets/img/articles/covers/in-figcaption.jpg" alt="Foto"> dopo</figcaption></figure>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+        $this->assertStringNotContainsString('kairus-inline-media', $result);
+    }
 }
