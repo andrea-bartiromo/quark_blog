@@ -1506,6 +1506,19 @@
   margin: 0;
 }
 
+/* Trovato in review (Codex, P2, quinta occorrenza): quando l'immagine
+   viveva sola nel proprio <p> (es. TinyMCE), il fix per preservare il
+   wrapper promosso annida quel <p> dentro la figure (vedi
+   ArticleBodyImageService::wrapWithAttribution()) — ma .article-premium__body p
+   (public-premium.css) applica margin:1.4rem 0 e line-height:2 a
+   QUALUNQUE <p>, aprendo un vuoto tra immagine e didascalia e vanificando
+   il raggruppamento figure+figcaption. Azzerati qui, con specificita'
+   maggiore di quella regola legacy (tre classi contro due). */
+.kairus-article-body .kairus-inline-media > p {
+  margin: 0;
+  line-height: 0;
+}
+
 .kairus-inline-media__credit {
   display: block;
   margin-top: var(--kairus-space-2xs);

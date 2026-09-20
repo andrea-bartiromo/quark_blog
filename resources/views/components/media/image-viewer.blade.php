@@ -185,7 +185,20 @@
                     @if($intrinsicHeight) height="{{ $intrinsicHeight }}" @endif
                     loading="lazy"
                     decoding="async"
-                    @if(filled($onerrorSrc)) onerror="this.onerror=null;this.src='{{ $onerrorSrc }}';" @endif
+                    {{--
+                        Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex,
+                        P2, quinta occorrenza): lo swap onerror sostituisce solo
+                        l'<img> con il placeholder generico, ma il blocco
+                        .media-viewer__facts sotto (didascalia/credito/fonte/
+                        licenza) restava quello della copertina originale —
+                        attribuendo il placeholder a un fotografo/licenza reali,
+                        inesatto. Nasconde quel blocco (se presente) nello stesso
+                        handler inline, senza alcuna dipendenza da media-viewer.js:
+                        il titolo (h2, derivato da $title/$alt) resta invece,
+                        perche' descrive il soggetto della pagina, non attribuisce
+                        il file specifico.
+                    --}}
+                    @if(filled($onerrorSrc)) onerror="this.onerror=null;this.src='{{ $onerrorSrc }}';var mvRoot=this.closest('.media-viewer');var mvFacts=mvRoot?mvRoot.querySelector('.media-viewer__facts'):null;if(mvFacts){mvFacts.hidden=true;}" @endif
                 >
             </div>
         </div>

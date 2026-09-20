@@ -238,8 +238,12 @@ class ArticleCoverMetadataTest extends TestCase
      * prop opzionale, mai una verifica is_file() lato server — avrebbe
      * nascosto il pulsante anche nei fixture di test esistenti, che
      * referenziano di proposito nomi file mai creati su disco): qui si
-     * verifica che l'attributo compaia ESATTAMENTE due volte, una per
-     * ciascuna <img>, non genericamente "almeno una".
+     * verifica che il prefisso condiviso (lo swap del src) compaia
+     * ESATTAMENTE due volte, una per ciascuna <img>, non genericamente
+     * "almeno una". Solo il prefisso, non l'intero attributo: il dialog
+     * (round 5, Codex P2) estende il proprio onerror per nascondere anche
+     * .media-viewer__facts, quindi non termina piu' con lo stesso `';"`
+     * immediato dell'hero — vedi test dedicato in MediaImageViewerTest.
      */
     public function test_public_view_hero_has_an_onerror_fallback_to_the_placeholder(): void
     {
@@ -249,11 +253,11 @@ class ArticleCoverMetadataTest extends TestCase
         $response = $this->get(route('articolo', $article->slug));
 
         $response->assertOk();
-        $onerrorFragment = 'onerror="this.onerror=null;this.src=\''.asset('assets/img/hero-placeholder.svg').'\';"';
-        $response->assertSee($onerrorFragment, false);
+        $onerrorPrefix = 'onerror="this.onerror=null;this.src=\''.asset('assets/img/hero-placeholder.svg').'\';';
+        $response->assertSee($onerrorPrefix, false);
         $this->assertSame(
             2,
-            substr_count($response->getContent(), $onerrorFragment),
+            substr_count($response->getContent(), $onerrorPrefix),
             'Attese esattamente due <img> con fallback onerror: hero e dialog del lightbox.'
         );
     }

@@ -636,4 +636,27 @@ class ArticleBodyImageServiceTest extends TestCase
         $this->assertStringContainsString('<figure class="kairus-inline-media"><p class="centrato">', $result);
         $this->assertStringContainsString('Credito: Autore Paragraph Attrs', $result);
     }
+
+    /**
+     * Trovato da Codex (P2, quinta occorrenza): preservare il <p> promosso
+     * dentro la figure (fix precedente) espone quel <p> a
+     * .article-premium__body p (public-premium.css: margin:1.4rem 0,
+     * line-height:2) — un vuoto visibile tra immagine e didascalia che
+     * vanifica il raggruppamento figure+figcaption. La regola CSS dedicata
+     * (.kairus-article-body .kairus-inline-media > p) deve avere
+     * specificita' sufficiente per azzerarlo indipendentemente dall'ordine
+     * di caricamento dei fogli di stile.
+     */
+    public function test_editorial_css_resets_spacing_on_a_promoted_paragraph_wrapper(): void
+    {
+        // base_path(), non public_path(): questa classe usa
+        // UsesIsolatedPublicPath, che sovrascrive path.public con una
+        // directory temporanea priva degli asset CSS reali del progetto.
+        $css = file_get_contents(base_path('public/css/editorial-system.css'));
+
+        $this->assertMatchesRegularExpression(
+            '/\.kairus-article-body \.kairus-inline-media > p\s*\{[^}]*margin:\s*0;[^}]*\}/s',
+            $css
+        );
+    }
 }
