@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Article;
 use App\Models\ArticleContinuationEvent;
+use App\Models\ArticleMaintenanceTask;
 use App\Models\Concept;
 use App\Models\ContentCluster;
+use App\Models\ContentDistributionDraft;
 use App\Models\SearchConsoleQuery;
 use App\Models\User;
+use App\Services\ContentDistribution\ContentDistributionDraftService;
 use App\Services\EditorialOperations\EditorialOperationsDashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -89,27 +92,122 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertTrue($snapshot['opportunita']['available']);
         $this->assertSame(0, $snapshot['opportunita']['total']);
         $this->assertSame([], $snapshot['opportunita']['items']);
-        $this->assertFalse($snapshot['distribuzione']['available']);
+        // Cantiere 86: 'distribuzione' è disponibile per costruzione da
+        // quando esiste ContentDistributionDraft (Cantiere 85) — vedi
+        // test_distribuzione_is_now_available_via_content_distribution_drafts()
+        // sotto per il perché rispetto alla precedente Mission 36.
+        $this->assertTrue($snapshot['distribuzione']['available']);
+        $this->assertSame(0, $snapshot['distribuzione']['total']);
+        $this->assertSame(0, $snapshot['distribuzione']['in_progress_count']);
+        $this->assertSame([], $snapshot['distribuzione']['items']);
+        $this->assertSame(0, $snapshot['manutenzione_editoriale']['pending_count']);
+        $this->assertSame([], $snapshot['manutenzione_editoriale']['items']);
     }
 
     /**
-     * Mission 36 — Dashboard Social Distribution Integration.
-     * UtmLinkGenerator (Growth S3) is already on main, but it is
-     * deliberately stateless (docs/SOCIAL_DISTRIBUTION.md): no campaign or
-     * click is ever persisted, so there is no real aggregate data to
-     * summarize. The correct outcome is to keep 'available' false rather
-     * than fabricate a metric — but the reason must describe the actual
-     * state (tool exists, stateless by design) rather than the stale
-     * "not yet on main" message, and a direct link to the real tool must
-     * still reach the editor.
+     * Mission 36 → Cantiere 86. UtmLinkGenerator (Growth S3) resta
+     * deliberatamente stateless (docs/SOCIAL_DISTRIBUTION.md): nessuna
+     * campagna o click viene mai persistito, quella decisione non cambia.
+     * Il Cantiere 85 ha però introdotto un modello persistente DIVERSO
+     * (le bozze di distribuzione, non le campagne UTM) — 'available' ora
+     * riflette quel dato reale, e tool_url punta alla nuova pagina
+     * `/admin/bozze-distribuzione`, non più al generatore di link UTM
+     * stateless.
      */
-    public function test_distribuzione_stays_unavailable_but_links_to_the_real_stateless_tool(): void
+    public function test_distribuzione_is_now_available_via_content_distribution_drafts(): void
     {
+        $article = $this->article('distribuzione-operations-test', Article::STATUS_PUBLISHED, now()->subDay());
+        $editor = User::factory()->create(['role' => 'editor']);
+        app(ContentDistributionDraftService::class)
+            ->createDraft($article, 'facebook', [], $editor);
+
         $snapshot = $this->service()->snapshot();
 
-        $this->assertFalse($snapshot['distribuzione']['available']);
-        $this->assertStringNotContainsString('non è ancora su main', $snapshot['distribuzione']['reason']);
-        $this->assertSame(route('admin.social-distribution'), $snapshot['distribuzione']['tool_url']);
+        $this->assertTrue($snapshot['distribuzione']['available']);
+        $this->assertSame(1, $snapshot['distribuzione']['total']);
+        $this->assertSame(1, $snapshot['distribuzione']['in_progress_count']);
+        $this->assertSame(1, $snapshot['distribuzione']['by_status']['draft']);
+        $this->assertSame($article->id, $snapshot['distribuzione']['items'][0]['article_id']);
+        $this->assertSame(route('admin.content-distribution-drafts.index'), $snapshot['distribuzione']['tool_url']);
+    }
+
+    public function test_a_scheduled_distribution_draft_is_not_counted_as_in_progress(): void
+    {
+        $article = $this->article('distribuzione-scheduled-test', Article::STATUS_PUBLISHED, now()->subDay());
+        $editor = User::factory()->create(['role' => 'editor']);
+        $service = app(ContentDistributionDraftService::class);
+        $draft = $service->createDraft($article, 'facebook', [], $editor);
+        $service->transition($draft, ContentDistributionDraft::STATUS_REVIEWED, $editor);
+        $service->transition($draft, ContentDistributionDraft::STATUS_APPROVED, $editor);
+        $service->transition($draft, ContentDistributionDraft::STATUS_SCHEDULED, $editor);
+
+        $snapshot = $this->service()->snapshot();
+
+        $this->assertSame(1, $snapshot['distribuzione']['total']);
+        $this->assertSame(0, $snapshot['distribuzione']['in_progress_count']);
+        $this->assertSame([], $snapshot['distribuzione']['items']);
+        $this->assertSame(1, $snapshot['distribuzione']['by_status']['scheduled']);
+    }
+
+    /**
+     * Cantiere 86 — coda di manutenzione editoriale (Cantiere 77)
+     * integrata nell'unica vista editoriale. Sola lettura: creare la riga
+     * qui direttamente (non tramite EditorialMaintenanceQueueService::
+     * syncNewCandidates()) prova che la dashboard NON la richiama da sé,
+     * coerente con l'invariante "read-only per costruzione" del
+     * docblock della classe.
+     */
+    public function test_a_pending_maintenance_task_appears_and_counts_as_an_open_problem(): void
+    {
+        // Articolo minimale volutamente "rumoroso" per le altre sezioni
+        // (nessun Percorso, nessun Concept, contenuto scarno) — coerente
+        // con le altre fixture di questo file, la formula di
+        // $expectedOpenProblems sotto (stesso pattern già in uso più
+        // avanti nel file, es. test_a_percorso_with_a_non_publishable_member_counts_toward_open_problems())
+        // somma ESATTAMENTE ciò che la dashboard conta, quindi resta
+        // corretta indipendentemente da quel rumore.
+        $article = $this->article('manutenzione-operations-test', Article::STATUS_PUBLISHED, now()->subYears(3));
+        ArticleMaintenanceTask::create(['article_id' => $article->id, 'tier' => '24+']);
+
+        $snapshot = $this->service()->snapshot();
+
+        $this->assertSame(1, $snapshot['manutenzione_editoriale']['pending_count']);
+        $this->assertSame($article->id, $snapshot['manutenzione_editoriale']['items'][0]['article_id']);
+        $this->assertSame('24+', $snapshot['manutenzione_editoriale']['items'][0]['tier']);
+
+        $expectedOpenProblems = count($snapshot['da_sistemare'])
+            + count($snapshot['contenuti_isolati'])
+            + count($snapshot['contenuti_senza_concept'])
+            + count($snapshot['programmati_non_assegnati'])
+            + $snapshot['percorsi_operativi']['actionable_readiness_count']
+            + $snapshot['percorsi_operativi']['actionable_order_count']
+            + count($snapshot['seo']['violations'])
+            + collect($snapshot['da_pubblicare'])->where('overdue', true)->count()
+            + collect($snapshot['da_pubblicare'])->where('collision', true)->count()
+            + count($snapshot['contenuti_da_aggiornare'])
+            + $snapshot['percorsi_operativi']['actionable_pillar_count']
+            + count($snapshot['percorsi_non_publishable_members'])
+            + $snapshot['content_graph_actionable']['total']
+            + $snapshot['manutenzione_editoriale']['pending_count'];
+
+        $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
+        $this->assertSame('DA_RIVEDERE', $snapshot['salute_operativa']['status']);
+    }
+
+    public function test_a_resolved_maintenance_task_does_not_appear_or_count(): void
+    {
+        $article = $this->article('manutenzione-risolta-test', Article::STATUS_PUBLISHED, now()->subYears(3));
+        ArticleMaintenanceTask::create([
+            'article_id' => $article->id,
+            'tier' => '24+',
+            'status' => ArticleMaintenanceTask::STATUS_DONE,
+            'resolved_at' => now(),
+        ]);
+
+        $snapshot = $this->service()->snapshot();
+
+        $this->assertSame(0, $snapshot['manutenzione_editoriale']['pending_count']);
+        $this->assertSame([], $snapshot['manutenzione_editoriale']['items']);
     }
 
     public function test_snapshot_aggregates_real_sources_and_marks_unavailable_sections_explicitly(): void
@@ -126,7 +224,7 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         // every other section here.
         $this->assertTrue($snapshot['opportunita']['available']);
         $this->assertSame(0, $snapshot['opportunita']['total']);
-        $this->assertFalse($snapshot['distribuzione']['available']);
+        $this->assertTrue($snapshot['distribuzione']['available']);
     }
 
     /**
@@ -707,7 +805,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + count($snapshot['contenuti_da_aggiornare'])
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
-            + $snapshot['content_graph_actionable']['total'];
+            + $snapshot['content_graph_actionable']['total']
+            + $snapshot['manutenzione_editoriale']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
         $this->assertGreaterThan(0, $snapshot['salute_operativa']['open_problems_total']);
@@ -774,7 +873,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + count($snapshot['contenuti_da_aggiornare'])
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
-            + $snapshot['content_graph_actionable']['total'];
+            + $snapshot['content_graph_actionable']['total']
+            + $snapshot['manutenzione_editoriale']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
     }
@@ -904,7 +1004,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + count($snapshot['contenuti_da_aggiornare'])
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
-            + $snapshot['content_graph_actionable']['total'];
+            + $snapshot['content_graph_actionable']['total']
+            + $snapshot['manutenzione_editoriale']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
         $this->assertSame($expectedOpenProblems === 0 ? 'SANA' : 'DA_RIVEDERE', $snapshot['salute_operativa']['status']);
@@ -942,7 +1043,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             + count($snapshot['contenuti_da_aggiornare'])
             + $snapshot['percorsi_operativi']['actionable_pillar_count']
             + count($snapshot['percorsi_non_publishable_members'])
-            + $snapshot['content_graph_actionable']['total'];
+            + $snapshot['content_graph_actionable']['total']
+            + $snapshot['manutenzione_editoriale']['pending_count'];
 
         $this->assertSame($expectedOpenProblems, $snapshot['salute_operativa']['open_problems_total']);
     }
