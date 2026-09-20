@@ -23,6 +23,7 @@
 @include('components.newsletter-popup')
 
 @include('layouts.partials.newsletter-scripts')
+@include('partials.saved-articles-script')
 
 @stack('scripts')
 
