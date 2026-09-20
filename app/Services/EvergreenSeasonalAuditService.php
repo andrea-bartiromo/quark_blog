@@ -54,7 +54,21 @@ class EvergreenSeasonalAuditService
     {
         $now = $now ?? Carbon::now();
 
-        $articles = Article::published()->get(['id', 'title', 'slug', 'category', 'published_at']);
+        // reorder(), non orderBy(): Article::scopePublished() applica già
+        // un proprio orderByDesc('published_at') (convenzione "più recenti
+        // prima" usata ovunque nel sito) — concatenare un secondo orderBy
+        // sulla STESSA colonna lo avrebbe solo aggiunto in coda, senza
+        // effetto (il primo criterio determina già un ordine totale, dato
+        // che published_at è univoco per riga in pratica). reorder()
+        // sostituisce l'ordinamento invece di accodarlo.
+        // reorder(), non orderBy(): Article::scopePublished() applica già
+        // un proprio orderByDesc('published_at') (convenzione "più recenti
+        // prima" usata ovunque nel sito) — concatenare un secondo orderBy
+        // sulla STESSA colonna lo avrebbe solo aggiunto in coda, senza
+        // effetto (il primo criterio determina già un ordine totale, dato
+        // che published_at è univoco per riga in pratica). reorder()
+        // sostituisce l'ordinamento invece di accodarlo.
+        $articles = Article::published()->reorder('published_at', 'asc')->get(['id', 'title', 'slug', 'category', 'published_at']);
 
         $candidates = [];
         $tierCounts = [
@@ -85,7 +99,14 @@ class EvergreenSeasonalAuditService
             $tierCounts[$tier]++;
         }
 
-        usort($candidates, fn (array $a, array $b) => $b['months_since_publication'] <=> $a['months_since_publication']);
+        // Finding Codex (P2, PR #643): ordinare per months_since_publication
+        // (mese troncato) creava parità tra articoli pubblicati nello
+        // stesso mese, senza spareggio sulla data reale — l'ordinamento
+        // "dal più vecchio" andava rispettato entro il singolo mese, non
+        // solo tra fasce diverse. Corretto ordinando la query per
+        // published_at crescente (dal più vecchio): $candidates è già in
+        // ordine cronologico esatto (il più vecchio per primo), nessun
+        // riordino aggiuntivo qui, mai una parità.
 
         return [
             'analyzed' => $articles->count(),

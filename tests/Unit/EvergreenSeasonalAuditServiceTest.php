@@ -111,6 +111,28 @@ class EvergreenSeasonalAuditServiceTest extends TestCase
         );
     }
 
+    /**
+     * Finding Codex (P2, PR #643): due articoli con lo stesso
+     * months_since_publication TRONCATO (stesso mese, giorni diversi)
+     * devono restare ordinati per data di pubblicazione reale, non per
+     * l'ordine di arrivo dalla query (imprevedibile, nessun ORDER BY
+     * esplicito prima del fix).
+     */
+    public function test_candidates_within_the_same_month_bucket_are_tie_broken_by_the_real_publication_date(): void
+    {
+        $now = Carbon::now();
+        // Stesso mese troncato (8), giorni diversi entro quel mese.
+        $this->publishArticle('otto-mesi-e-due-giorni', $now->copy()->subMonths(8)->subDays(2));
+        $this->publishArticle('otto-mesi-e-venti-giorni', $now->copy()->subMonths(8)->subDays(20));
+
+        $result = (new EvergreenSeasonalAuditService)->audit($now);
+
+        $this->assertSame(
+            ['otto-mesi-e-venti-giorni', 'otto-mesi-e-due-giorni'],
+            array_column($result['candidates'], 'slug')
+        );
+    }
+
     public function test_a_draft_article_is_never_a_candidate(): void
     {
         $now = Carbon::now();
