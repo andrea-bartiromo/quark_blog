@@ -89,7 +89,7 @@ class ArticleBodyImageService
      */
     private const FLOW_CONTENT_CONTAINER_TAGS = [
         'div', 'body', 'article', 'aside', 'section', 'header', 'footer',
-        'main', 'nav', 'blockquote', 'li', 'dd', 'td', 'th', 'figure', 'figcaption',
+        'main', 'nav', 'blockquote', 'li', 'dd', 'td', 'th', 'figcaption',
     ];
 
     /**
@@ -357,6 +357,18 @@ class ArticleBodyImageService
 
         while ($parent instanceof DOMElement) {
             $tag = strtolower($parent->tagName);
+
+            // Trovato in review (Codex, P2, sesta occorrenza): un <figure>
+            // esistente (tipicamente incollato dall'editor con la sua
+            // <figcaption> originale) non e' un contenitore generico come
+            // <div>/<section> — trattarlo cosi' annida una SECONDA <figure>
+            // (kairus-inline-media) dentro la prima, raddoppiando margine
+            // e didascalia. Mai avvolgere in questo caso: il credito va
+            // perso per quella singola immagine piuttosto che produrre
+            // <figure><figure>...</figure><figcaption>...</figcaption></figure>.
+            if ($tag === 'figure') {
+                return null;
+            }
 
             if (in_array($tag, self::FLOW_CONTENT_CONTAINER_TAGS, true)) {
                 return [$parent, $current];

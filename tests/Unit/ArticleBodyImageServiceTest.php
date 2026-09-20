@@ -659,4 +659,25 @@ class ArticleBodyImageServiceTest extends TestCase
             $css
         );
     }
+
+    /**
+     * Trovato da Codex (P2, sesta occorrenza): un'immagine gia' dentro un
+     * <figure> esistente (con la propria <figcaption> originale,
+     * tipicamente incollata cosi' dall'editor) veniva trattata come un
+     * contenitore generico — annidando una SECONDA <figure>
+     * (kairus-inline-media) dentro la prima, raddoppiando margine e
+     * didascalia. Nessuna promozione ne' inserimento in questo caso:
+     * l'HTML resta invariato, il credito va perso per quella singola
+     * immagine piuttosto che produrre due <figure> annidate.
+     */
+    public function test_an_image_already_inside_an_existing_figure_is_never_wrapped(): void
+    {
+        $this->mediaWithCredit('articles/covers/existing-figure.jpg', 'Autore Figure Esistente');
+
+        $html = '<figure><img src="/assets/img/articles/covers/existing-figure.jpg" alt="Foto"><figcaption>Didascalia originale</figcaption></figure>';
+        $result = $this->service()->applyMediaAttribution($html);
+
+        $this->assertSame($html, $result);
+        $this->assertStringNotContainsString('kairus-inline-media', $result);
+    }
 }
