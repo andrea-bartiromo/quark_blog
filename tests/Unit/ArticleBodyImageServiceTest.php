@@ -661,6 +661,26 @@ class ArticleBodyImageServiceTest extends TestCase
     }
 
     /**
+     * Trovato da Codex (P2, quindicesima occorrenza): la regola sopra (due
+     * classi, un elemento nel selettore) perde contro
+     * html.kairus-study-mode .kairus-article-body p (due classi, DUE
+     * elementi: html + p) piu' avanti nello stesso file — a parita' di
+     * classi vince chi ha piu' elementi nel selettore, non l'ordine di
+     * dichiarazione. Con la modalita' studio attiva, quella regola riapriva
+     * il vuoto tra immagine e didascalia e imponeva un max-width che
+     * poteva restringere l'immagine sotto la larghezza della figure.
+     */
+    public function test_editorial_css_resets_spacing_on_the_paragraph_wrapper_in_study_mode_too(): void
+    {
+        $css = file_get_contents(base_path('public/css/editorial-system.css'));
+
+        $this->assertMatchesRegularExpression(
+            '/html\.kairus-study-mode \.kairus-article-body \.kairus-inline-media > p\s*\{[^}]*margin:\s*0;[^}]*line-height:\s*0;[^}]*max-width:\s*none;[^}]*\}/s',
+            $css
+        );
+    }
+
+    /**
      * Trovato da Codex (P2, sesta occorrenza): un'immagine gia' dentro un
      * <figure> esistente (con la propria <figcaption> originale,
      * tipicamente incollata cosi' dall'editor) veniva trattata come un

@@ -1519,6 +1519,27 @@
   line-height: 0;
 }
 
+/* Trovato in review (Codex, P2, quindicesima occorrenza): la regola sopra
+   (due classi, un elemento) perde contro html.kairus-study-mode
+   .kairus-article-body p (due classi, DUE elementi — html + p) piu' avanti
+   in questo stesso file: a parita' di classi vince chi ha piu' elementi
+   nel selettore, indipendentemente dall'ordine di dichiarazione. Con la
+   modalita' studio attiva, quella regola riapriva lo stesso vuoto tra
+   immagine e didascalia E imponeva max-width:58ch al <p> che avvolge
+   l'immagine, potendola restringere sotto la larghezza della figure.
+   Stessa identica dichiarazione (piu' max-width:none, mai impostato dalla
+   regola base fuori da questo file), con .kairus-study-mode in piu' nel
+   selettore per specificita' superiore a entrambe: questo <p> contiene
+   solo l'immagine (mai testo reale, vedi
+   ArticleBodyImageService::isOnlyMeaningfulChild()), quindi l'aumento di
+   line-height/max-width pensato per la leggibilita' del testo in
+   modalita' studio non ha nulla su cui applicarsi qui. */
+html.kairus-study-mode .kairus-article-body .kairus-inline-media > p {
+  margin: 0;
+  line-height: 0;
+  max-width: none;
+}
+
 .kairus-inline-media__credit {
   display: block;
   margin-top: var(--kairus-space-2xs);
