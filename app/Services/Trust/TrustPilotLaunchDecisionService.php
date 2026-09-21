@@ -7,6 +7,7 @@ use App\Models\TrustPilotLaunchDecision;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -77,21 +78,42 @@ class TrustPilotLaunchDecisionService
     }
 
     /**
+     * Review Codex (P2), terzo giro: la verifica di readiness e
+     * l'inserimento dell'evento GO avvengono dentro la stessa
+     * DB::transaction() che acquisisce lockForUpdate() su TUTTE le
+     * TrustKnowledgeStatement — non solo una, perché allConditionsMet()
+     * dipende dallo stato di approvazione dell'intera tabella, non di una
+     * singola voce. Senza questo lock, un GO poteva intrecciarsi con
+     * un'approvazione/revoca/modifica concorrente (che acquisisce lo
+     * stesso lock per singola voce in
+     * TrustKnowledgeStatementController::update() e
+     * TrustPilotLaunchDecisionController::approve()/unapprove()):
+     * allConditionsMet() leggeva "approvato" un istante prima che la
+     * revoca concorrente committasse, registrando un GO per un contenuto
+     * che, al momento dell'inserimento, non era già più approvato.
+     * Lockare tutte le righe qui serializza recordGoDecision() contro
+     * qualunque lock di riga già in uso da quelle scritture, in entrambi
+     * gli ordini di acquisizione possibile.
+     *
      * @throws InvalidArgumentException quando non tutte le condizioni del NO-GO B-45 sono soddisfatte
      */
     public function recordGoDecision(User $actor, string $reason, TrustPilotGateReadinessService $readiness): TrustPilotLaunchDecision
     {
-        if (! $readiness->allConditionsMet()) {
-            throw new InvalidArgumentException('Non tutte le condizioni del NO-GO B-45 sono soddisfatte: la decisione GO non può essere registrata.');
-        }
+        return DB::transaction(function () use ($actor, $reason, $readiness) {
+            TrustKnowledgeStatement::query()->lockForUpdate()->get();
 
-        return TrustPilotLaunchDecision::record(
-            TrustPilotLaunchDecision::ACTION_GO,
-            null,
-            null,
-            $reason,
-            $actor->id,
-        );
+            if (! $readiness->allConditionsMet()) {
+                throw new InvalidArgumentException('Non tutte le condizioni del NO-GO B-45 sono soddisfatte: la decisione GO non può essere registrata.');
+            }
+
+            return TrustPilotLaunchDecision::record(
+                TrustPilotLaunchDecision::ACTION_GO,
+                null,
+                null,
+                $reason,
+                $actor->id,
+            );
+        });
     }
 
     public function recordNoGoDecision(User $actor, string $reason): TrustPilotLaunchDecision
