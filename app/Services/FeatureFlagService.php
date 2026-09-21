@@ -16,29 +16,38 @@ use InvalidArgumentException;
 class FeatureFlagService
 {
     /**
+     * Transazione (Codex #655, P2): senza, un fallimento nella scrittura
+     * del log dopo l'insert del flag lascerebbe la riga in `feature_flags`
+     * committata mentre create() solleva comunque un'eccezione — un
+     * retry con la stessa chiave fallirebbe sul vincolo di unicità, e
+     * l'audit trail (obbligatorio per ogni flag) non avrebbe alcuna riga
+     * di creazione per quel flag.
+     *
      * @param  array{key: string, label: string, description?: ?string, enabled?: bool}  $attributes
      */
     public function create(array $attributes, User $actor): FeatureFlag
     {
-        $enabled = (bool) ($attributes['enabled'] ?? false);
+        return DB::transaction(function () use ($attributes, $actor) {
+            $enabled = (bool) ($attributes['enabled'] ?? false);
 
-        $flag = FeatureFlag::create([
-            'key' => $attributes['key'],
-            'label' => $attributes['label'],
-            'description' => $attributes['description'] ?? null,
-            'enabled' => $enabled,
-        ]);
+            $flag = FeatureFlag::create([
+                'key' => $attributes['key'],
+                'label' => $attributes['label'],
+                'description' => $attributes['description'] ?? null,
+                'enabled' => $enabled,
+            ]);
 
-        FeatureFlagActivityLog::record(
-            $flag,
-            FeatureFlagActivityLog::ACTION_CREATED,
-            null,
-            $enabled,
-            null,
-            $actor->id,
-        );
+            FeatureFlagActivityLog::record(
+                $flag,
+                FeatureFlagActivityLog::ACTION_CREATED,
+                null,
+                $enabled,
+                null,
+                $actor->id,
+            );
 
-        return $flag;
+            return $flag;
+        });
     }
 
     /**

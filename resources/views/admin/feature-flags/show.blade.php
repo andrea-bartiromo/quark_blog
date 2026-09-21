@@ -40,18 +40,40 @@
 
     <div style="background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:1.5rem;">
       <h3 style="margin-top:0;">Modifica etichetta/descrizione</h3>
+
+      {{--
+          Cantiere 99 (100 cantieri Kairus). Trovato in review (Codex, P2):
+          questa pagina non mostrava mai $errors, a differenza di
+          create.blade.php — un'etichetta oltre i 120 caratteri veniva
+          respinta dalla validazione, il redirect tornava qui con
+          old('label') ancora popolato, ma nessun messaggio spiegava
+          perché "Salva" sembrava non aver fatto nulla.
+      --}}
+      @if($errors->any())
+      <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;
+                  padding:.75rem 1rem;margin-bottom:1rem;color:#991b1b;font-size:.85rem;">
+        <ul style="margin:0;padding-left:1.1rem;">
+          @foreach($errors->all() as $message)
+          <li>{{ $message }}</li>
+          @endforeach
+        </ul>
+      </div>
+      @endif
+
       <form method="POST" action="{{ route('admin.feature-flags.update', $flag) }}">
         @csrf
         @method('PUT')
 
         <div class="form-group">
           <label class="form-label" for="label">Etichetta *</label>
-          <input type="text" id="label" name="label" value="{{ old('label', $flag->label) }}" required class="form-input">
+          <input type="text" id="label" name="label" value="{{ old('label', $flag->label) }}" required maxlength="120" class="form-input">
+          @error('label')<div style="font-size:.72rem;color:#991b1b;margin-top:.25rem;">{{ $message }}</div>@enderror
         </div>
 
         <div class="form-group">
           <label class="form-label" for="description">Descrizione</label>
           <textarea id="description" name="description" class="form-input" rows="4" maxlength="1000">{{ old('description', $flag->description) }}</textarea>
+          @error('description')<div style="font-size:.72rem;color:#991b1b;margin-top:.25rem;">{{ $message }}</div>@enderror
         </div>
 
         <button type="submit" class="btn btn--primary btn--sm">Salva</button>

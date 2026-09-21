@@ -121,6 +121,32 @@ class FeatureFlagControllerTest extends TestCase
         $this->assertSame('flag-uno', $fresh->key);
     }
 
+    /**
+     * Cantiere 99 (100 cantieri Kairus). Trovato in review (Codex, P2):
+     * la pagina di dettaglio non mostrava mai $errors — un'etichetta
+     * troppo lunga veniva respinta dalla validazione, ma il redirect
+     * tornava alla pagina senza alcun messaggio, "Salva" sembrava non
+     * fare nulla.
+     */
+    public function test_updating_with_an_invalid_label_shows_a_validation_error_on_the_detail_page(): void
+    {
+        $editor = $this->editor();
+        $flag = app(FeatureFlagService::class)->create(['key' => 'flag-uno', 'label' => 'Vecchia'], $editor);
+        $showUrl = route('admin.feature-flags.show', $flag);
+
+        $this->actingAs($editor)->from($showUrl)->put(route('admin.feature-flags.update', $flag), [
+            'label' => str_repeat('a', 121),
+        ])->assertRedirect($showUrl);
+
+        // La stessa sessione di test porta con sé gli errori flashati:
+        // questa GET è la "prossima richiesta" a cui Laravel li rende
+        // disponibili, esattamente il percorso reale di un editor che
+        // vede il redirect nel browser.
+        $followUp = $this->actingAs($editor)->get($showUrl);
+        $followUp->assertSee('must not be greater than', false);
+        $this->assertSame('Vecchia', $flag->fresh()->label);
+    }
+
     public function test_toggling_enables_a_disabled_flag(): void
     {
         $editor = $this->editor();
