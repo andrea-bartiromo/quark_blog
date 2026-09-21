@@ -80,6 +80,13 @@ echo "Database driver: $DB_CONNECTION_VALUE"
 # pending rather than migrating first or pretending a SQLite copy is useful.
 MIGRATION_STATUS="$(php artisan migrate:status --no-ansi)"
 if printf '%s\n' "$MIGRATION_STATUS" | grep -Eq '[[:space:]]Pending[[:space:]]'; then
+    # Cantiere 98 (programma "100 cantieri Kairus"): mostra l'SQL che le
+    # migrazioni in sospeso eseguirebbero PRIMA del fail qui sotto, cosi'
+    # che un operatore possa rivedere il piano prima di occuparsi del
+    # backup richiesto. Solo lettura (migrate --pretend): non esegue mai
+    # una query reale, quindi resta sicuro anche se il fail sottostante
+    # interromperà comunque lo script.
+    php artisan deploy:migration-plan || true
     fail "Pending migrations detected. Create and verify a MariaDB/MySQL backup with the approved external procedure before running migrations; this script will not migrate without Backup V2."
 fi
 
