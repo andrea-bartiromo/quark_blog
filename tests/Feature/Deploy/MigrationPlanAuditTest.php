@@ -20,9 +20,10 @@ class MigrationPlanAuditTest extends TestCase
     public function test_reports_no_pending_migrations_when_the_schema_is_up_to_date(): void
     {
         // RefreshDatabase ha già applicato tutte le migrazioni del repository.
-        $report = (new MigrationPlanAudit)->report();
+        $report = app(MigrationPlanAudit::class)->report();
 
         $this->assertFalse($report['pending']);
+        $this->assertFalse($report['repository_missing']);
         $this->assertStringContainsString('Nothing to migrate', $report['output']);
     }
 
@@ -34,7 +35,7 @@ class MigrationPlanAuditTest extends TestCase
         // davvero prima di un `migrate --force` di rilascio.
         $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])->run();
 
-        $report = (new MigrationPlanAudit)->report();
+        $report = app(MigrationPlanAudit::class)->report();
 
         $this->assertTrue($report['pending']);
         $this->assertStringNotContainsString('Nothing to migrate', $report['output']);
@@ -47,10 +48,34 @@ class MigrationPlanAuditTest extends TestCase
 
         $this->assertFalse(Schema::hasTable('feature_flag_activity_logs'));
 
-        (new MigrationPlanAudit)->report();
+        app(MigrationPlanAudit::class)->report();
 
         // Se --pretend avesse eseguito davvero l'SQL invece di limitarsi a
         // calcolarlo, la tabella rimossa dal rollback esisterebbe di nuovo.
         $this->assertFalse(Schema::hasTable('feature_flag_activity_logs'));
+    }
+
+    /**
+     * Cantiere 98, review Codex (P2): MigrateCommand::prepareDatabase()
+     * esegue "migrate:install" (CREATE TABLE reale) PRIMA di guardare
+     * l'opzione --pretend, se la tabella "migrations" non esiste ancora —
+     * invocare "migrate --pretend" su un database che non l'ha mai avuta
+     * eseguirebbe quindi comunque una scrittura reale.
+     */
+    public function test_does_not_create_the_migration_repository_table_when_it_is_missing(): void
+    {
+        // RefreshDatabase ha già creato "migrations": la si rimuove per
+        // simulare un database che non l'ha mai avuta.
+        Schema::dropIfExists('migrations');
+
+        $report = app(MigrationPlanAudit::class)->report();
+
+        $this->assertTrue($report['repository_missing']);
+        $this->assertTrue($report['pending']);
+
+        // Se il servizio avesse comunque invocato "migrate --pretend", la
+        // tabella "migrations" esisterebbe di nuovo qui (creata per
+        // davvero da MigrateCommand::prepareDatabase()).
+        $this->assertFalse(Schema::hasTable('migrations'));
     }
 }

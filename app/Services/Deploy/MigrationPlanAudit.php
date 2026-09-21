@@ -3,6 +3,7 @@
 namespace App\Services\Deploy;
 
 use Illuminate\Console\OutputStyle;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Facades\Artisan;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -27,11 +28,30 @@ use Symfony\Component\Console\Output\BufferedOutput;
  */
 class MigrationPlanAudit
 {
+    public function __construct(private Migrator $migrator) {}
+
     /**
-     * @return array{pending: bool, output: string}
+     * @return array{pending: bool, output: string, repository_missing: bool}
      */
     public function report(): array
     {
+        // Trovato in review (Codex, P2), verificato leggendo
+        // MigrateCommand::prepareDatabase(): quel metodo crea la tabella
+        // "migrations" (CREATE TABLE reale, via 'migrate:install') PRIMA
+        // di guardare l'opzione --pretend, se la tabella non esiste
+        // ancora — quindi invocare 'migrate --pretend' su un database che
+        // non l'ha mai avuta eseguirebbe comunque una scrittura reale,
+        // contraddicendo la garanzia di sola lettura di questo servizio.
+        // Migrator::repositoryExists() è invece un puro Schema::hasTable(),
+        // sicuro da chiamare prima: se manca, ci si ferma qui.
+        if (! $this->migrator->repositoryExists()) {
+            return [
+                'pending' => true,
+                'output' => '',
+                'repository_missing' => true,
+            ];
+        }
+
         $buffer = new BufferedOutput;
 
         // Passare un OutputStyle già costruito (invece di un BufferedOutput
@@ -51,6 +71,7 @@ class MigrationPlanAudit
         return [
             'pending' => ! str_contains($output, 'Nothing to migrate'),
             'output' => $output,
+            'repository_missing' => false,
         ];
     }
 }

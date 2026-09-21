@@ -30,6 +30,13 @@ class DeployMigrationPlan extends Command
     {
         $report = $audit->report();
 
+        if ($report['repository_missing']) {
+            $this->warn('La tabella delle migrazioni ("migrations") non esiste ancora su questo database: calcolarne l\'anteprima con "migrate --pretend" la creerebbe per davvero (MigrateCommand::prepareDatabase() esegue "migrate:install" PRIMA di applicare --pretend, incondizionatamente). Per restare di sola lettura, questo comando si ferma qui senza invocare "migrate --pretend".');
+            $this->line('Eseguire "php artisan migrate:install" esplicitamente, poi richiedere di nuovo questa anteprima.');
+
+            return self::FAILURE;
+        }
+
         if (! $report['pending']) {
             $this->info('Nessuna migrazione in sospeso.');
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Console;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -38,5 +39,17 @@ class DeployMigrationPlanCommandTest extends TestCase
             ->expectsOutputToContain('nessuna query eseguita davvero')
             ->expectsOutputToContain('create table')
             ->expectsOutputToContain('SQL condizionale');
+    }
+
+    public function test_does_not_create_the_migration_repository_table_when_previewing(): void
+    {
+        Schema::dropIfExists('migrations');
+
+        $this->artisan('deploy:migration-plan')
+            ->assertExitCode(1)
+            ->expectsOutputToContain('non esiste ancora')
+            ->expectsOutputToContain('migrate:install');
+
+        $this->assertFalse(Schema::hasTable('migrations'));
     }
 }
