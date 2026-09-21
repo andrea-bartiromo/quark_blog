@@ -61,6 +61,26 @@ class DeployMigrationPlan extends Command
         // questo comando) — va quindi reso visibile, non nascosto.
         $this->comment('Nota: sotto --pretend anche le query di lettura (SELECT) non vengono eseguite — se una migrazione in sospeso decide i propri INSERT/UPDATE in base al risultato di una lettura precedente, quell\'SQL condizionale NON compare in questa anteprima. Verificare a mano il contenuto delle migrazioni in sospeso in questi casi.');
 
+        // Cantiere 98, review Codex (P2): --pretend (tramite DB::pretend())
+        // intercetta SOLO le query instradate attraverso la connessione
+        // database di Laravel. Una migrazione che scrive un file, effettua
+        // una chiamata HTTP, mette in coda un job o usa PDO direttamente
+        // eseguirebbe comunque quell'effetto per davvero — nessuna
+        // migrazione di questo repository lo fa oggi (verificato), ma
+        // rilevarlo in generale richiederebbe isolare/sandboxare
+        // l'esecuzione delle migrazioni, il che va oltre lo scopo di
+        // questo comando di sola anteprima SQL.
+        // Cantiere 98, review Codex (P2): --pretend (tramite DB::pretend())
+        // intercetta SOLO le query instradate attraverso la connessione
+        // database di Laravel. Una migrazione che scrive un file, effettua
+        // una chiamata HTTP, mette in coda un job o usa PDO direttamente
+        // eseguirebbe comunque quell'effetto per davvero — nessuna
+        // migrazione di questo repository lo fa oggi (verificato), ma
+        // rilevarlo in generale richiederebbe isolare/sandboxare
+        // l'esecuzione delle migrazioni, il che va oltre lo scopo di
+        // questo comando di sola anteprima SQL.
+        $this->comment('Nota: --pretend intercetta solo le query verso il database — un eventuale effetto collaterale non-database di una migrazione in sospeso (scrittura file, chiamata HTTP, job in coda, PDO diretto) verrebbe comunque eseguito per davvero da questa anteprima. Verificare a mano il codice delle migrazioni in sospeso prima di affidarsi ciecamente a questo output.');
+
         return self::FAILURE;
     }
 }

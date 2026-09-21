@@ -17,6 +17,16 @@ class MigrationPlanAuditTest extends TestCase
 {
     use RefreshDatabase;
 
+    private ?string $probeMigrationPath = null;
+
+    protected function tearDown(): void
+    {
+        if ($this->probeMigrationPath !== null && file_exists($this->probeMigrationPath)) {
+            @unlink($this->probeMigrationPath);
+        }
+        parent::tearDown();
+    }
+
     public function test_reports_no_pending_migrations_when_the_schema_is_up_to_date(): void
     {
         // RefreshDatabase ha già applicato tutte le migrazioni del repository.
@@ -29,30 +39,26 @@ class MigrationPlanAuditTest extends TestCase
 
     public function test_reports_pending_migrations_with_the_sql_they_would_run(): void
     {
-        // Un rollback dell'ultima migrazione riporta lo schema a uno stato
-        // realistico "dietro" rispetto al repository, senza inventare una
-        // migrazione fittizia: la stessa condizione che si presenterebbe
-        // davvero prima di un `migrate --force` di rilascio.
-        $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])->run();
+        $table = $this->writeProbeMigration();
 
         $report = app(MigrationPlanAudit::class)->report();
 
         $this->assertTrue($report['pending']);
         $this->assertStringNotContainsString('Nothing to migrate', $report['output']);
-        $this->assertStringContainsString('create table', $report['output']);
+        $this->assertStringContainsString("create table \"{$table}\"", $report['output']);
     }
 
     public function test_never_executes_a_real_query_even_when_migrations_are_pending(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])->run();
+        $table = $this->writeProbeMigration();
 
-        $this->assertFalse(Schema::hasTable('feature_flag_activity_logs'));
+        $this->assertFalse(Schema::hasTable($table));
 
         app(MigrationPlanAudit::class)->report();
 
         // Se --pretend avesse eseguito davvero l'SQL invece di limitarsi a
-        // calcolarlo, la tabella rimossa dal rollback esisterebbe di nuovo.
-        $this->assertFalse(Schema::hasTable('feature_flag_activity_logs'));
+        // calcolarlo, la tabella della migrazione sonda esisterebbe qui.
+        $this->assertFalse(Schema::hasTable($table));
     }
 
     /**
@@ -77,5 +83,50 @@ class MigrationPlanAuditTest extends TestCase
         // tabella "migrations" esisterebbe di nuovo qui (creata per
         // davvero da MigrateCommand::prepareDatabase()).
         $this->assertFalse(Schema::hasTable('migrations'));
+    }
+
+    /**
+     * Cantiere 98, review Codex (P2): un `migrate:rollback --step=1` lega
+     * queste asserzioni a QUALUNQUE sia oggi l'ultima migrazione reale del
+     * repository (nome tabella, forma dell'SQL) — una migrazione futura
+     * non "create table" romperebbe questo test per un motivo estraneo al
+     * comportamento che verifica. Una migrazione sonda dal nome/tabella
+     * univoci (mai un file esistente del repository, stesso principio già
+     * in uso da DeployAssetDriftReportCommandTest/
+     * DeployReadinessReportCommandTest per i probe di asset drift) resta
+     * sempre "in sospeso" per un `migrate` di default (mai eseguita) e
+     * produce un `CREATE TABLE` prevedibile, indipendentemente
+     * dall'evoluzione futura di database/migrations.
+     */
+    private function writeProbeMigration(): string
+    {
+        $table = 'kairus_migration_plan_probe_'.bin2hex(random_bytes(4));
+        $this->probeMigrationPath = database_path("migrations/9999_12_31_235959_create_{$table}_table.php");
+
+        file_put_contents($this->probeMigrationPath, <<<PHP
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('{$table}', function (Blueprint \$table) {
+            \$table->id();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('{$table}');
+    }
+};
+
+PHP);
+
+        return $table;
     }
 }
