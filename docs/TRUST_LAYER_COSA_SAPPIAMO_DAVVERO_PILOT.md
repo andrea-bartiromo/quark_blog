@@ -255,3 +255,31 @@ escalation futura — mai anticipandolo. Un test di regressione dedicato
 (`TrustEditorialProtocolDriftTest`) verifica che il documento resti
 sincronizzato con le route e le classi reali del codebase, così che non
 possa silenziosamente divergere da quanto è davvero costruito.
+
+## Addendum — Cantiere 44 (programma "100 cantieri Kairus"), decisione esplicita
+
+Decisione umana ricevuta il 2026-09-20 via `AskUserQuestion`: **GO** a
+costruire il meccanismo del passo 6 del protocollo editoriale
+(`docs/TRUST_LAYER_EDITORIAL_PROTOCOL.md`) — vedi
+`docs/KAIRUS_100_CANTIERI_TRACKING.md` riga 44. Quella decisione ha
+sbloccato la costruzione del CODICE che REGISTRA una decisione GO/NO-GO
+(owner assegnato, contenuto approvato, decisione stessa — sempre con
+audit trail append-only, `TrustPilotLaunchDecision`), non una decisione
+GO essa stessa verso il pilot pubblico reale: i due piani restano
+distinti, verificato esplicitamente prima di scrivere codice, stesso
+principio già applicato all'Addendum Cantiere 38 qui sopra.
+
+Su un database fresco — senza owner assegnato né alcun contenuto
+approvato tramite `admin.trust-knowledge.decision` — le tre condizioni
+del NO-GO B-45 restano esattamente nello stato descritto sopra tranne
+che ora sono DAVVERO determinabili (prima erano dichiarate "non
+determinabile" per mancanza del meccanismo stesso): owner non
+soddisfatta, contenuto non soddisfatta, componente Fonti soddisfatta.
+Nessuna condizione si soddisfa da sola per effetto di questo cantiere.
+
+Nessuna route pubblica aperta, nessun contenuto editoriale reale
+pubblicato: `admin.trust-knowledge.decision` e le sue azioni restano
+dentro `auth`+`editor`, come tutto il resto del pilot. Una eventuale
+route pubblica reale, condizionata a una decisione GO qui registrata,
+resta un cantiere futuro distinto con una propria scoping decision —
+esplicitamente non in scope qui.

@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Admin\TrustKnowledgeStatementController;
+use App\Http\Controllers\Admin\TrustPilotLaunchDecisionController;
 use App\Models\TrustKnowledgeStatement;
+use App\Models\TrustPilotLaunchDecision;
 use App\Services\Trust\TrustPilotGateReadinessService;
+use App\Services\Trust\TrustPilotLaunchDecisionService;
 use App\Services\Trust\TrustPilotPreviewMetricsService;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Admin\TrustPilotPreviewMetricsControllerTest;
@@ -13,16 +16,22 @@ use Tests\TestCase;
 /**
  * Cantiere 45 (programma "100 cantieri Kairus", documentazione pura —
  * si legga l'addendum Cantiere 45 in
- * docs/TRUST_LAYER_COSA_SAPPIAMO_DAVVERO_PILOT.md).
+ * docs/TRUST_LAYER_COSA_SAPPIAMO_DAVVERO_PILOT.md). Aggiornato dal
+ * Cantiere 44 (decisione umana GO ricevuta il 2026-09-20 via
+ * AskUserQuestion): il passo 6 ora esiste davvero, quindi le asserzioni
+ * che verificavano la sua ASSENZA sono state sostituite da asserzioni
+ * che verificano la sua PRESENZA — stesso principio "drift test", solo
+ * lo stato atteso è cambiato insieme al codice reale, nella stessa PR.
  *
  * docs/TRUST_LAYER_EDITORIAL_PROTOCOL.md consolida in un protocollo
- * operativo quanto già costruito nei Cantieri 38-43: un documento che
+ * operativo quanto già costruito nei Cantieri 38-44: un documento che
  * nessuno tiene sincronizzato con il codice reale è peggio di nessun
  * documento. Questo test verifica che ogni route e classe che il
  * protocollo cita esista davvero, e che il documento continui a
- * riaffermare esplicitamente che il gate B-45 resta NO-GO e che il passo
- * 6 (Cantiere 44) non è ancora costruito — stesso principio già in uso
- * in ReleaseChecklistDriftTest per deploy.sh/release-checklist.json.
+ * riaffermare esplicitamente che il gate B-45 resta NO-GO per default
+ * (nessuna condizione si soddisfa da sola) e che nessuna route pubblica
+ * esiste — stesso principio già in uso in ReleaseChecklistDriftTest per
+ * deploy.sh/release-checklist.json.
  */
 class TrustEditorialProtocolDriftTest extends TestCase
 {
@@ -36,6 +45,12 @@ class TrustEditorialProtocolDriftTest extends TestCase
             'admin.trust-knowledge.edit',
             'admin.trust-knowledge.preview',
             'admin.trust-knowledge.gate-readiness',
+            'admin.trust-knowledge.decision',
+            'admin.trust-knowledge.decision.owner',
+            'admin.trust-knowledge.decision.approve',
+            'admin.trust-knowledge.decision.unapprove',
+            'admin.trust-knowledge.decision.go',
+            'admin.trust-knowledge.decision.no-go',
         ] as $routeName) {
             $this->assertStringContainsString(
                 $routeName,
@@ -58,6 +73,9 @@ class TrustEditorialProtocolDriftTest extends TestCase
             TrustKnowledgeStatementController::class,
             TrustPilotPreviewMetricsService::class,
             TrustPilotGateReadinessService::class,
+            TrustPilotLaunchDecisionController::class,
+            TrustPilotLaunchDecisionService::class,
+            TrustPilotLaunchDecision::class,
         ] as $class) {
             $this->assertStringContainsString(
                 class_basename($class),
@@ -116,25 +134,45 @@ class TrustEditorialProtocolDriftTest extends TestCase
     }
 
     /**
-     * Tripwire: il protocollo non deve mai lasciar intendere che il gate
-     * B-45 sia superato, né che il Cantiere 44 (decisione GO/NO-GO) sia
-     * già stato costruito — entrambi richiedono una decisione umana
-     * esplicita ancora non presa.
+     * Tripwire, aggiornato dal Cantiere 44: il passo 6 ORA esiste
+     * (route + classi verificate dai due test sopra), ma il protocollo
+     * non deve mai lasciar intendere che questo equivalga a una
+     * pubblicazione reale. Il gate B-45 resta NO-GO per default (nessuna
+     * condizione si soddisfa da sola per effetto del solo codice) e
+     * nessuna route PUBBLICA deve mai comparire.
      */
-    public function test_the_protocol_still_states_the_gate_is_not_go_and_step_six_is_unbuilt(): void
+    public function test_the_protocol_still_states_the_gate_is_not_go_by_default_and_never_implies_a_public_route(): void
     {
         $protocol = $this->protocol();
 
         $this->assertStringContainsString('NO-GO', $protocol);
-        $this->assertStringContainsString('non esiste ancora nel', $protocol);
 
-        // Il passo 6 (Cantiere 44) non deve avere una route reale citata
-        // come se esistesse già — a differenza dei passi 1-5.
-        $this->assertStringNotContainsString('admin.trust-knowledge.decision', $protocol);
-        $this->assertFalse(
+        // Il passo 6 esiste ora (Cantiere 44): la route di decisione deve
+        // essere citata E registrata, non più assente.
+        $this->assertStringContainsString('admin.trust-knowledge.decision', $protocol);
+        $this->assertTrue(
             Route::has('admin.trust-knowledge.decision'),
-            'Se questa route esiste, il Cantiere 44 è stato costruito e questo protocollo va aggiornato di conseguenza (con la sua stessa escalation).'
+            'Il protocollo cita admin.trust-knowledge.decision come costruita: la route deve esistere davvero.'
         );
+
+        // Nessuna route pubblica deve mai comparire nel documento, né ora
+        // né in futuro finché un cantiere dedicato non la introduce
+        // esplicitamente con una propria scoping decision.
+        $this->assertStringNotContainsString('Route::get(\'/cosa-sappiamo-davvero\'', $protocol);
+        $this->assertStringContainsString('Nessuna route pubblica', $protocol);
+    }
+
+    /**
+     * Tripwire complementare: la registrazione di una decisione GO non
+     * deve mai essere descritta come sufficiente a pubblicare qualcosa —
+     * il documento deve dichiararlo esplicitamente, non lasciarlo
+     * sottinteso.
+     */
+    public function test_the_protocol_explicitly_states_recording_go_publishes_nothing(): void
+    {
+        $protocol = $this->protocol();
+
+        $this->assertStringContainsString('non pubblica nulla', $protocol);
     }
 
     private function protocol(): string

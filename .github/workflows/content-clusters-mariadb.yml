@@ -151,7 +151,13 @@ jobs:
           # hard way: trust_knowledge_statements was already listed, and
           # adding trust_knowledge_preview_views' FK into it without also
           # listing that new migration broke this exact rollback with a FK
-          # integrity violation on the DROP TABLE below.
+          # integrity violation on the DROP TABLE below. Cantiere 44 hit
+          # the same rule again: trust_pilot_launch_decisions has an FK
+          # into trust_knowledge_statements (nullable, per-row approval
+          # events), so it must be listed here too, BEFORE
+          # trust_knowledge_statements in rollback order (its more recent
+          # timestamp already puts it first when Laravel resolves these
+          # paths).
           php artisan migrate:rollback \
             --path=database/migrations/2026_08_13_080610_create_content_clusters_table.php \
             --path=database/migrations/2026_08_13_080620_create_article_content_cluster_table.php \
@@ -163,6 +169,7 @@ jobs:
             --path=database/migrations/2026_08_16_080345_add_curator_note_to_content_clusters.php \
             --path=database/migrations/2026_09_14_130000_create_trust_knowledge_statements_table.php \
             --path=database/migrations/2026_09_14_140000_create_trust_knowledge_preview_views_table.php \
+            --path=database/migrations/2026_09_21_100000_create_trust_pilot_launch_decisions_table.php \
             --force
           php artisan tinker --execute="foreach (['content_clusters','article_content_cluster','content_cluster_suggestions','content_cluster_subscribers'] as \$t) { if (Illuminate\\Support\\Facades\\Schema::hasTable(\$t)) { throw new RuntimeException(\$t.' still present after targeted rollback'); } }"
           php artisan migrate --force
