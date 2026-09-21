@@ -177,7 +177,12 @@ verifica.
 
 `admin.feature-flags.index` — creazione, toggle, **rollback** (ripristina
 lo stato PRIMA dell'ultimo cambiamento, non di tutti i cambiamenti) e
-audit trail append-only (`FeatureFlagActivityLog`). `FeatureFlag::enabled('chiave')`
+audit trail append-only (`FeatureFlagActivityLog`) — ma solo per tutta
+la vita del flag: `destroy()` elimina il flag con FK
+`cascadeOnDelete()` su `feature_flag_activity_logs`, quindi cancellare
+un flag cancella anche l'intera sua cronologia, a differenza dell'audit
+trail Trust (Cantiere 44, area D) che sopravvive deliberatamente
+all'eliminazione della voce collegata. `FeatureFlag::enabled('chiave')`
 è il punto d'ingresso per il codice applicativo che deve leggere un flag.
 
 ### M. Programmi correlati ma esterni ai "100 cantieri Kairus"
