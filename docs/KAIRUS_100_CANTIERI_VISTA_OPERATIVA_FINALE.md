@@ -47,7 +47,14 @@ richiamati qui e non duplicati: `docs/CPANEL_FRONT_CONTROLLER_RUNBOOK.md`
 Cruscotto unico: `admin.public-health` (Dashboard "Salute pubblica",
 Cantiere 30) — aggrega sei audit tecnici reali (canonical/SEO/OG,
 redirect/canonical, 404, link interni rotti, media mancanti/alt/peso,
-WCAG interno) con severità e presa in carico (Cantiere 31). I link
+WCAG interno) con severità e presa in carico (Cantiere 31). Confronto
+"vs mese scorso" per dominio (Cantiere 35): letto in sola lettura da
+`PublicHealthBaselineService` dentro `admin.public-health` stesso, ma
+la REGISTRAZIONE della baseline mensile non avviene mai lì — è compito
+esclusivo del comando schedulato `public-health:record-monthly-baseline`
+(`routes/console.php`); su un ambiente nuovo o dopo un'esecuzione
+schedulata mancata, il trend resta vuoto finché quel comando non gira.
+I link
 ESTERNI vengono solo contati qui (`checkExternal: false`), MAI
 verificati con una richiesta HTTP reale — per la reachability effettiva
 serve `content:link-reachability-audit --check-external` da riga di

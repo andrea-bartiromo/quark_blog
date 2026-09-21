@@ -96,6 +96,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'deploy:readiness-report',
             'deploy:verify-database-backup',
             'media:duplicate-audit',
+            'public-health:record-monthly-baseline',
         ] as $command) {
             $this->assertStringContainsString(
                 $command,
