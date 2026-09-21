@@ -201,8 +201,10 @@ report operativo) è un programma sorella con la propria tracking doc
 condivide l'area Analisi del pannello admin
 (`admin.search-opportunities`, `admin.editorial-opportunity-decisions`,
 `admin.organic-discovery-operational-report`,
-`admin.search-console-baseline-report`), non perché faccia parte di
-questo programma.
+`admin.search-console-baseline-report`,
+`admin.topical-authority` per l'autorevolezza tematica — pagina
+dedicata, non compresa nel report operativo che precede il Cantiere 8),
+non perché faccia parte di questo programma.
 
 ## 2. Runbook operativo di primo livello
 

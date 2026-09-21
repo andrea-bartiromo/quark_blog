@@ -51,6 +51,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'admin.search-opportunities',
             'admin.trust-knowledge.decision',
             'admin.trust-knowledge.gate-readiness',
+            'admin.topical-authority',
             'admin.trust-knowledge.index',
             'admin.turing',
             'admin.turing.completeness-report',
