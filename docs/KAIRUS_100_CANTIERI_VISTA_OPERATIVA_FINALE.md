@@ -45,10 +45,14 @@ richiamati qui e non duplicati: `docs/CPANEL_FRONT_CONTROLLER_RUNBOOK.md`
 ### C. Salute pubblica e audit tecnico del sito (Cantieri 21-37)
 
 Cruscotto unico: `admin.public-health` (Dashboard "Salute pubblica",
-Cantiere 30) — aggrega gli audit tecnici (canonical/SEO/OG/paginazione,
-404/redirect, link interni/esterni rotti, media mancanti/alt/peso,
-heading Fonti duplicati) con severità e presa in carico (Cantiere 31).
-Report carenze editoriali: `admin.editorial-quality` (Cantiere 32/36).
+Cantiere 30) — aggrega sei audit tecnici reali (canonical/SEO/OG,
+redirect/canonical, 404, link interni/esterni rotti, media
+mancanti/alt/peso, WCAG interno) con severità e presa in carico
+(Cantiere 31); dominio distinto dalla salute EDITORIALE dei contenuti
+(`EditorialOperationsDashboardService`), mai mescolato qui. Report
+carenze editoriali, heading Fonti duplicati incluso
+(`duplicate_sources_heading`): `admin.editorial-quality`
+(`EditorialQualityChecker`, Cantiere 32/36).
 Pubblicazioni programmate nei prossimi 30 giorni:
 `admin.scheduled-publications-report` (Cantiere 37).
 
@@ -109,8 +113,10 @@ editoriale unica del ciclo contenuto e transizioni di stato con audit
 trail (Cantiere 86): `admin.editorial-operations`. Pannello Revisione
 (`admin.review`, approva/rifiuta) resta la sola approvazione/rifiuto di
 un articolo, non il ciclo editoriale completo. Rilevatore concetti
-sbilanciati e punteggio interno spiegabile: integrati nel cruscotto
-Salute pubblica (area C).
+sbilanciati (`ContentGraphOperationalSummaryService`) e punteggio
+interno spiegabile (`CatalogHealthScoreService`): entrambi integrati
+nello stesso cruscotto `admin.editorial-operations` già citato sopra,
+non nella Dashboard Salute pubblica (area C, dominio tecnico distinto).
 
 ### I. Contratti dati e integrità referenziale (Cantieri 91-92)
 
@@ -130,9 +136,17 @@ limite già documentato riga per riga).
 ### K. Media (Cantieri 96-97)
 
 Deduplicazione (hash, mai cancellazione automatica):
-`media:duplicate-audit --json`. Licenze/crediti/varianti
-responsive/fallback: integrati in `ArticleBodyImageService`, nessun
-comando dedicato — verificabili dalla Libreria media (`admin.media`).
+`media:duplicate-audit --json`. Licenze/crediti/attribuzione inline nel
+corpo articolo: `ArticleBodyImageService` (Cantiere 97), nessun comando
+dedicato. Varianti responsive: generate da `ResponsiveImageVariantService`
+al caricamento in Libreria media (`admin.media`) o nel form
+articolo/categoria/profilo — non lo stesso servizio delle
+licenze/crediti. Fallback runtime (`onerror`): implementato nei
+componenti Blade condivisi (`responsive-image.blade.php` e affini),
+verificabile solo visivamente o via `tests/browser/*.spec.js`
+(Playwright, stesso limite non eseguibile in questo sandbox già
+documentato altrove in questo documento) — nessun pannello admin lo
+verifica.
 
 ### L. Feature flag interne (Cantiere 99)
 
