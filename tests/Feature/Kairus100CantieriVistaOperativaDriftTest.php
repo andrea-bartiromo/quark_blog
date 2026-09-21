@@ -74,6 +74,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
 
         foreach ([
             'article:evergreen-seasonal-audit',
+            'articles:featured-certification-audit',
             'category:publication-readiness',
             'content-clusters:provision-non-public-package',
             'content-clusters:publication-readiness',

@@ -58,7 +58,12 @@ carenze editoriali, heading Fonti duplicati incluso
 (`duplicate_sources_heading`): `admin.editorial-quality`
 (`EditorialQualityChecker`, Cantiere 32/36).
 Pubblicazioni programmate nei prossimi 30 giorni:
-`admin.scheduled-publications-report` (Cantiere 37).
+`admin.scheduled-publications-report` (Cantiere 37). Certificazione
+articoli in evidenza homepage (Cantiere 36, CLI-only, sola lettura):
+`articles:featured-certification-audit` — la checklist UI esiste solo
+dentro il form di modifica di un articolo già marcato "in evidenza", non
+in `admin.public-health` né `admin.editorial-quality`; questo comando
+fotografa tutti gli articoli in evidenza in un colpo solo.
 
 ### D. Trust Layer pilot "Cosa sappiamo davvero" (Cantieri 38-45)
 
