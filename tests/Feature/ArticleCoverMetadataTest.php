@@ -251,14 +251,28 @@ class ArticleCoverMetadataTest extends TestCase
         $article = $this->publishedArticle($author, ['cover_image' => 'copertina.jpg']);
 
         $response = $this->get(route('articolo', $article->slug));
-
         $response->assertOk();
-        $onerrorPrefix = 'onerror="this.onerror=null;this.src=\''.asset('assets/img/hero-placeholder.svg').'\';';
-        $response->assertSee($onerrorPrefix, false);
+        $content = $response->getContent();
+        $placeholder = asset('assets/img/hero-placeholder.svg');
+
+        // Hero (x-responsive-image): imposta anche il marker persistente
+        // this.dataset.loadFailed PRIMA dello swap (round 13) — vedi
+        // test dedicato sul perche'.
+        $response->assertSee(
+            'onerror="this.onerror=null;this.dataset.loadFailed=\'1\';this.src=\''.$placeholder.'\';"',
+            false
+        );
+
+        // Dialog (x-media.image-viewer): stesso placeholder ma senza il
+        // marker — nasconde invece .media-viewer__facts, verificato a
+        // parte in MediaImageViewerTest. Il prefisso "semplice" (senza
+        // dataset.loadFailed) ora compare esattamente una volta, solo
+        // per il dialog: l'hero non lo contiene piu' come sottostringa
+        // contigua da quando vi si inserisce il marker.
         $this->assertSame(
-            2,
-            substr_count($response->getContent(), $onerrorPrefix),
-            'Attese esattamente due <img> con fallback onerror: hero e dialog del lightbox.'
+            1,
+            substr_count($content, 'onerror="this.onerror=null;this.src=\''.$placeholder.'\';'),
+            'Atteso esattamente un onerror col prefisso "semplice": solo il dialog, non piu\' l\'hero.'
         );
     }
 
@@ -320,8 +334,11 @@ class ArticleCoverMetadataTest extends TestCase
             "/function reconcile\(\)\s*\{[\s\S]*?document\.getElementById\('cover-info-panel'\)[\s\S]*?\}/",
             $response->getContent()
         );
+        // Round 13: il listener passa reconcile() direttamente (nessun
+        // wrapper anonimo, nessuna variabile 'failed' intermedia) — vedi
+        // test dedicato sul marker persistente.
         $this->assertMatchesRegularExpression(
-            "/addEventListener\('error', function \(\) \{\s*failed = true;\s*reconcile\(\);\s*\}\);/",
+            "/addEventListener\('error', reconcile\);/",
             $response->getContent()
         );
     }
@@ -354,14 +371,14 @@ class ArticleCoverMetadataTest extends TestCase
 
     /**
      * Trovato da Codex (P2, dodicesima occorrenza): un fallimento
-     * sufficientemente rapido puo' scattare PRIMA che questo script —
-     * pochi byte dopo l'<img> nello stesso documento — venga eseguito e
-     * registri il listener 'error': quell'evento e' gia' passato, nessun
-     * listener lo avrebbe intercettato. img.complete + naturalWidth === 0
-     * e' il modo standard per rilevare sincronamente un fallimento gia'
-     * avvenuto, senza dipendere dall'evento che lo ha causato.
+     * sufficientemente rapido puo' scattare PRIMA che lo script di
+     * riconciliazione — pochi byte dopo l'<img> nello stesso documento —
+     * venga eseguito e registri il listener 'error': quell'evento e'
+     * gia' passato, nessun listener lo avrebbe intercettato. reconcile()
+     * viene quindi invocata anche subito dopo la registrazione del
+     * listener, non solo dall'evento stesso.
      */
-    public function test_reconciliation_also_checks_for_an_already_failed_image_synchronously(): void
+    public function test_reconciliation_also_runs_immediately_after_registering_the_listener(): void
     {
         $author = $this->author();
         $article = $this->publishedArticle($author, [
@@ -372,8 +389,46 @@ class ArticleCoverMetadataTest extends TestCase
         $response = $this->get(route('articolo', $article->slug));
 
         $this->assertMatchesRegularExpression(
-            '/if \(img\.complete && img\.naturalWidth === 0\)\s*\{\s*failed = true;\s*reconcile\(\);\s*\}/',
+            "/addEventListener\('error', reconcile\);\s*reconcile\(\);/",
             $response->getContent()
+        );
+    }
+
+    /**
+     * Trovato da Codex (P2, tredicesima occorrenza): il tentativo del
+     * round 12 (img.complete + naturalWidth === 0, subito dopo la
+     * registrazione del listener) si basava su uno stato che lo stesso
+     * onerror di x-responsive-image invalida: quell'handler sostituisce
+     * gia' this.src col placeholder PRIMA che questo script possa
+     * controllare naturalWidth — una volta che il placeholder ha finito
+     * di caricare, naturalWidth torna "riuscito" (e' un'immagine
+     * valida), cancellando l'unico segnale su cui il round 12 si
+     * basava. Il fix corretto non deduce il fallimento da uno stato
+     * mutabile, ma legge un marker persistente (this.dataset.loadFailed)
+     * impostato dall'onerror stesso PRIMA di quello swap.
+     */
+    public function test_reconciliation_reads_a_persistent_marker_set_before_the_placeholder_swap(): void
+    {
+        $author = $this->author();
+        $article = $this->publishedArticle($author, [
+            'cover_image' => 'copertina.jpg',
+            'cover_credit' => 'Foto di Mario Rossi',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+        $content = $response->getContent();
+
+        // Il marker viene impostato dall'onerror di x-responsive-image
+        // PRIMA dello swap del src, non dopo.
+        $this->assertMatchesRegularExpression(
+            '/onerror="this\.onerror=null;this\.dataset\.loadFailed=\'1\';this\.src=/',
+            $content
+        );
+
+        // reconcile() legge quello stesso marker, non complete/naturalWidth.
+        $this->assertMatchesRegularExpression(
+            "/function reconcile\(\)\s*\{\s*if \(img\.dataset\.loadFailed !== '1'\)/",
+            $content
         );
     }
 }

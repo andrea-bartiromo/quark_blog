@@ -45,6 +45,7 @@
       fetchpriority="high"
       :sizes="'(max-width: 900px) 100vw, 1240px'"
       :onerrorSrc="asset('assets/img/hero-placeholder.svg')"
+      :markLoadFailure="true"
   />
   <div class="article-premium__overlay"></div>
   {{--
@@ -76,15 +77,29 @@
       mancante, risposta quasi immediata da un server sullo stesso
       dominio) puo' scattare PRIMA che il parser HTML abbia finito di
       analizzare il resto del documento (dove vive il pannello), non solo
-      prima di questo script. Un solo evento non basta: l'handler 'error'
-      ora si limita a REGISTRARE il fallimento (una variabile, sempre
-      disponibile subito perche' riguarda solo l'<img> stesso, gia'
-      presente) e a tentare la riconciliazione; un secondo tentativo
-      scatta su DOMContentLoaded (garantito DOPO che l'intero documento,
-      pannello incluso, e' stato analizzato) solo se il documento non era
-      ancora pronto quando questo script e' stato eseguito — copre
-      entrambi gli ordini possibili (errore prima o dopo il parsing
-      completo) senza ipotesi sulla velocita' relativa dei due.
+      prima di questo script. Un solo evento non basta: un secondo
+      tentativo di riconciliazione scatta su DOMContentLoaded (garantito
+      DOPO che l'intero documento, pannello incluso, e' stato
+      analizzato) solo se il documento non era ancora pronto quando
+      questo script e' stato eseguito — copre entrambi gli ordini
+      possibili (errore prima o dopo il parsing completo) senza ipotesi
+      sulla velocita' relativa dei due.
+
+      Trovato in review (Codex, P2, tredicesima occorrenza): un
+      fallimento sufficientemente rapido puo' scattare PRIMA ancora che
+      questo script registri il listener 'error' qui sotto — quell'evento
+      e' gia' passato, nessun listener lo avrebbe intercettato. Un primo
+      tentativo con img.complete + naturalWidth === 0 (round 12) si e'
+      rivelato inaffidabile: l'onerror di x-responsive-image (sopra)
+      sostituisce gia' this.src col placeholder PRIMA che questo script
+      possa controllare naturalWidth — una volta che il placeholder ha
+      finito di caricare, naturalWidth torna "riuscito" (e' un'immagine
+      valida), cancellando l'unico segnale su cui il round 12 si basava.
+      x-responsive-image imposta ora this.dataset.loadFailed='1' PRIMA
+      dello swap: un marker persistente sull'elemento stesso, leggibile
+      in qualunque momento successivo indipendentemente da cosa accada
+      poi a src/complete/naturalWidth — reconcile() legge quel marker
+      invece di dedurlo da uno stato che lo swap stesso invalida.
   --}}
   <script>
   (function () {
@@ -93,10 +108,8 @@
           return;
       }
 
-      var failed = false;
-
       function reconcile() {
-          if (!failed) {
+          if (img.dataset.loadFailed !== '1') {
               return;
           }
           var info = document.getElementById('cover-info-panel');
@@ -105,25 +118,8 @@
           }
       }
 
-      img.addEventListener('error', function () {
-          failed = true;
-          reconcile();
-      });
-
-      // Trovato in review (Codex, P2, dodicesima occorrenza): un
-      // fallimento sufficientemente rapido (cache, file mancante con
-      // risposta quasi immediata) puo' scattare PRIMA che questo script
-      // — pochi byte dopo l'<img> nello stesso documento — venga
-      // eseguito e registri il listener sopra: quell'evento 'error' e'
-      // gia' passato, nessun listener lo avrebbe intercettato. img.complete
-      // (il caricamento e' terminato, con successo o meno) insieme a
-      // naturalWidth === 0 (nessun dato immagine valido) e' il modo
-      // standard per rilevare sincronamente un fallimento gia' avvenuto,
-      // senza dipendere dall'evento che lo ha causato.
-      if (img.complete && img.naturalWidth === 0) {
-          failed = true;
-          reconcile();
-      }
+      img.addEventListener('error', reconcile);
+      reconcile();
 
       if (document.readyState === 'loading') {
           document.addEventListener('DOMContentLoaded', reconcile);
