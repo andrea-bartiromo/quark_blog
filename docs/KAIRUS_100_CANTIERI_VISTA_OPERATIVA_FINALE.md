@@ -99,8 +99,10 @@ affini.
 82 e 84-90 mergeati (suggerimenti link interni con conferma umana —
 Cantiere 82, nessuna pagina admin dedicata: l'UI vive dentro il form di
 modifica articolo, `admin.articles.edit`, che invoca gli endpoint
-`admin.articles.link-suggestions.*` per analizzare/inserire/ignorare un
-suggerimento; audit accessibilità/UX quando applicabile, radar fonti (Cantiere 84;
+`admin.articles.link-suggestions.analyze`,
+`admin.articles.link-suggestions.insert` e
+`admin.articles.link-suggestions.ignore` per analizzare/inserire/ignorare
+un suggerimento; radar fonti (Cantiere 84;
 CLI-only per design, `content-sources:radar` — deliberatamente escluso
 da `admin.editorial-operations`, nessuna pagina admin di drill-down),
 bozze comunicazione, vista editoriale unica, transizioni con audit trail,
@@ -118,8 +120,13 @@ Coda manutenzione editoriale con owner/priorità/stato/note:
 della coda priorità (solo su/giù, non editing dei campi):
 `admin.editorial-priority-queue`. Inbox interna issue
 editoriali/tecniche: `admin.internal-issue-reports.index`. Vista
-editoriale unica del ciclo contenuto e transizioni di stato con audit
-trail (Cantiere 86): `admin.editorial-operations`. Pannello Revisione
+editoriale unica del ciclo contenuto (Cantiere 86, sola lettura):
+`admin.editorial-operations`. Le transizioni di stato (Cantiere 87) si
+SCRIVONO altrove — `EditorialMaintenanceQueueController::update()` su
+`admin.editorial-maintenance-queue`, già citata sopra — e il relativo
+audit trail (`ActivityLog`) si legge su `admin.activity`; il cruscotto
+Operazioni editoriali resta un riepilogo, mai il punto di scrittura.
+Pannello Revisione
 (`admin.review`, approva/rifiuta) resta la sola approvazione/rifiuto di
 un articolo, non il ciclo editoriale completo. Rilevatore concetti
 sbilanciati (`ContentGraphOperationalSummaryService`) e punteggio

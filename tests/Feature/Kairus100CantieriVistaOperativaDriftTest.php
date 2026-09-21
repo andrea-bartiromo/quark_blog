@@ -24,7 +24,11 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
         $doc = $this->document();
 
         foreach ([
+            'admin.activity',
             'admin.articles.edit',
+            'admin.articles.link-suggestions.analyze',
+            'admin.articles.link-suggestions.ignore',
+            'admin.articles.link-suggestions.insert',
             'admin.categories',
             'admin.categories.command-center',
             'admin.content-clusters.index',
