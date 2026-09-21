@@ -100,7 +100,19 @@
       in qualunque momento successivo indipendentemente da cosa accada
       poi a src/complete/naturalWidth — reconcile() legge quel marker
       invece di dedurlo da uno stato che lo swap stesso invalida.
+
+      Trovato in sweep di regressione (PublicTrustLayerTest, non Codex —
+      fuori dal diff della PR di questo cantiere, quindi mai nello scope
+      delle sue review): #cover-info-panel in body.blade.php esiste solo
+      dentro lo stesso @if di qui sotto (almeno un campo di attribuzione
+      compilato) — senza quella guardia anche qui, questo script veniva
+      emesso SEMPRE, anche per articoli senza alcun dato di attribuzione,
+      lasciando la stringa "cover-info-panel" nell'HTML di ogni articolo
+      e rompendo l'asserzione "nessun blocco crediti cover quando non ce
+      n'e' uno" di quel test. Uno script che riconcilia un pannello mai
+      renderizzato in quel caso è comunque morto, non solo innocuo.
   --}}
+  @if($article->cover_caption || $article->cover_credit || $article->cover_source || $article->cover_license)
   <script>
   (function () {
       var img = document.getElementById('article-hero-cover');
@@ -126,6 +138,7 @@
       }
   })();
   </script>
+  @endif
 
   {{--
       Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2):
