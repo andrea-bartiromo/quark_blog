@@ -93,8 +93,10 @@ affini.
 ### G. Percorsi editoriali (Cantieri 76-83)
 
 82 e 84-90 mergeati (suggerimenti link interni con conferma umana,
-audit accessibilità/UX quando applicabile, radar fonti, bozze
-comunicazione, vista editoriale unica, transizioni con audit trail,
+audit accessibilità/UX quando applicabile, radar fonti (Cantiere 84;
+CLI-only per design, `content-sources:radar` — deliberatamente escluso
+da `admin.editorial-operations`, nessuna pagina admin di drill-down),
+bozze comunicazione, vista editoriale unica, transizioni con audit trail,
 inbox interna). **79-81, 83 restano `blocked`**: readiness audit
 (`content-clusters:publication-readiness`, `docs/PERCORSI_METODO_SCIENTIFICO_READINESS.md`)
 ha dato verdetto NEEDS CONTENT — nessun `ContentCluster` per "Metodo
@@ -184,8 +186,17 @@ questo programma. Ogni voce rimanda al runbook completo dove esiste già
    eseguire `rollback` prima di qualunque altra azione — più veloce di un
    rollback di rilascio e non richiede un nuovo deploy.
 4. **Sospetto di backup mancante o corrotto**: `php artisan deploy:verify-database-backup`
-   (sola lettura) poi `docs/BACKUP_V2_OPERATIONS.md` per la procedura di
-   restore isolato (Cantiere 73, fixture/dump non produttivi).
+   (sola lettura), poi `docs/BACKUP_V2_OPERATIONS.md` — ma senza
+   aspettarsi una procedura di restore pronta all'uso: il job CI
+   "MariaDB 11.4 real dump restore" (Cantiere 73) prova solo che un
+   restore reale riesce contro una fixture deterministica non
+   produttiva, mai contro il backup sospetto reale, e RESTORE_RUNBOOK
+   resta esplicitamente `UNKNOWN / TO CONFIRM` nello stesso documento —
+   nessun comando `artisan backup:restore*` esiste, per una decisione
+   deliberata (un restore reale richiederebbe guardrail espliciti mai
+   ancora approvati). Un sospetto di backup corrotto in produzione resta
+   quindi un'escalation umana con un runbook di restore ancora da
+   scrivere, non un comando da eseguire.
 5. **Attivare una categoria o un Percorso**: eseguire
    `category:publication-readiness` o `content-clusters:publication-readiness`
    PRIMA di attivare — un verdetto NEEDS CONTENT è un blocco editoriale,
@@ -224,9 +235,18 @@ questo programma. Ogni voce rimanda al runbook completo dove esiste già
   stessa escalation esplicita già usata per i Cantieri 38, 40, 42 e 44
   prima di toccare codice gate-adiacente.
 - **Attivazione pubblica di "Mente e comportamento"/"Scienza e
-  metodo"/Turing**: i pacchetti esistono già non pubblici
-  (`is_active=false`), con readiness verificabile a comando; l'attivazione
-  stessa resta una decisione editoriale, non un cantiere tecnico.
+  metodo"/Turing**: tre situazioni diverse, non la stessa. Per "Mente e
+  comportamento"/"Scienza e metodo" il meccanismo di provisioning esiste
+  già generico e testato (`content-clusters:provision-non-public-package`)
+  ma NON crea nulla di default — resta un dry-run finché un editore non
+  lo esegue esplicitamente con `--apply`; se nessuno l'ha ancora fatto,
+  il pacchetto semplicemente non esiste ancora. Turing invece esiste già
+  DAVVERO (`TuringSeeder`, `is_active=true`) — il suo contenuto è
+  comunque non pubblico tramite un meccanismo diverso e separato,
+  `config('turing.chapters_public')` (default `false`, area F). In
+  nessuno dei tre casi l'attivazione pubblica è un cantiere tecnico da
+  costruire: resta una decisione editoriale, con readiness verificabile
+  a comando dove il pacchetto esiste già.
 
 ### 3.3 Suggerimenti per iniziative successive (non impegnativi, non scoping decision)
 

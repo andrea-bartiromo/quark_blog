@@ -70,6 +70,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'category:publication-readiness',
             'content-clusters:provision-non-public-package',
             'content-clusters:publication-readiness',
+            'content-sources:radar',
             'deploy:asset-drift',
             'deploy:migration-plan',
             'deploy:readiness-report',
