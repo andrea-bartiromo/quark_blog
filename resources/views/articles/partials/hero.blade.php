@@ -110,6 +110,21 @@
           reconcile();
       });
 
+      // Trovato in review (Codex, P2, dodicesima occorrenza): un
+      // fallimento sufficientemente rapido (cache, file mancante con
+      // risposta quasi immediata) puo' scattare PRIMA che questo script
+      // — pochi byte dopo l'<img> nello stesso documento — venga
+      // eseguito e registri il listener sopra: quell'evento 'error' e'
+      // gia' passato, nessun listener lo avrebbe intercettato. img.complete
+      // (il caricamento e' terminato, con successo o meno) insieme a
+      // naturalWidth === 0 (nessun dato immagine valido) e' il modo
+      // standard per rilevare sincronamente un fallimento gia' avvenuto,
+      // senza dipendere dall'evento che lo ha causato.
+      if (img.complete && img.naturalWidth === 0) {
+          failed = true;
+          reconcile();
+      }
+
       if (document.readyState === 'loading') {
           document.addEventListener('DOMContentLoaded', reconcile);
       }

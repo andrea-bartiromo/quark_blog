@@ -351,4 +351,29 @@ class ArticleCoverMetadataTest extends TestCase
             false
         );
     }
+
+    /**
+     * Trovato da Codex (P2, dodicesima occorrenza): un fallimento
+     * sufficientemente rapido puo' scattare PRIMA che questo script —
+     * pochi byte dopo l'<img> nello stesso documento — venga eseguito e
+     * registri il listener 'error': quell'evento e' gia' passato, nessun
+     * listener lo avrebbe intercettato. img.complete + naturalWidth === 0
+     * e' il modo standard per rilevare sincronamente un fallimento gia'
+     * avvenuto, senza dipendere dall'evento che lo ha causato.
+     */
+    public function test_reconciliation_also_checks_for_an_already_failed_image_synchronously(): void
+    {
+        $author = $this->author();
+        $article = $this->publishedArticle($author, [
+            'cover_image' => 'copertina.jpg',
+            'cover_credit' => 'Foto di Mario Rossi',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $this->assertMatchesRegularExpression(
+            '/if \(img\.complete && img\.naturalWidth === 0\)\s*\{\s*failed = true;\s*reconcile\(\);\s*\}/',
+            $response->getContent()
+        );
+    }
 }
