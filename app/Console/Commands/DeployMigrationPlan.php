@@ -38,6 +38,21 @@ class DeployMigrationPlan extends Command
 
         $this->warn('Migrazioni in sospeso: anteprima SQL (migrate --pretend — nessuna query eseguita davvero).');
         $this->line($report['output']);
+        $this->newLine();
+
+        // Cantiere 98, review Codex (P2): sotto --pretend anche le SELECT
+        // restituiscono zero righe invece di eseguire davvero (vedi
+        // Illuminate\Database\Connection::select(), che sotto pretending()
+        // ritorna [] senza interrogare il database). Una migrazione che
+        // decide quali INSERT/UPDATE eseguire in base a una lettura
+        // precedente (pluck()/first()/get() — nel repository:
+        // 2026_07_16_060219_add_unsubscribe_token_to_newsletter_table.php,
+        // 2026_08_08_090000_create_article_slug_redirects_table.php) mostra
+        // qui SOLO lo schema/DDL, MAI quell'SQL condizionale: questo limite
+        // è intrinseco a --pretend stesso, non risolvibile senza eseguire
+        // query reali (che vanificherebbe la garanzia di sola lettura di
+        // questo comando) — va quindi reso visibile, non nascosto.
+        $this->comment('Nota: sotto --pretend anche le query di lettura (SELECT) non vengono eseguite — se una migrazione in sospeso decide i propri INSERT/UPDATE in base al risultato di una lettura precedente, quell\'SQL condizionale NON compare in questa anteprima. Verificare a mano il contenuto delle migrazioni in sospeso in questi casi.');
 
         return self::FAILURE;
     }

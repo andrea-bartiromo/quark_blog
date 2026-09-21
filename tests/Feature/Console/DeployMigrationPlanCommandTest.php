@@ -36,6 +36,7 @@ class DeployMigrationPlanCommandTest extends TestCase
         $this->artisan('deploy:migration-plan')
             ->assertExitCode(1)
             ->expectsOutputToContain('nessuna query eseguita davvero')
-            ->expectsOutputToContain('create table');
+            ->expectsOutputToContain('create table')
+            ->expectsOutputToContain('SQL condizionale');
     }
 }
