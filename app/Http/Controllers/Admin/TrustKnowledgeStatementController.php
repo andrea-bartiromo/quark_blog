@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UpdateTrustKnowledgeStatementRequest;
 use App\Models\Concept;
 use App\Models\ContentCluster;
 use App\Models\TrustKnowledgeStatement;
+use App\Services\Trust\TrustPilotLaunchDecisionService;
 use App\Services\Trust\TrustPilotPreviewMetricsService;
 use Illuminate\View\View;
 
@@ -33,11 +34,24 @@ use Illuminate\View\View;
  * rehearsal privacy-first della metrica B-44 "Visualizzazioni aggregate",
  * mai un identificativo di visitatore/sessione/utente. index() mostra il
  * conteggio aggregato per riga.
+ *
+ * Cantiere 44, review Codex (P2): un'approvazione editoriale
+ * (TrustPilotLaunchDecisionService::approveContent()) registra solo
+ * l'ID della voce, non un'istantanea del suo contenuto — senza questo
+ * accorgimento, modificare domanda/consenso/incertezza DOPO
+ * l'approvazione avrebbe lasciato la voce "approvata" per un testo che
+ * nessuno ha mai rivisto in quella forma, permettendo un GO basato su
+ * contenuto non realmente verificato. update() revoca quindi
+ * automaticamente un'approvazione preesistente ogni volta che la voce
+ * viene modificata, qualunque sia il campo cambiato — più semplice e più
+ * sicuro che distinguere quali campi "contano davvero": qualunque
+ * modifica richiede una nuova approvazione esplicita.
  */
 class TrustKnowledgeStatementController extends Controller
 {
     public function __construct(
         private readonly TrustPilotPreviewMetricsService $previewMetrics,
+        private readonly TrustPilotLaunchDecisionService $decisions,
     ) {}
 
     public function index(): View
@@ -83,7 +97,17 @@ class TrustKnowledgeStatementController extends Controller
 
     public function update(UpdateTrustKnowledgeStatementRequest $request, TrustKnowledgeStatement $trustKnowledgeStatement)
     {
+        $wasApproved = $this->decisions->isContentApproved($trustKnowledgeStatement);
+
         $trustKnowledgeStatement->update($request->validated());
+
+        if ($wasApproved) {
+            $this->decisions->unapproveContent(
+                $trustKnowledgeStatement,
+                $request->user(),
+                'Revocata automaticamente: il contenuto è stato modificato dopo l\'approvazione.'
+            );
+        }
 
         return redirect()->route('admin.trust-knowledge.index')->with('success', 'Voce aggiornata.');
     }

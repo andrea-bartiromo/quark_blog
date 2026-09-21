@@ -19,6 +19,14 @@ use Illuminate\Support\Facades\Schema;
  * Questa tabella NON introduce alcuna route pubblica né alcun contenuto
  * editoriale reale: resta dietro auth+editor come tutto il resto del
  * pilot. Registra solo la DECISIONE, non la pubblica.
+ *
+ * Review Codex (P2): trust_knowledge_statement_id usa nullOnDelete(), non
+ * cascadeOnDelete() — TrustKnowledgeStatementController::destroy() espone
+ * già l'eliminazione di una voce, e un audit trail che sparisce insieme
+ * alla riga che descrive tradirebbe il principio stesso di questa tabella
+ * ("sempre con audit trail, mai silenziosamente"): chi ha approvato o
+ * revocato un contenuto, e quando, deve restare leggibile anche dopo che
+ * quel contenuto è stato eliminato.
  */
 return new class extends Migration
 {
@@ -28,7 +36,7 @@ return new class extends Migration
             $table->id();
             $table->string('action', 30);
             $table->foreignId('owner_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->foreignId('trust_knowledge_statement_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignId('trust_knowledge_statement_id')->nullable()->constrained()->nullOnDelete();
             $table->text('reason')->nullable();
             $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('created_at')->nullable();

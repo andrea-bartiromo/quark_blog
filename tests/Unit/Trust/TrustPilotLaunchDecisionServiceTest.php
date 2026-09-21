@@ -194,4 +194,24 @@ class TrustPilotLaunchDecisionServiceTest extends TestCase
         $this->assertCount(2, $history);
         $this->assertSame(TrustPilotLaunchDecision::ACTION_NO_GO, $history->first()->action);
     }
+
+    /**
+     * Review Codex (P2): trust_knowledge_statement_id usa nullOnDelete(),
+     * non cascadeOnDelete() — eliminare una voce non deve far sparire la
+     * cronologia di chi l'ha approvata o revocata.
+     */
+    public function test_deleting_a_statement_preserves_its_audit_trail_rows(): void
+    {
+        $statement = $this->statement();
+        $actor = $this->editor();
+        $this->service()->approveContent($statement, $actor, 'motivo');
+
+        $statement->delete();
+
+        $this->assertDatabaseCount('trust_pilot_launch_decisions', 1);
+        $this->assertDatabaseHas('trust_pilot_launch_decisions', [
+            'action' => TrustPilotLaunchDecision::ACTION_CONTENT_APPROVED,
+            'trust_knowledge_statement_id' => null,
+        ]);
+    }
 }

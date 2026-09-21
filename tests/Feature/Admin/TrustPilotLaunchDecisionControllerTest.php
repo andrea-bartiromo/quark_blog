@@ -90,6 +90,23 @@ class TrustPilotLaunchDecisionControllerTest extends TestCase
             ->assertSessionHasErrors('owner_id');
     }
 
+    /**
+     * Review Codex (P2): il form propone solo editor/admin, ma senza
+     * vincolare anche la validazione un editor poteva assegnare come
+     * owner un utente di qualunque altro ruolo (es. author) — la regola
+     * deve rifiutarlo esplicitamente, non solo l'interfaccia.
+     */
+    public function test_assigning_a_non_editorial_user_as_owner_fails_validation(): void
+    {
+        $author = User::factory()->create(['role' => 'author']);
+
+        $this->actingAs($this->editor())
+            ->post(route('admin.trust-knowledge.decision.owner'), ['owner_id' => $author->id])
+            ->assertSessionHasErrors('owner_id');
+
+        $this->assertDatabaseCount('trust_pilot_launch_decisions', 0);
+    }
+
     public function test_editor_can_approve_content(): void
     {
         $statement = $this->statement();
