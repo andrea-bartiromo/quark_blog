@@ -255,20 +255,22 @@ class ArticleCoverMetadataTest extends TestCase
         $content = $response->getContent();
         $placeholder = asset('assets/img/hero-placeholder.svg');
 
-        // Hero (x-responsive-image): imposta anche il marker persistente
-        // this.dataset.loadFailed PRIMA dello swap (round 13) — vedi
-        // test dedicato sul perche'.
+        // Hero (x-responsive-image): pulisce anche srcset (round 14, se
+        // mai presente per questa cover) e imposta il marker persistente
+        // this.dataset.loadFailed, entrambi PRIMA dello swap (round 13) —
+        // vedi test dedicati sul perche'.
         $response->assertSee(
-            'onerror="this.onerror=null;this.dataset.loadFailed=\'1\';this.src=\''.$placeholder.'\';"',
+            'onerror="this.onerror=null;this.removeAttribute(\'srcset\');this.dataset.loadFailed=\'1\';this.src=\''.$placeholder.'\';"',
             false
         );
 
         // Dialog (x-media.image-viewer): stesso placeholder ma senza il
-        // marker — nasconde invece .media-viewer__facts, verificato a
-        // parte in MediaImageViewerTest. Il prefisso "semplice" (senza
-        // dataset.loadFailed) ora compare esattamente una volta, solo
-        // per il dialog: l'hero non lo contiene piu' come sottostringa
-        // contigua da quando vi si inserisce il marker.
+        // marker ne' la pulizia di srcset (non ne emette mai uno) —
+        // nasconde invece .media-viewer__facts, verificato a parte in
+        // MediaImageViewerTest. Il prefisso "semplice" (senza
+        // removeAttribute/dataset.loadFailed) ora compare esattamente una
+        // volta, solo per il dialog: l'hero non lo contiene piu' come
+        // sottostringa contigua da quando vi si inseriscono quei passaggi.
         $this->assertSame(
             1,
             substr_count($content, 'onerror="this.onerror=null;this.src=\''.$placeholder.'\';'),
@@ -421,7 +423,7 @@ class ArticleCoverMetadataTest extends TestCase
         // Il marker viene impostato dall'onerror di x-responsive-image
         // PRIMA dello swap del src, non dopo.
         $this->assertMatchesRegularExpression(
-            '/onerror="this\.onerror=null;this\.dataset\.loadFailed=\'1\';this\.src=/',
+            '/onerror="this\.onerror=null;this\.removeAttribute\(\'srcset\'\);this\.dataset\.loadFailed=\'1\';this\.src=/',
             $content
         );
 
@@ -429,6 +431,31 @@ class ArticleCoverMetadataTest extends TestCase
         $this->assertMatchesRegularExpression(
             "/function reconcile\(\)\s*\{\s*if \(img\.dataset\.loadFailed !== '1'\)/",
             $content
+        );
+    }
+
+    /**
+     * Trovato da Codex (P2, quattordicesima occorrenza): quando la cover
+     * ha varianti reali (srcset popolato), il browser continua a
+     * preferirne le candidate anche dopo che l'onerror riassegna
+     * this.src — per specifica, src e' usato come fallback solo se
+     * srcset e' assente o non produce alcuna candidata utilizzabile. Se
+     * le candidate di srcset sono tutte rotte (stessa causa del
+     * fallimento originale), il placeholder non veniva mai mostrato:
+     * this.onerror=null impediva anche un secondo tentativo.
+     */
+    public function test_hero_onerror_clears_srcset_before_falling_back_to_the_placeholder(): void
+    {
+        $author = $this->author();
+        $article = $this->publishedArticle($author, [
+            'cover_image' => 'copertina.jpg',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $this->assertMatchesRegularExpression(
+            '/onerror="this\.onerror=null;this\.removeAttribute\(\'srcset\'\);/',
+            $response->getContent()
         );
     }
 }
