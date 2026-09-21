@@ -27,6 +27,8 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'admin.categories',
             'admin.categories.command-center',
             'admin.content-clusters.index',
+            'admin.editorial-maintenance-queue',
+            'admin.editorial-operations',
             'admin.editorial-opportunity-decisions',
             'admin.editorial-priority-queue',
             'admin.editorial-quality',

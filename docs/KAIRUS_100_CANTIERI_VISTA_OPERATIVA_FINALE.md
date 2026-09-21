@@ -100,13 +100,17 @@ tecnico: il meccanismo di readiness/gate è lo stesso già provato per
 
 ### H. Ciclo editoriale interno (Cantieri 76-90)
 
-Coda manutenzione editoriale con owner/priorità:
+Coda manutenzione editoriale con owner/priorità/stato/note:
+`admin.editorial-maintenance-queue` (Cantiere 77). Riordino manuale
+della coda priorità (solo su/giù, non editing dei campi):
 `admin.editorial-priority-queue`. Inbox interna issue
 editoriali/tecniche: `admin.internal-issue-reports.index`. Vista
 editoriale unica del ciclo contenuto e transizioni di stato con audit
-trail: pannello Revisione (`admin.review`, approva/rifiuta). Rilevatore
-concetti sbilanciati e punteggio interno spiegabile: integrati nel
-cruscotto Salute pubblica (area C).
+trail (Cantiere 86): `admin.editorial-operations`. Pannello Revisione
+(`admin.review`, approva/rifiuta) resta la sola approvazione/rifiuto di
+un articolo, non il ciclo editoriale completo. Rilevatore concetti
+sbilanciati e punteggio interno spiegabile: integrati nel cruscotto
+Salute pubblica (area C).
 
 ### I. Contratti dati e integrità referenziale (Cantieri 91-92)
 
