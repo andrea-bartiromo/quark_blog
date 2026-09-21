@@ -334,6 +334,28 @@ class TrustKnowledgeStatementControllerTest extends TestCase
         $this->assertDatabaseCount('trust_pilot_launch_decisions', 0);
     }
 
+    /**
+     * Cantiere 44, review Codex (P2), secondo giro: un editor che apre il
+     * form e lo reinvia SENZA cambiare nulla non deve perdere
+     * un'approvazione valida — solo una modifica reale del contenuto deve
+     * revocarla.
+     */
+    public function test_resubmitting_an_approved_statement_unchanged_does_not_revoke_the_approval(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $statement = $this->statement();
+        app(TrustPilotLaunchDecisionService::class)->approveContent($statement, $editor);
+
+        $this->actingAs($editor)->put(route('admin.trust-knowledge.update', $statement), [
+            'domanda' => $statement->domanda,
+            'consenso' => $statement->consenso,
+            'incertezza' => $statement->incertezza,
+        ]);
+
+        $this->assertTrue(app(TrustPilotLaunchDecisionService::class)->isContentApproved($statement));
+        $this->assertDatabaseCount('trust_pilot_launch_decisions', 1);
+    }
+
     public function test_an_author_cannot_update_a_statement(): void
     {
         $author = User::factory()->create(['role' => 'author']);

@@ -90,8 +90,8 @@ lo stato delle tre condizioni del NO-GO B-45:
 
 | Condizione | Come viene calcolata | Stati possibili |
 |---|---|---|
-| Owner editoriale assegnato | nessun meccanismo di assegnazione esiste ancora | sempre "non determinabile" |
-| Contenuto sorgente reale approvato | `TrustKnowledgeStatement::count()` | "non soddisfatta" (zero righe) o "non determinabile" (una o più — il modello non ha un campo "approvato") |
+| Owner editoriale assegnato | `TrustPilotLaunchDecisionService::currentOwner()` — l'evento "owner_assigned" più recente, se esiste (passo 6, Cantiere 44) | "soddisfatta" (un owner è stato assegnato) o "non soddisfatta" (nessuno ancora) |
+| Contenuto sorgente reale approvato | `TrustPilotLaunchDecisionService::approvedStatementIds()` — almeno una `TrustKnowledgeStatement` con un evento "content_approved" non successivamente revocato (passo 6, Cantiere 44) | "soddisfatta" (almeno una voce approvata) o "non soddisfatta" (nessuna) |
 | Componente Fonti pubblico disponibile | esistenza reale di `resources/views/components/article/primary-sources.blade.php` | "soddisfatta" o "non soddisfatta" |
 
 Questa pagina non offre **nessun** modo di impostare una di queste

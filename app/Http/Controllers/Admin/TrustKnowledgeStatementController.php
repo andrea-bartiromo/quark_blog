@@ -10,6 +10,7 @@ use App\Models\ContentCluster;
 use App\Models\TrustKnowledgeStatement;
 use App\Services\Trust\TrustPilotLaunchDecisionService;
 use App\Services\Trust\TrustPilotPreviewMetricsService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -42,10 +43,22 @@ use Illuminate\View\View;
  * l'approvazione avrebbe lasciato la voce "approvata" per un testo che
  * nessuno ha mai rivisto in quella forma, permettendo un GO basato su
  * contenuto non realmente verificato. update() revoca quindi
- * automaticamente un'approvazione preesistente ogni volta che la voce
- * viene modificata, qualunque sia il campo cambiato — più semplice e più
- * sicuro che distinguere quali campi "contano davvero": qualunque
- * modifica richiede una nuova approvazione esplicita.
+ * un'approvazione preesistente quando la voce viene DAVVERO modificata
+ * (`wasChanged()` dopo il salvataggio, non solo "il form è stato
+ * riinviato" — un editor che apre e salva senza cambiare nulla non deve
+ * perdere un'approvazione valida), qualunque sia il campo cambiato — più
+ * semplice e più sicuro che distinguere quali campi "contano davvero".
+ *
+ * Cantiere 44, review Codex (P2), secondo giro: update() e
+ * approve()/unapprove() (TrustPilotLaunchDecisionController) acquisiscono
+ * lo stesso lock di riga (`lockForUpdate()` dentro `DB::transaction()`)
+ * sulla TrustKnowledgeStatement coinvolta — senza serializzarli, due
+ * editor concorrenti potevano interlacciare "leggi non approvata" →
+ * "approva il contenuto vecchio" → "salva la modifica senza revocare"
+ * (la modifica aveva già letto "non approvata" prima dell'approvazione
+ * concorrente), lasciando approvato un contenuto mai rivisto in quella
+ * forma. Stesso principio già in uso da
+ * FeatureFlagService::toggle()/rollback() (Cantiere 99).
  */
 class TrustKnowledgeStatementController extends Controller
 {
@@ -97,17 +110,20 @@ class TrustKnowledgeStatementController extends Controller
 
     public function update(UpdateTrustKnowledgeStatementRequest $request, TrustKnowledgeStatement $trustKnowledgeStatement)
     {
-        $wasApproved = $this->decisions->isContentApproved($trustKnowledgeStatement);
+        DB::transaction(function () use ($request, $trustKnowledgeStatement) {
+            $locked = TrustKnowledgeStatement::query()->whereKey($trustKnowledgeStatement->id)->lockForUpdate()->firstOrFail();
+            $wasApproved = $this->decisions->isContentApproved($locked);
 
-        $trustKnowledgeStatement->update($request->validated());
+            $locked->update($request->validated());
 
-        if ($wasApproved) {
-            $this->decisions->unapproveContent(
-                $trustKnowledgeStatement,
-                $request->user(),
-                'Revocata automaticamente: il contenuto è stato modificato dopo l\'approvazione.'
-            );
-        }
+            if ($wasApproved && $locked->wasChanged()) {
+                $this->decisions->unapproveContent(
+                    $locked,
+                    $request->user(),
+                    'Revocata automaticamente: il contenuto è stato modificato dopo l\'approvazione.'
+                );
+            }
+        });
 
         return redirect()->route('admin.trust-knowledge.index')->with('success', 'Voce aggiornata.');
     }

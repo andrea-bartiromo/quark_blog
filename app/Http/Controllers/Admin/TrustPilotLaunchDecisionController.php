@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Trust\TrustPilotGateReadinessService;
 use App\Services\Trust\TrustPilotLaunchDecisionService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -33,6 +34,14 @@ use InvalidArgumentException;
  * Una eventuale route pubblica reale, condizionata a una decisione GO qui
  * registrata, resta un cantiere futuro distinto con una propria scoping
  * decision — esplicitamente NON in scope qui.
+ *
+ * Review Codex (P2): approve()/unapprove() acquisiscono lo stesso lock di
+ * riga (`lockForUpdate()` dentro `DB::transaction()`) sulla
+ * TrustKnowledgeStatement coinvolta usato da
+ * TrustKnowledgeStatementController::update() — senza serializzarli, un
+ * editor poteva modificare una voce nella finestra tra la lettura "non
+ * approvata" e la scrittura di una approvazione concorrente, lasciando
+ * approvato un contenuto mai rivisto in quella forma.
  */
 class TrustPilotLaunchDecisionController extends Controller
 {
@@ -66,14 +75,20 @@ class TrustPilotLaunchDecisionController extends Controller
 
     public function approve(TrustKnowledgeStatement $trustKnowledgeStatement, RecordTrustPilotContentApprovalRequest $request): RedirectResponse
     {
-        $this->decisions->approveContent($trustKnowledgeStatement, $request->user(), $request->validated('reason'));
+        DB::transaction(function () use ($trustKnowledgeStatement, $request) {
+            $locked = TrustKnowledgeStatement::query()->whereKey($trustKnowledgeStatement->id)->lockForUpdate()->firstOrFail();
+            $this->decisions->approveContent($locked, $request->user(), $request->validated('reason'));
+        });
 
         return redirect()->route('admin.trust-knowledge.decision')->with('success', 'Contenuto approvato.');
     }
 
     public function unapprove(TrustKnowledgeStatement $trustKnowledgeStatement, RecordTrustPilotContentApprovalRequest $request): RedirectResponse
     {
-        $this->decisions->unapproveContent($trustKnowledgeStatement, $request->user(), $request->validated('reason'));
+        DB::transaction(function () use ($trustKnowledgeStatement, $request) {
+            $locked = TrustKnowledgeStatement::query()->whereKey($trustKnowledgeStatement->id)->lockForUpdate()->firstOrFail();
+            $this->decisions->unapproveContent($locked, $request->user(), $request->validated('reason'));
+        });
 
         return redirect()->route('admin.trust-knowledge.decision')->with('success', 'Approvazione revocata.');
     }
