@@ -24,6 +24,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
         $doc = $this->document();
 
         foreach ([
+            'admin.articles.edit',
             'admin.categories',
             'admin.categories.command-center',
             'admin.content-clusters.index',
@@ -71,6 +72,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'content-clusters:provision-non-public-package',
             'content-clusters:publication-readiness',
             'content-sources:radar',
+            'content:link-reachability-audit',
             'deploy:asset-drift',
             'deploy:migration-plan',
             'deploy:readiness-report',

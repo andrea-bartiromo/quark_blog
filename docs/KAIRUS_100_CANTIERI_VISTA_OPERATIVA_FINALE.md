@@ -46,9 +46,13 @@ richiamati qui e non duplicati: `docs/CPANEL_FRONT_CONTROLLER_RUNBOOK.md`
 
 Cruscotto unico: `admin.public-health` (Dashboard "Salute pubblica",
 Cantiere 30) — aggrega sei audit tecnici reali (canonical/SEO/OG,
-redirect/canonical, 404, link interni/esterni rotti, media
-mancanti/alt/peso, WCAG interno) con severità e presa in carico
-(Cantiere 31); dominio distinto dalla salute EDITORIALE dei contenuti
+redirect/canonical, 404, link interni rotti, media mancanti/alt/peso,
+WCAG interno) con severità e presa in carico (Cantiere 31). I link
+ESTERNI vengono solo contati qui (`checkExternal: false`), MAI
+verificati con una richiesta HTTP reale — per la reachability effettiva
+serve `content:link-reachability-audit --check-external` da riga di
+comando (lento, dipende da siti di terzi, mai automatico). Dominio
+distinto dalla salute EDITORIALE dei contenuti
 (`EditorialOperationsDashboardService`), mai mescolato qui. Report
 carenze editoriali, heading Fonti duplicati incluso
 (`duplicate_sources_heading`): `admin.editorial-quality`
@@ -92,8 +96,11 @@ affini.
 
 ### G. Percorsi editoriali (Cantieri 76-83)
 
-82 e 84-90 mergeati (suggerimenti link interni con conferma umana,
-audit accessibilità/UX quando applicabile, radar fonti (Cantiere 84;
+82 e 84-90 mergeati (suggerimenti link interni con conferma umana —
+Cantiere 82, nessuna pagina admin dedicata: l'UI vive dentro il form di
+modifica articolo, `admin.articles.edit`, che invoca gli endpoint
+`admin.articles.link-suggestions.*` per analizzare/inserire/ignorare un
+suggerimento; audit accessibilità/UX quando applicabile, radar fonti (Cantiere 84;
 CLI-only per design, `content-sources:radar` — deliberatamente escluso
 da `admin.editorial-operations`, nessuna pagina admin di drill-down),
 bozze comunicazione, vista editoriale unica, transizioni con audit trail,
@@ -176,9 +183,16 @@ questo programma. Ogni voce rimanda al runbook completo dove esiste già
 — questo documento non li duplica.
 
 1. **Prima di ogni rilascio**: `php artisan deploy:readiness-report` —
-   se un check fallisce, il report indica quale runbook specifico
-   consultare (front controller, storage persistente, backup, comandi
-   schedulati, migrazioni in sospeso).
+   il testo del report è solo l'etichetta del check più l'output grezzo
+   del comando figlio, mai un link a un runbook aggiunto dal report
+   stesso. Alcuni comandi figli citano già un documento nel proprio
+   output in caso di fallimento (front controller →
+   `docs/CPANEL_FRONT_CONTROLLER_RUNBOOK.md`; backup →
+   `docs/DEPLOYMENT.md`/`docs/BACKUP_V2_OPERATIONS.md`); altri (storage
+   persistente, comandi schedulati, drift degli asset, anteprima
+   migrazioni) non ne citano alcuno — per quei fallimenti il solo output
+   grezzo è la fonte di verità, senza un runbook dedicato a cui
+   rimandare.
 2. **Rollback di un rilascio**: `docs/ROLLBACK_RUNBOOK.md` (migration,
    media, cache, front controller — Cantiere 75).
 3. **Un comportamento nuovo si rivela rischioso in produzione**: se è
