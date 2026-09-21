@@ -203,6 +203,55 @@ class MediaImageViewerTest extends TestCase
         $this->assertStringNotContainsString('height="', $matches[0]);
     }
 
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+     * nona occorrenza, con due bug distinti nello stesso giro): i round
+     * 4-8 avevano introdotto un meccanismo via via piu' elaborato (probe
+     * Image() per correggere l'href del trigger quando lo script esterno
+     * media-viewer.js non si carica), ma il round 9 ha trovato due bug di
+     * correttezza genuini nell'ultima versione (callback di navigazione
+     * scartato, riferimento al dialog sempre null per ordine del DOM) —
+     * il terzo giro consecutivo di bug reali sullo stesso meccanismo, per
+     * un edge-case secondario mai richiesto dallo scopo originale del
+     * cantiere. Rimosso interamente: l'href torna statico, come per
+     * qualunque altro chiamante di questo componente. Qui si verifica
+     * solo che NON compaia piu' alcun probe/listener quando $onerrorSrc
+     * e' valorizzato.
+     */
+    public function test_no_fallback_probe_or_click_handler_even_when_onerror_src_is_set(): void
+    {
+        $html = $this->render(
+            'src="/assets/img/cover.jpg" alt="Alt" :onerrorSrc="$fallback"',
+            ['fallback' => '/assets/img/placeholder.svg']
+        );
+
+        $this->assertStringNotContainsString('new Image()', $html);
+        $this->assertStringNotContainsString("addEventListener('click'", $html);
+        $this->assertStringNotContainsString('window.location.href', $html);
+        $this->assertStringNotContainsString('-trigger"', $html);
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+     * quinta occorrenza): quando l'onerror sostituisce l'immagine del
+     * dialog con il placeholder generico, il blocco .media-viewer__facts
+     * (didascalia/credito/fonte/licenza) restava quello della copertina
+     * originale — attribuendo il placeholder a un fotografo/licenza reali.
+     * Lo stesso handler inline deve nascondere quel blocco, se presente.
+     */
+    public function test_onerror_handler_also_hides_the_metadata_block_when_present(): void
+    {
+        $html = $this->render(
+            'src="/x.jpg" alt="Alt" :onerrorSrc="$fallback" :credit="$credit"',
+            ['fallback' => '/placeholder.svg', 'credit' => 'Foto di Jane Doe']
+        );
+
+        preg_match('/<img\b[^>]*data-media-viewer-image[^>]*onerror="([^"]*)"/', $html, $matches);
+        $this->assertNotEmpty($matches, 'Attributo onerror non trovato sulla <img> del dialog.');
+        $this->assertStringContainsString('media-viewer__facts', $matches[1]);
+        $this->assertStringContainsString('hidden=true', $matches[1]);
+    }
+
     private function extractTitleId(string $html): string
     {
         preg_match('/aria-labelledby="([^"]+)"/', $html, $matches);

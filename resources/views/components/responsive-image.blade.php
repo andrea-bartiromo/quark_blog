@@ -46,6 +46,23 @@
        hero-placeholder.svg, o l'SVG generato inline in home.blade.php):
        preservato qui, non sostituito. */
     'onerrorSrc' => null,
+
+    /* Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+       tredicesima occorrenza, su articles/partials/hero.blade.php): uno
+       script separato che rileva il fallimento leggendo img.complete/
+       naturalWidth dopo lo swap sotto e' strutturalmente inaffidabile —
+       non appena il placeholder finisce di caricare, naturalWidth torna
+       "riuscito" (e' un'immagine valida), cancellando l'unico segnale
+       disponibile. Se true, l'onerror imposta anche
+       this.dataset.loadFailed='1' PRIMA dello swap del src: un segnale
+       persistente sull'elemento stesso, leggibile in qualunque momento
+       successivo indipendentemente da cosa accada poi a src/complete/
+       naturalWidth. Default false: nessun cambiamento al markup emesso
+       dagli oltre 30 chiamanti esistenti di questo componente, che non
+       hanno alcuno script separato ad aver bisogno di questo segnale —
+       solo l'hero articolo (l'unico con un pannello sorella da
+       riconciliare) lo attiva esplicitamente. */
+    'markLoadFailure' => false,
 ])
 
 @php
@@ -76,6 +93,21 @@
     @if($resolvedWidth) width="{{ $resolvedWidth }}" @endif
     @if($resolvedHeight) height="{{ $resolvedHeight }}" @endif
     @if(filled($class)) class="{{ $class }}" @endif
-    @if(filled($onerrorSrc)) onerror="this.onerror=null;this.src='{{ $onerrorSrc }}';" @endif
+    {{--
+        Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+        quattordicesima occorrenza): quando e' presente un srcset (varianti
+        reali, es. la cover di un articolo con file caricati), il browser
+        continua a preferirne le candidate anche dopo che l'onerror
+        riassegna this.src — per specifica, src e' usato come fallback
+        solo se srcset e' assente o non produce alcuna candidata
+        utilizzabile. Se le candidate di srcset sono tutte rotte (stessa
+        causa del fallimento originale), il placeholder non viene mai
+        mostrato: this.onerror=null impedisce anche un secondo tentativo.
+        this.removeAttribute('srcset') PRIMA dello swap del src toglie
+        di mezzo le candidate residue, cosi' il placeholder (unica
+        sorgente rimasta) viene davvero selezionato.
+    --}}
+    @if(filled($onerrorSrc) && $markLoadFailure) onerror="this.onerror=null;this.removeAttribute('srcset');this.dataset.loadFailed='1';this.src='{{ $onerrorSrc }}';" @endif
+    @if(filled($onerrorSrc) && ! $markLoadFailure) onerror="this.onerror=null;this.removeAttribute('srcset');this.src='{{ $onerrorSrc }}';" @endif
     {{ $attributes }}
 >

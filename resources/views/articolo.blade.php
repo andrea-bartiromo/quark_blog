@@ -95,7 +95,13 @@
     $isHtml = strip_tags($mainBody) !== $mainBody;
     $relatedItems = collect($related ?? []);
     $toc = $isHtml ? app(\App\Services\TableOfContentsService::class)->build($mainBody) : ['html' => $mainBody, 'items' => []];
-    $mainBodyWithTocIds = $isHtml ? app(\App\Services\ArticleBodyImageService::class)->applyLazyLoading($toc['html']) : $toc['html'];
+    $articleBodyImageService = app(\App\Services\ArticleBodyImageService::class);
+    $mainBodyWithTocIds = $isHtml ? $articleBodyImageService->applyLazyLoading($toc['html']) : $toc['html'];
+    // Cantiere 97 (100 cantieri Kairus) — secondo passaggio DOM separato,
+    // vedi ArticleBodyImageService::applyMediaAttribution(): mostra
+    // credito/licenza per le immagini del corpo provenienti dalla Libreria
+    // media che hanno un credito compilato.
+    $mainBodyWithTocIds = $isHtml ? $articleBodyImageService->applyMediaAttribution($mainBodyWithTocIds) : $mainBodyWithTocIds;
     $tocItems = $toc['items'];
 
     // Cantiere E (Prompt 119) — Tabelle responsive senza distruggerne la

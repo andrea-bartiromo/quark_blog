@@ -26,16 +26,122 @@
     indovinata. Mai il vecchio container .article-premium__meta.
 --}}
 <header class="article-premium__hero kairus-tone-navy">
+  {{--
+      Cantiere 97 (100 cantieri Kairus). :onerrorSrc — stesso placeholder già
+      usato dal null-coalesce lato server in articolo.blade.php
+      ($cover = ... ?? 'hero-placeholder.svg', che copre solo cover_image
+      NULL/vuoto): senza questo prop, un cover_image valorizzato ma il cui
+      file è mancante/danneggiato su disco renderebbe un'immagine rotta
+      sulla superficie a più traffico del sito, senza alcun fallback lato
+      client — a differenza di categoria.blade.php (hero categoria), che
+      lo ha già.
+  --}}
   <x-responsive-image
+      id="article-hero-cover"
       :diskName="$article->cover_image ?: null"
       :src="$cover"
       :alt="$article->cover_alt ?: $article->title"
       loading="eager"
       fetchpriority="high"
       :sizes="'(max-width: 900px) 100vw, 1240px'"
+      :onerrorSrc="asset('assets/img/hero-placeholder.svg')"
+      :markLoadFailure="true"
   />
   <div class="article-premium__overlay"></div>
+  {{--
+      Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+      nona occorrenza): quando l'hero cade sul placeholder (:onerrorSrc
+      sopra), il pannello "Informazioni sull'immagine" in
+      articles/partials/body.blade.php (<details id="cover-info-panel">,
+      un contenitore SEPARATO da questo — sempre visibile, non dentro il
+      dialog) restava invariato: continuava ad attribuire il placeholder
+      al fotografo/licenza della copertina originale. Un listener nativo
+      sull'evento 'error' (coesiste senza conflitti con l'attributo
+      onerror gia' emesso da x-responsive-image, stesso evento) nasconde
+      quel pannello se presente — nessuna modifica al componente
+      condiviso responsive-image.blade.php, usato altrove per immagini
+      che non hanno alcun pannello simile da nascondere.
 
+      Trovato in review (Codex, P2, decima occorrenza): il lookup di
+      #cover-info-panel veniva risolto SUBITO, ma questo script viene
+      eseguito mentre il browser sta ancora analizzando l'hero —
+      articolo.blade.php include body.blade.php (dove vive quel pannello)
+      solo piu' avanti nello stesso documento. Il lookup risolveva sempre
+      null, e la condizione impediva la registrazione stessa del
+      listener. Il lookup del pannello e' ora DENTRO il callback
+      dell'evento 'error', non prima.
+
+      Trovato in review (Codex, P2, undicesima occorrenza): spostare il
+      lookup dentro il callback riduce ma non elimina la corsa — questa
+      <img> e' eager e ad alta priorita': un fallimento rapido (file
+      mancante, risposta quasi immediata da un server sullo stesso
+      dominio) puo' scattare PRIMA che il parser HTML abbia finito di
+      analizzare il resto del documento (dove vive il pannello), non solo
+      prima di questo script. Un solo evento non basta: un secondo
+      tentativo di riconciliazione scatta su DOMContentLoaded (garantito
+      DOPO che l'intero documento, pannello incluso, e' stato
+      analizzato) solo se il documento non era ancora pronto quando
+      questo script e' stato eseguito — copre entrambi gli ordini
+      possibili (errore prima o dopo il parsing completo) senza ipotesi
+      sulla velocita' relativa dei due.
+
+      Trovato in review (Codex, P2, tredicesima occorrenza): un
+      fallimento sufficientemente rapido puo' scattare PRIMA ancora che
+      questo script registri il listener 'error' qui sotto — quell'evento
+      e' gia' passato, nessun listener lo avrebbe intercettato. Un primo
+      tentativo con img.complete + naturalWidth === 0 (round 12) si e'
+      rivelato inaffidabile: l'onerror di x-responsive-image (sopra)
+      sostituisce gia' this.src col placeholder PRIMA che questo script
+      possa controllare naturalWidth — una volta che il placeholder ha
+      finito di caricare, naturalWidth torna "riuscito" (e' un'immagine
+      valida), cancellando l'unico segnale su cui il round 12 si basava.
+      x-responsive-image imposta ora this.dataset.loadFailed='1' PRIMA
+      dello swap: un marker persistente sull'elemento stesso, leggibile
+      in qualunque momento successivo indipendentemente da cosa accada
+      poi a src/complete/naturalWidth — reconcile() legge quel marker
+      invece di dedurlo da uno stato che lo swap stesso invalida.
+  --}}
+  <script>
+  (function () {
+      var img = document.getElementById('article-hero-cover');
+      if (!img) {
+          return;
+      }
+
+      function reconcile() {
+          if (img.dataset.loadFailed !== '1') {
+              return;
+          }
+          var info = document.getElementById('cover-info-panel');
+          if (info) {
+              info.hidden = true;
+          }
+      }
+
+      img.addEventListener('error', reconcile);
+      reconcile();
+
+      if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', reconcile);
+      }
+  })();
+  </script>
+
+  {{--
+      Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2):
+      quando cover_image punta a un file mancante/danneggiato su disco,
+      l'hero sopra si corregge da solo lato client (:onerrorSrc) ma
+      questo pulsante ("Visualizza immagine completa") apriva comunque
+      un dialog con la stessa immagine rotta, anche se lo sfondo appare
+      già sistemato. Stesso identico meccanismo onerror dell'hero,
+      passato al componente (mai una verifica is_file() lato server: il
+      resto dell'app tratta deliberatamente cover_image come riferimento
+      fidato — vedi structured-data.blade.php, dove un file assente
+      omette solo width/height calcolati, mai l'intera funzionalità;
+      verificarlo qui avrebbe nascosto il pulsante anche nei fixture di
+      test esistenti, che referenziano di proposito nomi file mai creati
+      su disco).
+  --}}
   <x-media.image-viewer
       :src="$cover"
       :alt="$article->cover_alt ?: $article->title"
@@ -45,6 +151,7 @@
       :source="$article->cover_source"
       :sourceUrl="$article->cover_source_url"
       :license="$article->cover_license"
+      :onerrorSrc="asset('assets/img/hero-placeholder.svg')"
   />
 
   <div class="article-premium__content">

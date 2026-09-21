@@ -126,7 +126,36 @@ class PublicSurfaceResponsiveImageTest extends TestCase
         $response->assertSee('src="'.asset('assets/img/placeholder-1.svg').'"', false);
         $response->assertDontSee('srcset=', false);
         $response->assertSee(
-            'onerror="this.onerror=null;this.src=\''.asset('assets/img/placeholder-1.svg').'\';"',
+            'onerror="this.onerror=null;this.removeAttribute(\'srcset\');this.src=\''.asset('assets/img/placeholder-1.svg').'\';"',
+            false
+        );
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2,
+     * quattordicesima occorrenza, su components/responsive-image.blade.php):
+     * quando esiste un srcset (varianti reali, il caso testato sopra), il
+     * browser continua a preferirne le candidate anche dopo che l'onerror
+     * riassegna this.src — per specifica, src e' usato come fallback solo
+     * se srcset e' assente o non produce alcuna candidata utilizzabile. Se
+     * le candidate di srcset sono tutte rotte (stessa causa del
+     * fallimento originale), il placeholder non veniva mai mostrato.
+     */
+    public function test_notizie_card_onerror_clears_srcset_before_falling_back_when_variants_exist(): void
+    {
+        $this->placeCoverWithVariantsAt('articles/covers/notizie-onerror-cover.jpg', 2000, 1250);
+
+        $this->publishedArticle($this->author(), [
+            'title' => 'Notizia con copertina e onerror',
+            'cover_image' => 'articles/covers/notizie-onerror-cover.jpg',
+        ]);
+
+        $response = $this->get(route('notizie'));
+
+        $response->assertOk();
+        $response->assertSee('srcset=', false);
+        $response->assertSee(
+            'onerror="this.onerror=null;this.removeAttribute(\'srcset\');this.src=\''.asset('assets/img/placeholder-1.svg').'\';"',
             false
         );
     }

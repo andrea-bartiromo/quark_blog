@@ -1491,6 +1491,63 @@
   color: var(--kairus-ink-soft);
 }
 
+/* ---- Credito immagini inline dalla Libreria media (Cantiere 97, 100
+   cantieri Kairus) ------------------------------------------------------
+   .article-premium__body img (public-premium.css) applica gia' margin:2rem 0
+   a OGNI immagine, wrapper o meno: qui il margine si sposta sul <figure>
+   (stesso spazio verticale del caso senza credito) e si azzera
+   sull'<img> stesso, cosi' figure+figcaption restano un blocco unico senza
+   uno spazio in piu' tra immagine e didascalia. */
+.kairus-article-body .kairus-inline-media {
+  margin: 2rem 0;
+}
+
+.kairus-article-body .kairus-inline-media img {
+  margin: 0;
+}
+
+/* Trovato in review (Codex, P2, quinta occorrenza): quando l'immagine
+   viveva sola nel proprio <p> (es. TinyMCE), il fix per preservare il
+   wrapper promosso annida quel <p> dentro la figure (vedi
+   ArticleBodyImageService::wrapWithAttribution()) — ma .article-premium__body p
+   (public-premium.css) applica margin:1.4rem 0 e line-height:2 a
+   QUALUNQUE <p>, aprendo un vuoto tra immagine e didascalia e vanificando
+   il raggruppamento figure+figcaption. Azzerati qui, con specificita'
+   maggiore di quella regola legacy (tre classi contro due). */
+.kairus-article-body .kairus-inline-media > p {
+  margin: 0;
+  line-height: 0;
+}
+
+/* Trovato in review (Codex, P2, quindicesima occorrenza): la regola sopra
+   (due classi, un elemento) perde contro html.kairus-study-mode
+   .kairus-article-body p (due classi, DUE elementi — html + p) piu' avanti
+   in questo stesso file: a parita' di classi vince chi ha piu' elementi
+   nel selettore, indipendentemente dall'ordine di dichiarazione. Con la
+   modalita' studio attiva, quella regola riapriva lo stesso vuoto tra
+   immagine e didascalia E imponeva max-width:58ch al <p> che avvolge
+   l'immagine, potendola restringere sotto la larghezza della figure.
+   Stessa identica dichiarazione (piu' max-width:none, mai impostato dalla
+   regola base fuori da questo file), con .kairus-study-mode in piu' nel
+   selettore per specificita' superiore a entrambe: questo <p> contiene
+   solo l'immagine (mai testo reale, vedi
+   ArticleBodyImageService::isOnlyMeaningfulChild()), quindi l'aumento di
+   line-height/max-width pensato per la leggibilita' del testo in
+   modalita' studio non ha nulla su cui applicarsi qui. */
+html.kairus-study-mode .kairus-article-body .kairus-inline-media > p {
+  margin: 0;
+  line-height: 0;
+  max-width: none;
+}
+
+.kairus-inline-media__credit {
+  display: block;
+  margin-top: var(--kairus-space-2xs);
+  font-size: var(--kairus-text-xs);
+  color: var(--kairus-ink-faint);
+  text-align: center;
+}
+
 /* ---- Blocco autore in sidebar (Prompt 122) --------------------------------
    Struttura e dati (nome/foto o iniziali/link profilo) invariati — solo i
    valori inline (display:flex, object-fit, colore/peso del link) diventano

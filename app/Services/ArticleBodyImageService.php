@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Media;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -35,6 +36,13 @@ use DOMXPath;
  * esclusivamente in fase di rendering — stesso principio, stesso pattern
  * DOM (mai una regex su HTML) di TableOfContentsService::build(), con cui
  * questo servizio condivide la pipeline di rendering del corpo articolo.
+ *
+ * Cantiere 97 (100 cantieri Kairus): applyMediaAttribution(), un secondo
+ * metodo pubblico indipendente (stesso parsing DOM condiviso via
+ * parseFragment(), ma un passaggio separato — nomi diversi per
+ * responsabilita' diverse, mai un terzo comportamento nascosto dentro
+ * applyLazyLoading()), mostra credito/licenza delle immagini del corpo
+ * che provengono dalla Libreria media E hanno un credito compilato.
  */
 class ArticleBodyImageService
 {
@@ -53,12 +61,180 @@ class ArticleBodyImageService
      */
     private const LOCAL_IMAGE_PATH_PREFIX = '/assets/img/';
 
+    /**
+     * Trovato in review (Codex, P2, terza occorrenza sullo stesso
+     * meccanismo — vedi resolveAttributionInsertionPoint()). Le due
+     * versioni precedenti mantenevano un BLOCKLIST di tag "solo
+     * fraseggio" (prima solo quelli della toolbar TinyMCE odierna, poi
+     * l'elenco WHATWG completo) e consideravano sicuro qualunque genitore
+     * NON in quell'elenco — ma un tag sconosciuto/personalizzato (es. un
+     * web component, o un tag non riconosciuto pubblicato via HTML
+     * incollato nel body editor/admin, mai sanificato) superava quel
+     * controllo come "sicuro" anche se ESSO STESSO viveva dentro un <p>:
+     * per le regole di parsing HTML reali, un tag sconosciuto non
+     * interrompe la "scope" del <p> — un browser che ri-analizza l'HTML
+     * chiude comunque anticipatamente il <p> quando incontra il
+     * <figure> risultante, indipendentemente da quanti livelli di tag
+     * sconosciuti stiano in mezzo.
+     *
+     * Invertito l'approccio: ora un ALLOWLIST dei soli contenitori
+     * REALMENTE noti per accettare flow content (quindi sicuri per un
+     * <figure> diretto) — qualunque altro tag, noto o sconosciuto, non
+     * interrompe piu' la risalita e viene scavalcato esattamente come
+     * <p>/<u>/<span> (vedi il ciclo in resolveAttributionInsertionPoint()):
+     * il default per l'ignoto e' "non sicuro, continua a risalire", mai
+     * "sicuro per assenza dal blocklist" — stesso principio "nel dubbio
+     * non toccare" gia' in uso in tutto questo servizio, applicato alla
+     * direzione piu' prudente.
+     */
+    private const FLOW_CONTENT_CONTAINER_TAGS = [
+        'div', 'body', 'article', 'aside', 'section', 'header', 'footer',
+        'main', 'nav', 'blockquote', 'li', 'dd', 'td', 'th', 'figcaption',
+    ];
+
+    /**
+     * Genitori "solo fraseggio" attraverso cui e' sicuro risalire e che si
+     * possono scartare (mai riattaccati, vedi wrapWithAttribution()) senza
+     * ALCUNA perdita semantica o funzionale osservabile — puro formato del
+     * testo (grassetto, corsivo, sottolineato, ...) o un <p> che avvolge
+     * solo l'immagine. Un genitore NON in nessuno dei due elenchi (questo
+     * o FLOW_CONTENT_CONTAINER_TAGS) — incluso <a> (perderebbe un link
+     * reale), <h1>-<h6>/<dt> (perderebbero struttura semantica, es. una
+     * voce dell'indice generato da TableOfContentsService), <picture>
+     * (i suoi <source> sono fratelli obbligatori), un tag
+     * sconosciuto/personalizzato — interrompe SEMPRE la risalita: mai
+     * promosso, mai scartato, l'immagine resta invariata. Trovato in
+     * review (Codex, P2): una prima versione di questo ciclo trattava
+     * QUALUNQUE genitore non in FLOW_CONTENT_CONTAINER_TAGS come
+     * "promuovibile" per il solo fatto di avere l'immagine come unico
+     * contenuto — promuoveva quindi anche attraverso <a>/<h1>-<h6>,
+     * scartandoli silenziosamente (link perso, voce indice persa).
+     */
+    private const PROMOTABLE_WRAPPER_TAGS = [
+        'p', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'data', 'dfn', 'em',
+        'i', 'kbd', 'mark', 'q', 'ruby', 's', 'samp', 'small', 'span',
+        'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr',
+    ];
+
     public function applyLazyLoading(string $html): string
+    {
+        $parsed = $this->parseFragment($html);
+
+        if ($parsed === null) {
+            return $html;
+        }
+
+        [$dom, $root, $xpath] = $parsed;
+
+        $images = $xpath->query('.//img', $root);
+
+        if ($images === false || $images->length === 0) {
+            return $html;
+        }
+
+        foreach ($images as $image) {
+            /** @var DOMElement $image */
+            if (! $image->hasAttribute('loading')) {
+                $image->setAttribute('loading', 'lazy');
+            }
+
+            if (! $image->hasAttribute('decoding')) {
+                $image->setAttribute('decoding', 'async');
+            }
+
+            $this->applyIntrinsicSize($image);
+        }
+
+        return $this->innerHtml($dom, $root);
+    }
+
+    /**
+     * Cantiere 97 (100 cantieri Kairus). Per ogni immagine locale del corpo
+     * il cui file corrisponde (per disk_name, stesso confronto per
+     * uguaglianza esatta gia' usato da MediaUsageService per le coperture —
+     * mai un "contiene" sul nome file) a un record della Libreria media CON
+     * credito compilato, avvolge l'immagine in <figure>+<figcaption> col
+     * credito (e la licenza, se compilata) — stesso testo "Credito:"/
+     * "Licenza:" gia' usato dal pannello "Informazioni sull'immagine" della
+     * cover (articles/partials/body.blade.php), ma inline, senza il
+     * pannello a comparsa: qui puo' comparire piu' volte nello stesso
+     * articolo, non ha senso richiedere un click per ciascuna.
+     *
+     * Una sola query batch (non una per immagine) per tutte le disk_name
+     * presenti nel frammento. Nessuna immagine SENZA credito compilato
+     * viene toccata: mantiene esattamente l'HTML esistente per il caso
+     * comune (la stragrande maggioranza delle immagini incollate nel corpo
+     * non proviene dalla Libreria media, o vi proviene senza credito
+     * compilato).
+     */
+    public function applyMediaAttribution(string $html): string
+    {
+        $parsed = $this->parseFragment($html);
+
+        if ($parsed === null) {
+            return $html;
+        }
+
+        [$dom, $root, $xpath] = $parsed;
+
+        $images = $xpath->query('.//img', $root);
+
+        if ($images === false || $images->length === 0) {
+            return $html;
+        }
+
+        $imagesWithDiskName = [];
+        $diskNames = [];
+
+        foreach ($images as $image) {
+            /** @var DOMElement $image */
+            $diskName = $this->resolveLocalDiskName($image->getAttribute('src'));
+
+            if ($diskName === null) {
+                continue;
+            }
+
+            $imagesWithDiskName[] = [$image, $diskName];
+            $diskNames[$diskName] = true;
+        }
+
+        if ($diskNames === []) {
+            return $html;
+        }
+
+        $mediaByDiskName = Media::query()
+            ->whereIn('disk_name', array_keys($diskNames))
+            ->whereNotNull('credit')
+            ->where('credit', '!=', '')
+            ->get(['disk_name', 'credit', 'license'])
+            ->keyBy('disk_name');
+
+        if ($mediaByDiskName->isEmpty()) {
+            return $html;
+        }
+
+        foreach ($imagesWithDiskName as [$image, $diskName]) {
+            $media = $mediaByDiskName->get($diskName);
+
+            if ($media === null) {
+                continue;
+            }
+
+            $this->wrapWithAttribution($dom, $image, $media);
+        }
+
+        return $this->innerHtml($dom, $root);
+    }
+
+    /**
+     * @return array{0: DOMDocument, 1: DOMElement, 2: DOMXPath}|null
+     */
+    private function parseFragment(string $html): ?array
     {
         $trimmed = trim($html);
 
         if ($trimmed === '') {
-            return $html;
+            return null;
         }
 
         libxml_use_internal_errors(true);
@@ -82,33 +258,273 @@ class ArticleBodyImageService
         // silenzio, troncando l'articolo pubblicato (testo E immagini
         // successive). Se il wrapper non e' rimasto l'unico nodo di primo
         // livello del documento sintetico, il parsing e' compromesso:
-        // meglio restituire l'HTML originale invariato (nessun
-        // loading="lazy" aggiunto quella volta) che rischiare di troncare
-        // un articolo pubblicato.
-        if ($root === null || $root->nextSibling !== null) {
-            return $html;
+        // meglio restituire l'HTML originale invariato (nessuna modifica
+        // applicata quella volta) che rischiare di troncare un articolo
+        // pubblicato.
+        if (! $root instanceof DOMElement || $root->nextSibling !== null) {
+            return null;
         }
 
-        $images = $xpath->query('.//img', $root);
+        return [$dom, $root, $xpath];
+    }
 
-        if ($images === false || $images->length === 0) {
-            return $html;
+    /**
+     * Avvolge l'immagine in <figure class="kairus-inline-media"> con una
+     * <figcaption> di credito/licenza, riusando i nodi DOM esistenti
+     * (nessuna ricostruzione da stringa: l'immagine e i suoi attributi
+     * restano esattamente quelli gia' presenti, incluso qualunque
+     * width/height/loading gia' applicato da applyLazyLoading()).
+     */
+    private function wrapWithAttribution(DOMDocument $dom, DOMElement $image, Media $media): void
+    {
+        $target = $this->resolveAttributionInsertionPoint($image);
+
+        if ($target === null) {
+            return;
         }
 
-        foreach ($images as $image) {
-            /** @var DOMElement $image */
-            if (! $image->hasAttribute('loading')) {
-                $image->setAttribute('loading', 'lazy');
+        [$container, $nodeToReplace] = $target;
+
+        $figure = $dom->createElement('figure');
+        $figure->setAttribute('class', 'kairus-inline-media');
+
+        // Trovato in review (Codex, P2, quarta occorrenza): quando
+        // $nodeToReplace e' un wrapper promosso (non l'<img> stesso, vedi
+        // resolveAttributionInsertionPoint()), appendere solo $image
+        // scartava l'intero wrapper — classi, stile, attributi data-*,
+        // direzione/lingua — anche se quel wrapper (un PROMOTABLE_WRAPPER_TAGS,
+        // sempre valido come flow content dentro <figure>) poteva restare
+        // intatto. $nodeToReplace e' $image stesso quando non c'e' stata
+        // promozione: appendere sempre $nodeToReplace copre entrambi i casi
+        // senza perdere markup.
+        $container->replaceChild($figure, $nodeToReplace);
+        $figure->appendChild($nodeToReplace);
+
+        $figcaption = $dom->createElement('figcaption');
+        $figcaption->setAttribute('class', 'kairus-inline-media__credit');
+
+        $creditText = $dom->createTextNode('Credito: '.$media->credit);
+        $figcaption->appendChild($creditText);
+
+        if (filled($media->license)) {
+            $figcaption->appendChild($dom->createTextNode(' · Licenza: '.$media->license));
+        }
+
+        $figure->appendChild($figcaption);
+    }
+
+    /**
+     * Trovato in review (Codex, P2, terza occorrenza): <figure> e' flow
+     * content, non ammesso dentro un genitore che accetta solo phrasing
+     * content (<p>, <span>, <a>, <u>, ...). Se l'immagine vive in uno di
+     * questi genitori, sostituire SOLO l'<img> con un <figure> al suo
+     * posto produce HTML non valido: un browser che ri-analizza l'HTML
+     * serializzato chiude anticipatamente il primo <p> ancora "in scope"
+     * quando incontra il tag <figure>, indipendentemente da quanti
+     * livelli di elementi intermedi (noti o sconosciuti) separano
+     * l'immagine da quel <p> — spostando fuori qualunque testo/elemento
+     * successivo, un cambiamento visibile di layout su articoli
+     * esistenti, non solo un dettaglio di validazione.
+     *
+     * Risale l'albero un livello alla volta, con TRE esiti possibili a
+     * ogni livello:
+     *  1. il genitore E' un contenitore flow content noto
+     *     (FLOW_CONTENT_CONTAINER_TAGS, es. un <div> generico): sicuro,
+     *     ci si ferma e si avvolge/promuove fin li'.
+     *  2. il genitore E' un wrapper "solo fraseggio" scartabile senza
+     *     perdita (PROMOTABLE_WRAPPER_TAGS: puro formato testo, o <p>) E
+     *     il nodo che si sta promuovendo (l'immagine, o un wrapper gia'
+     *     promosso) e' il suo UNICO contenuto significativo (whitespace
+     *     escluso, incluso lo spazio unificatore U+00A0/&nbsp; che PHP
+     *     trim() da solo non riconosce): si continua a risalire,
+     *     portando dietro quel genitore come prossimo nodo da
+     *     sostituire.
+     *  3. qualunque altro caso — genitore ne' l'uno ne' l'altro (<a>,
+     *     <h1>-<h6>, <dt>, <picture>, un tag sconosciuto/personalizzato:
+     *     mai assunto scartabile per assenza da un elenco, vedi il
+     *     commento su PROMOTABLE_WRAPPER_TAGS), oppure un wrapper
+     *     scartabile ma con contenuto condiviso (es. testo attorno
+     *     all'immagine nello stesso <p>) — interrompe la risalita:
+     *     l'immagine resta invariata, stesso principio "nel dubbio non
+     *     toccare" gia' in uso in tutto questo servizio.
+     *
+     * @return array{0: DOMElement, 1: DOMElement}|null
+     */
+    private function resolveAttributionInsertionPoint(DOMElement $image): ?array
+    {
+        $current = $image;
+        $parent = $image->parentNode;
+
+        while ($parent instanceof DOMElement) {
+            $tag = strtolower($parent->tagName);
+
+            // Trovato in review (Codex, P2, sesta occorrenza): un <figure>
+            // esistente (tipicamente incollato dall'editor con la sua
+            // <figcaption> originale) non e' un contenitore generico come
+            // <div>/<section> — trattarlo cosi' annida una SECONDA <figure>
+            // (kairus-inline-media) dentro la prima, raddoppiando margine
+            // e didascalia. Mai avvolgere in questo caso: il credito va
+            // perso per quella singola immagine piuttosto che produrre
+            // <figure><figure>...</figure><figcaption>...</figcaption></figure>.
+            if ($tag === 'figure') {
+                return null;
             }
 
-            if (! $image->hasAttribute('decoding')) {
-                $image->setAttribute('decoding', 'async');
+            if (in_array($tag, self::FLOW_CONTENT_CONTAINER_TAGS, true)) {
+                // Trovato in review (Codex, P2, settima occorrenza): il
+                // controllo sopra ferma la risalita al primo <figure>
+                // DIRETTO, ma qui la risalita si ferma anche al primo
+                // contenitore allowlisted qualunque (es. <div>), senza mai
+                // controllare SE quel contenitore vive a sua volta dentro
+                // un <figure> piu' esterno — <figure><div><img></div>
+                // <figcaption>...</figcaption></figure> superava il
+                // controllo diretto (il genitore immediato e' <div>, non
+                // <figure>) e produceva comunque una figure annidata. Stesso
+                // problema per un'immagine dentro <figcaption> (anch'esso
+                // allowlisted): il suo genitore e' quasi sempre un <figure>.
+                // Risalita esplicita di TUTTI gli antenati residui, non solo
+                // il primo, prima di accettare il contenitore come sicuro.
+                if ($this->hasFigureAncestor($parent)) {
+                    return null;
+                }
+
+                return [$parent, $current];
             }
 
-            $this->applyIntrinsicSize($image);
+            if (! in_array($tag, self::PROMOTABLE_WRAPPER_TAGS, true)) {
+                return null;
+            }
+
+            if (! $this->isOnlyMeaningfulChild($parent, $current)) {
+                return null;
+            }
+
+            $current = $parent;
+            $parent = $parent->parentNode;
         }
 
-        return $this->innerHtml($dom, $root);
+        return null;
+    }
+
+    /**
+     * Vero se $node ha un <figure> tra i propri antenati (padre, nonno,
+     * ...), a qualunque profondita' — non solo il padre diretto. Usato da
+     * resolveAttributionInsertionPoint() per decidere se un contenitore
+     * altrimenti sicuro (es. <div>) vive comunque dentro un <figure> gia'
+     * esistente piu' esterno.
+     */
+    private function hasFigureAncestor(DOMElement $node): bool
+    {
+        $ancestor = $node->parentNode;
+
+        while ($ancestor instanceof DOMElement) {
+            if (strtolower($ancestor->tagName) === 'figure') {
+                return true;
+            }
+
+            $ancestor = $ancestor->parentNode;
+        }
+
+        return false;
+    }
+
+    /**
+     * Vero se $node e' l'unico figlio di $parent che non sia un nodo di
+     * testo composto solo da spazi/a-capo/U+00A0 (spazio unificatore,
+     * &nbsp; nell'HTML salvato — comune come padding attorno a
+     * un'immagine incollata dall'editor, ma invisibile e non
+     * significativo esattamente come uno spazio normale). Trovato in
+     * review (Codex, P2): PHP trim() rimuove solo whitespace ASCII, MAI
+     * U+00A0 — senza questa normalizzazione un'immagine seguita da un
+     * solo &nbsp; veniva considerata "condivide il genitore con altro
+     * contenuto" e non riceveva mai il credito, anche quando
+     * quell'unico carattere non e' contenuto visibile per il lettore.
+     */
+    private function isOnlyMeaningfulChild(DOMElement $parent, \DOMNode $node): bool
+    {
+        foreach ($parent->childNodes as $child) {
+            if ($child === $node) {
+                continue;
+            }
+
+            if ($child instanceof \DOMText && $this->isInsignificantWhitespace($child->textContent)) {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function isInsignificantWhitespace(string $text): bool
+    {
+        return trim(str_replace("\u{00A0}", ' ', $text)) === '';
+    }
+
+    /**
+     * Come resolveLocalImagePath(), ma restituisce il disk_name (percorso
+     * RELATIVO a /assets/img/, es. "articles/covers/foto.jpg" — Media.disk_name
+     * puo' includere sottocartelle, non e' mai solo il nome file: stesso
+     * valore costruito da public_path('assets/img/'.$media->disk_name) in
+     * MediaController, mai un basename()) invece del path assoluto —
+     * confronto per uguaglianza esatta, stesso approccio gia' in uso da
+     * MediaUsageService per le coperture. A differenza di
+     * resolveLocalImagePath(), NON verifica is_file(): una disk_name che
+     * non corrisponde a nessun record Media (o che punta a un file gia'
+     * cancellato dalla Libreria) semplicemente non produce alcun match
+     * nella query batch a valle — comportamento identico a un'immagine
+     * locale qualunque, mai un errore; verificare l'esistenza del file qui
+     * sarebbe una lettura disco superflua, la query batch e' gia' l'unica
+     * fonte di verita' su cosa esiste davvero in Libreria.
+     */
+    private function resolveLocalDiskName(string $src): ?string
+    {
+        $path = $this->normalizeLocalPath($src);
+
+        return $path !== null
+            ? ltrim(substr($path, strlen(self::LOCAL_IMAGE_PATH_PREFIX)), '/')
+            : null;
+    }
+
+    /**
+     * Normalizza e valida un src di <img> a percorso pubblico locale
+     * (es. "/assets/img/foo.webp"), condiviso da resolveLocalImagePath()
+     * (che poi verifica anche is_file()) e resolveLocalDiskName() (che si
+     * ferma qui). Stessa unica logica di validazione host/prefisso/
+     * traversal per entrambi — nessuna duplicazione che potrebbe divergere
+     * nel tempo.
+     */
+    private function normalizeLocalPath(string $src): ?string
+    {
+        $src = trim($src);
+
+        if ($src === '') {
+            return null;
+        }
+
+        $host = parse_url($src, PHP_URL_HOST);
+        $path = parse_url($src, PHP_URL_PATH);
+
+        if ($path === null || $path === false || $path === '') {
+            return null;
+        }
+
+        if ($host !== null) {
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+            if ($appHost === null || $appHost === false || strcasecmp($host, (string) $appHost) !== 0) {
+                return null;
+            }
+        }
+
+        $path = rawurldecode($path);
+
+        if (! str_starts_with($path, self::LOCAL_IMAGE_PATH_PREFIX) || str_contains($path, '..')) {
+            return null;
+        }
+
+        return $path;
     }
 
     /**
@@ -157,30 +573,9 @@ class ArticleBodyImageService
      */
     private function resolveLocalImagePath(string $src): ?string
     {
-        $src = trim($src);
+        $path = $this->normalizeLocalPath($src);
 
-        if ($src === '') {
-            return null;
-        }
-
-        $host = parse_url($src, PHP_URL_HOST);
-        $path = parse_url($src, PHP_URL_PATH);
-
-        if ($path === null || $path === false || $path === '') {
-            return null;
-        }
-
-        if ($host !== null) {
-            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-
-            if ($appHost === null || $appHost === false || strcasecmp($host, (string) $appHost) !== 0) {
-                return null;
-            }
-        }
-
-        $path = rawurldecode($path);
-
-        if (! str_starts_with($path, self::LOCAL_IMAGE_PATH_PREFIX) || str_contains($path, '..')) {
+        if ($path === null) {
             return null;
         }
 

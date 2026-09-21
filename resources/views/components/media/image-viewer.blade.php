@@ -47,6 +47,14 @@
        assente, generato qui: garantisce id/data-attribute univoci anche con
        più istanze del componente nella stessa pagina. */
     'id' => null,
+
+    /* Cantiere 97 (100 cantieri Kairus). Fallback lato client se $src punta
+       a un file mancante/danneggiato — stesso identico meccanismo, stesso
+       nome prop di components/responsive-image.blade.php: se assente
+       (default), nessun onerror emesso, comportamento invariato per
+       qualunque chiamante esistente (ContentClusterPublicTest, uso
+       standalone nei test del componente, ...). */
+    'onerrorSrc' => null,
 ])
 
 @php
@@ -87,6 +95,34 @@
 @endphp
 
 @if($variant === 'badge')
+{{--
+    Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex, P2, nona
+    occorrenza, e due bug distinti riscontrati nello stesso giro): i round
+    4-8 avevano introdotto qui un meccanismo via via piu' elaborato (probe
+    Image() eager, poi differito su hover/focus/touch, poi con
+    intercettazione del click per attendere l'esito) per correggere questo
+    <a href> quando lo script esterno media-viewer.js non si carica. Il
+    round 9 ha trovato DUE bug di correttezza genuini nell'ultima versione
+    (il callback di navigazione veniva scartato se il probe era gia' in
+    corso al momento del click; il riferimento al dialog veniva risolto
+    PRIMA che il suo markup esistesse nel DOM, sempre null) — il terzo
+    giro consecutivo di bug reali sullo stesso meccanismo, per un
+    edge-case secondario (script esterno non caricato + clic rapido senza
+    hover precedente) mai richiesto dallo scopo originale di questo
+    cantiere, introdotto da un suggerimento di Codex al round 4.
+
+    Rimosso interamente invece di un nono giro di patch: l'href torna
+    statico, esattamente come prima del round 4 e come lo era da sempre
+    per qualunque altro chiamante di questo componente. Il caso limite
+    che questo meccanismo tentava di coprire (script esterno non
+    caricato) degrada semplicemente al comportamento pre-esistente
+    dell'intero sito: un click apre il file direttamente, eventualmente
+    rotto — nessuna perdita di dati, nessun problema di sicurezza, la
+    stessa esperienza che l'utente avrebbe avuto su qualunque pagina
+    prima di questo intero cantiere. L'onerror sulle <img> di hero e
+    dialog (che corregge cio' che l'utente VEDE, il caso comune e
+    reale) resta intatto.
+--}}
 <a
     href="{{ $src }}"
     class="media-viewer__trigger media-viewer__trigger--badge"
@@ -143,6 +179,20 @@
                     @if($intrinsicHeight) height="{{ $intrinsicHeight }}" @endif
                     loading="lazy"
                     decoding="async"
+                    {{--
+                        Cantiere 97 (100 cantieri Kairus). Trovato in review (Codex,
+                        P2, quinta occorrenza): lo swap onerror sostituisce solo
+                        l'<img> con il placeholder generico, ma il blocco
+                        .media-viewer__facts sotto (didascalia/credito/fonte/
+                        licenza) restava quello della copertina originale —
+                        attribuendo il placeholder a un fotografo/licenza reali,
+                        inesatto. Nasconde quel blocco (se presente) nello stesso
+                        handler inline, senza alcuna dipendenza da media-viewer.js:
+                        il titolo (h2, derivato da $title/$alt) resta invece,
+                        perche' descrive il soggetto della pagina, non attribuisce
+                        il file specifico.
+                    --}}
+                    @if(filled($onerrorSrc)) onerror="this.onerror=null;this.src='{{ $onerrorSrc }}';var mvRoot=this.closest('.media-viewer');var mvFacts=mvRoot?mvRoot.querySelector('.media-viewer__facts'):null;if(mvFacts){mvFacts.hidden=true;}" @endif
                 >
             </div>
         </div>

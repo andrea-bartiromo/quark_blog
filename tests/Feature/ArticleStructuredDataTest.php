@@ -214,6 +214,70 @@ class ArticleStructuredDataTest extends TestCase
         $this->assertSame(512, $node['image']['height']);
     }
 
+    // ---- Cantiere 97 (100 cantieri Kairus): creditText/license su ImageObject ----
+
+    public function test_image_includes_credit_text_when_the_cover_has_one(): void
+    {
+        $article = $this->publishedArticle(['cover_credit' => 'Mario Rossi / Agenzia Prova']);
+
+        $node = $this->newsArticleNodeFor($article);
+
+        $this->assertSame('Mario Rossi / Agenzia Prova', $node['image']['creditText']);
+    }
+
+    public function test_image_omits_credit_text_when_the_cover_has_none(): void
+    {
+        $article = $this->publishedArticle(['cover_credit' => null]);
+
+        $node = $this->newsArticleNodeFor($article);
+
+        $this->assertArrayNotHasKey('creditText', $node['image']);
+    }
+
+    public function test_image_includes_license_when_it_is_a_valid_url(): void
+    {
+        $article = $this->publishedArticle(['cover_license' => 'https://creativecommons.org/licenses/by/4.0/']);
+
+        $node = $this->newsArticleNodeFor($article);
+
+        $this->assertSame('https://creativecommons.org/licenses/by/4.0/', $node['image']['license']);
+    }
+
+    /**
+     * cover_license è testo libero compilato in admin (es. "CC BY 4.0",
+     * "Uso autorizzato dall'autore") — schema.org richiede che 'license'
+     * sia un URL a un documento di licenza, non testo libero: pubblicare
+     * un valore non-URL sotto quella chiave sarebbe dato strutturato non
+     * conforme. Il credito resta comunque visibile in creditText.
+     */
+    public function test_image_omits_license_when_it_is_free_text_not_a_url(): void
+    {
+        $article = $this->publishedArticle(['cover_license' => 'CC BY 4.0']);
+
+        $node = $this->newsArticleNodeFor($article);
+
+        $this->assertArrayNotHasKey('license', $node['image']);
+    }
+
+    /**
+     * Il fallback raster globale (nessuna cover impostata) non è
+     * l'immagine di QUESTO articolo: associargli il credito/licenza
+     * dell'ultimo articolo renderizzato sarebbe un dato inventato.
+     */
+    public function test_credit_text_and_license_are_never_attached_to_the_fallback_share_image(): void
+    {
+        $article = $this->publishedArticle([
+            'cover_image' => null,
+            'cover_credit' => 'Non dovrebbe mai comparire',
+            'cover_license' => 'https://creativecommons.org/licenses/by/4.0/',
+        ]);
+
+        $node = $this->newsArticleNodeFor($article);
+
+        $this->assertArrayNotHasKey('creditText', $node['image']);
+        $this->assertArrayNotHasKey('license', $node['image']);
+    }
+
     public function test_author_is_a_minimal_person_without_image_or_sameas(): void
     {
         $author = $this->author();

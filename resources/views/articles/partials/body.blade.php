@@ -1,6 +1,6 @@
 <section class="article-premium__body kairus-article-body">
   @if($article->cover_caption || $article->cover_credit || $article->cover_source || $article->cover_license)
-  <details class="cover-info">
+  <details class="cover-info" id="cover-info-panel">
     <summary class="cover-info__summary">
       <svg class="cover-info__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
