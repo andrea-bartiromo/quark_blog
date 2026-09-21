@@ -91,8 +91,10 @@ verificato strutturalmente — da cui `covered-by-existing` sulle righe 57,
 60, 62 dove la protezione richiesta esisteva già). Pannello admin:
 `admin.turing`; report completezza: `admin.turing.completeness-report`;
 checklist beta interna: `admin.turing.internal-beta-readiness`. Piano di
-rilascio (preflight + rollback) in `docs/TURING_EDITORIAL_ASSETS.md` e
-affini.
+rilascio (preflight + rollback, Cantiere 70):
+`docs/06_Turing_Release/Piano_Rilascio_Preflight_Rollback_v1.0.md` —
+`docs/TURING_EDITORIAL_ASSETS.md` è solo la tabella di provenienza degli
+asset, non il piano di rilascio.
 
 ### G. Percorsi editoriali (Cantieri 76-83)
 
@@ -105,8 +107,11 @@ modifica articolo, `admin.articles.edit`, che invoca gli endpoint
 un suggerimento; radar fonti (Cantiere 84;
 CLI-only per design, `content-sources:radar` — deliberatamente escluso
 da `admin.editorial-operations`, nessuna pagina admin di drill-down),
-bozze comunicazione, vista editoriale unica, transizioni con audit trail,
-inbox interna). **79-81, 83 restano `blocked`**: readiness audit
+bozze comunicazione — Cantiere 85, la superficie scrivibile reale è
+`admin.content-distribution-drafts.index` (creazione/modifica/transizione/
+eliminazione di bozze newsletter/social); `admin.editorial-operations` si
+limita a linkarla, mai a scriverci; vista editoriale unica, transizioni
+con audit trail, inbox interna). **79-81, 83 restano `blocked`**: readiness audit
 (`content-clusters:publication-readiness`, `docs/PERCORSI_METODO_SCIENTIFICO_READINESS.md`)
 ha dato verdetto NEEDS CONTENT — nessun `ContentCluster` per "Metodo
 scientifico" esiste nemmeno in bozza. Il blocco è editoriale, non
@@ -115,8 +120,12 @@ tecnico: il meccanismo di readiness/gate è lo stesso già provato per
 
 ### H. Ciclo editoriale interno (Cantieri 76-90)
 
-Coda manutenzione editoriale con owner/priorità/stato/note:
-`admin.editorial-maintenance-queue` (Cantiere 77). Riordino manuale
+Audit stagionale articoli evergreen (Cantiere 76, CLI-only, sola
+lettura): `article:evergreen-seasonal-audit` — report completo per fasce
+di età, diverso dalla coda sottostante perché quest'ultima esclude i
+candidati già risolti o scartati. Coda manutenzione editoriale con
+owner/priorità/stato/note: `admin.editorial-maintenance-queue`
+(Cantiere 77). Riordino manuale
 della coda priorità (solo su/giù, non editing dei campi):
 `admin.editorial-priority-queue`. Inbox interna issue
 editoriali/tecniche: `admin.internal-issue-reports.index`. Vista

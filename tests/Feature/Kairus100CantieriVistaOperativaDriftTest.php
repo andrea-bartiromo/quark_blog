@@ -32,6 +32,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'admin.categories',
             'admin.categories.command-center',
             'admin.content-clusters.index',
+            'admin.content-distribution-drafts.index',
             'admin.editorial-maintenance-queue',
             'admin.editorial-operations',
             'admin.editorial-opportunity-decisions',
@@ -72,6 +73,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
         $registered = array_keys(Artisan::all());
 
         foreach ([
+            'article:evergreen-seasonal-audit',
             'category:publication-readiness',
             'content-clusters:provision-non-public-package',
             'content-clusters:publication-readiness',
@@ -101,6 +103,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
         $doc = $this->document();
 
         foreach ([
+            'docs/06_Turing_Release/Piano_Rilascio_Preflight_Rollback_v1.0.md',
             'docs/BACKUP_V2_OPERATIONS.md',
             'docs/CPANEL_FRONT_CONTROLLER_RUNBOOK.md',
             'docs/DEPLOYMENT.md',
