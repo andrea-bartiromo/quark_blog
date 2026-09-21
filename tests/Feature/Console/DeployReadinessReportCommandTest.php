@@ -24,6 +24,13 @@ class DeployReadinessReportCommandTest extends TestCase
         config(['deploy.release_registry_path' => null]);
         config(['database.default' => 'sqlite']);
 
+        // Cantiere 98: deploy:migration-plan (settima verifica aggregata)
+        // richiede uno schema allineato per riportare "ok" — questo test
+        // NON usa RefreshDatabase, quindi lo stato dello schema sqlite
+        // :memory: condiviso dipende dall'ordine di esecuzione dei test;
+        // qui lo si rende esplicito e deterministico.
+        $this->artisan('migrate', ['--force' => true])->run();
+
         $this->artisan('deploy:readiness-report')
             ->assertExitCode(0)
             ->expectsOutputToContain('Tutte le verifiche sono superate.');

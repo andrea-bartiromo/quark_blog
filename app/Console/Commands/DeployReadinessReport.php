@@ -66,6 +66,11 @@ class DeployReadinessReport extends Command
             'label' => 'Backup MariaDB (Backup V2) valido e non stantio',
             'blocking' => false,
         ],
+        [
+            'command' => 'deploy:migration-plan',
+            'label' => 'Anteprima SQL delle migrazioni in sospeso',
+            'blocking' => false,
+        ],
     ];
 
     public function handle(): int
