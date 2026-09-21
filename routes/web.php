@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\EditorialOperationsDashboardController;
 use App\Http\Controllers\Admin\EditorialOpportunityDecisionController;
 use App\Http\Controllers\Admin\EditorialPriorityQueueController;
 use App\Http\Controllers\Admin\EditorialQualityAuditController;
+use App\Http\Controllers\Admin\FeatureFlagController;
 use App\Http\Controllers\Admin\InternalIssueReportController;
 use App\Http\Controllers\Admin\InternalLinkAuditController;
 use App\Http\Controllers\Admin\MediaController;
@@ -365,6 +366,18 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
     Route::get('/cronologia-release', [ReleaseRegistryController::class, 'index'])->name('release-registry');
     Route::get('/stats/charts', [StatsController::class, 'charts'])->name('stats.charts');
+
+    // Cantiere 99 (programma "100 cantieri Kairus"): feature flag interne
+    // (audit trail + rollback) — interruttori per il codice applicativo,
+    // mai una preferenza lettore.
+    Route::get('/feature-flags', [FeatureFlagController::class, 'index'])->name('feature-flags.index');
+    Route::get('/feature-flags/nuovo', [FeatureFlagController::class, 'create'])->name('feature-flags.create');
+    Route::post('/feature-flags', [FeatureFlagController::class, 'store'])->name('feature-flags.store');
+    Route::get('/feature-flags/{featureFlag}', [FeatureFlagController::class, 'show'])->name('feature-flags.show');
+    Route::put('/feature-flags/{featureFlag}', [FeatureFlagController::class, 'update'])->name('feature-flags.update');
+    Route::patch('/feature-flags/{featureFlag}/toggle', [FeatureFlagController::class, 'toggle'])->name('feature-flags.toggle');
+    Route::post('/feature-flags/{featureFlag}/rollback', [FeatureFlagController::class, 'rollback'])->name('feature-flags.rollback');
+    Route::delete('/feature-flags/{featureFlag}', [FeatureFlagController::class, 'destroy'])->name('feature-flags.destroy');
 
     // Opportunità di ricerca (Search Console, import CSV manuale)
     Route::get('/search-opportunities', [SearchOpportunityController::class, 'index'])->name('search-opportunities');
