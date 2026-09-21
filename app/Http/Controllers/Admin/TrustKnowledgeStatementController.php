@@ -8,7 +8,9 @@ use App\Http\Requests\Admin\UpdateTrustKnowledgeStatementRequest;
 use App\Models\Concept;
 use App\Models\ContentCluster;
 use App\Models\TrustKnowledgeStatement;
+use App\Services\Trust\TrustPilotLaunchDecisionService;
 use App\Services\Trust\TrustPilotPreviewMetricsService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -33,11 +35,36 @@ use Illuminate\View\View;
  * rehearsal privacy-first della metrica B-44 "Visualizzazioni aggregate",
  * mai un identificativo di visitatore/sessione/utente. index() mostra il
  * conteggio aggregato per riga.
+ *
+ * Cantiere 44, review Codex (P2): un'approvazione editoriale
+ * (TrustPilotLaunchDecisionService::approveContent()) registra solo
+ * l'ID della voce, non un'istantanea del suo contenuto — senza questo
+ * accorgimento, modificare domanda/consenso/incertezza DOPO
+ * l'approvazione avrebbe lasciato la voce "approvata" per un testo che
+ * nessuno ha mai rivisto in quella forma, permettendo un GO basato su
+ * contenuto non realmente verificato. update() revoca quindi
+ * un'approvazione preesistente quando la voce viene DAVVERO modificata
+ * (`wasChanged()` dopo il salvataggio, non solo "il form è stato
+ * riinviato" — un editor che apre e salva senza cambiare nulla non deve
+ * perdere un'approvazione valida), qualunque sia il campo cambiato — più
+ * semplice e più sicuro che distinguere quali campi "contano davvero".
+ *
+ * Cantiere 44, review Codex (P2), secondo giro: update() e
+ * approve()/unapprove() (TrustPilotLaunchDecisionController) acquisiscono
+ * lo stesso lock di riga (`lockForUpdate()` dentro `DB::transaction()`)
+ * sulla TrustKnowledgeStatement coinvolta — senza serializzarli, due
+ * editor concorrenti potevano interlacciare "leggi non approvata" →
+ * "approva il contenuto vecchio" → "salva la modifica senza revocare"
+ * (la modifica aveva già letto "non approvata" prima dell'approvazione
+ * concorrente), lasciando approvato un contenuto mai rivisto in quella
+ * forma. Stesso principio già in uso da
+ * FeatureFlagService::toggle()/rollback() (Cantiere 99).
  */
 class TrustKnowledgeStatementController extends Controller
 {
     public function __construct(
         private readonly TrustPilotPreviewMetricsService $previewMetrics,
+        private readonly TrustPilotLaunchDecisionService $decisions,
     ) {}
 
     public function index(): View
@@ -83,7 +110,20 @@ class TrustKnowledgeStatementController extends Controller
 
     public function update(UpdateTrustKnowledgeStatementRequest $request, TrustKnowledgeStatement $trustKnowledgeStatement)
     {
-        $trustKnowledgeStatement->update($request->validated());
+        DB::transaction(function () use ($request, $trustKnowledgeStatement) {
+            $locked = TrustKnowledgeStatement::query()->whereKey($trustKnowledgeStatement->id)->lockForUpdate()->firstOrFail();
+            $wasApproved = $this->decisions->isContentApproved($locked);
+
+            $locked->update($request->validated());
+
+            if ($wasApproved && $locked->wasChanged()) {
+                $this->decisions->unapproveContent(
+                    $locked,
+                    $request->user(),
+                    'Revocata automaticamente: il contenuto è stato modificato dopo l\'approvazione.'
+                );
+            }
+        });
 
         return redirect()->route('admin.trust-knowledge.index')->with('success', 'Voce aggiornata.');
     }

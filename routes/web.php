@@ -61,6 +61,7 @@ use App\Http\Controllers\Admin\SuggestionController;
 use App\Http\Controllers\Admin\TopicalAuthorityController;
 use App\Http\Controllers\Admin\TrustKnowledgeStatementController;
 use App\Http\Controllers\Admin\TrustPilotGateReadinessController;
+use App\Http\Controllers\Admin\TrustPilotLaunchDecisionController;
 use App\Http\Controllers\Admin\TuringChapterSourceController;
 use App\Http\Controllers\Admin\TuringController;
 use App\Http\Controllers\Admin\VerificationController;
@@ -228,6 +229,19 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     // B-45 — nessuna scrittura, nessun modo di assegnare owner o approvare
     // contenuto da qui (si legga il docblock di TrustPilotGateReadinessService).
     Route::get('/cosa-sappiamo-davvero/gate-pubblicazione', [TrustPilotGateReadinessController::class, 'index'])->name('trust-knowledge.gate-readiness');
+    // Cantiere 44 (decisione umana GO ricevuta il 2026-09-20 via
+    // AskUserQuestion — vedi docs/KAIRUS_100_CANTIERI_TRACKING.md riga
+    // 44): L'UNICO punto in cui un owner editoriale viene assegnato, un
+    // contenuto viene approvato/revocato, o la decisione GO/NO-GO verso
+    // il pilot pubblico reale viene registrata (sempre con audit trail).
+    // ANCORA dentro auth+editor — nessuna route pubblica qui, si legga il
+    // docblock del controller.
+    Route::get('/cosa-sappiamo-davvero/decisione', [TrustPilotLaunchDecisionController::class, 'show'])->name('trust-knowledge.decision');
+    Route::post('/cosa-sappiamo-davvero/decisione/owner', [TrustPilotLaunchDecisionController::class, 'assignOwner'])->name('trust-knowledge.decision.owner');
+    Route::post('/cosa-sappiamo-davvero/{trustKnowledgeStatement}/decisione/approva', [TrustPilotLaunchDecisionController::class, 'approve'])->name('trust-knowledge.decision.approve');
+    Route::post('/cosa-sappiamo-davvero/{trustKnowledgeStatement}/decisione/revoca', [TrustPilotLaunchDecisionController::class, 'unapprove'])->name('trust-knowledge.decision.unapprove');
+    Route::post('/cosa-sappiamo-davvero/decisione/go', [TrustPilotLaunchDecisionController::class, 'go'])->name('trust-knowledge.decision.go');
+    Route::post('/cosa-sappiamo-davvero/decisione/no-go', [TrustPilotLaunchDecisionController::class, 'noGo'])->name('trust-knowledge.decision.no-go');
 
     // EDITORIAL SAFETY — versioni salvate dell'articolo (vedi ArticleRevisionService).
     Route::get('/articoli/{article}/versioni', [AdminArticleRevisionController::class, 'index'])->name('articles.revisions.index');

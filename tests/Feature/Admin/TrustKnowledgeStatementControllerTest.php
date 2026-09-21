@@ -5,7 +5,9 @@ namespace Tests\Feature\Admin;
 use App\Models\Concept;
 use App\Models\ContentCluster;
 use App\Models\TrustKnowledgeStatement;
+use App\Models\TrustPilotLaunchDecision;
 use App\Models\User;
+use App\Services\Trust\TrustPilotLaunchDecisionService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -290,6 +292,68 @@ class TrustKnowledgeStatementControllerTest extends TestCase
         $this->assertTrue($statement->hasBeenChecked());
         $this->assertSame('2026-09-01', $statement->last_checked_at->format('Y-m-d'));
         $this->assertSame('Redazione scienza', $statement->last_checked_by);
+    }
+
+    /**
+     * Cantiere 44, review Codex (P2): un'approvazione registra solo l'ID
+     * della voce — senza revocarla automaticamente qui, modificare il
+     * contenuto dopo l'approvazione lascerebbe la voce "approvata" per un
+     * testo mai rivisto in quella forma.
+     */
+    public function test_updating_an_approved_statement_automatically_revokes_the_approval(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $statement = $this->statement();
+        app(TrustPilotLaunchDecisionService::class)->approveContent($statement, $editor);
+
+        $this->actingAs($editor)->put(route('admin.trust-knowledge.update', $statement), [
+            'domanda' => $statement->domanda,
+            'consenso' => 'Testo modificato dopo l\'approvazione.',
+            'incertezza' => $statement->incertezza,
+        ]);
+
+        $this->assertFalse(app(TrustPilotLaunchDecisionService::class)->isContentApproved($statement));
+        $this->assertDatabaseHas('trust_pilot_launch_decisions', [
+            'action' => TrustPilotLaunchDecision::ACTION_CONTENT_UNAPPROVED,
+            'trust_knowledge_statement_id' => $statement->id,
+            'actor_id' => $editor->id,
+        ]);
+    }
+
+    public function test_updating_a_never_approved_statement_does_not_create_any_decision_event(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $statement = $this->statement();
+
+        $this->actingAs($editor)->put(route('admin.trust-knowledge.update', $statement), [
+            'domanda' => $statement->domanda,
+            'consenso' => 'Testo modificato.',
+            'incertezza' => $statement->incertezza,
+        ]);
+
+        $this->assertDatabaseCount('trust_pilot_launch_decisions', 0);
+    }
+
+    /**
+     * Cantiere 44, review Codex (P2), secondo giro: un editor che apre il
+     * form e lo reinvia SENZA cambiare nulla non deve perdere
+     * un'approvazione valida — solo una modifica reale del contenuto deve
+     * revocarla.
+     */
+    public function test_resubmitting_an_approved_statement_unchanged_does_not_revoke_the_approval(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $statement = $this->statement();
+        app(TrustPilotLaunchDecisionService::class)->approveContent($statement, $editor);
+
+        $this->actingAs($editor)->put(route('admin.trust-knowledge.update', $statement), [
+            'domanda' => $statement->domanda,
+            'consenso' => $statement->consenso,
+            'incertezza' => $statement->incertezza,
+        ]);
+
+        $this->assertTrue(app(TrustPilotLaunchDecisionService::class)->isContentApproved($statement));
+        $this->assertDatabaseCount('trust_pilot_launch_decisions', 1);
     }
 
     public function test_an_author_cannot_update_a_statement(): void
