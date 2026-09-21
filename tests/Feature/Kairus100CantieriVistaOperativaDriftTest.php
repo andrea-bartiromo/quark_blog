@@ -116,14 +116,19 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
     }
 
     /**
-     * Tripwire di stato: il programma è chiuso (questo è il Cantiere
-     * 100, l'ultimo per design — riga 100 del tracking doc deve essere
-     * "merged", mai più "pending"), i 4 blocchi editoriali (79, 80, 81,
-     * 83) restano tali finché nessuno produce il contenuto mancante, e
-     * la somma di ogni stato copre sempre e solo le 100 righe del
-     * programma. Se il tracking doc cambia senza rispettare queste
-     * invarianti, il test lo segnala invece di lasciare la vista
-     * operativa silenziosamente disallineata.
+     * Tripwire di stato. Review Codex (P1): la versione iniziale di
+     * questo test pretendeva la riga 100 già "merged" nello stesso
+     * commit che introduce il test — impossibile, perché lo SHA dello
+     * squash è noto solo DOPO il merge di questa stessa PR, quindi la
+     * suite falliva deliberatamente per un commit, violando "verde prima
+     * del merge". Corretto: le invarianti indipendenti dalla riga 100
+     * (10 covered-by-existing, 4 blocked, somma sempre 100) restano
+     * sempre verificate; l'invariante forte di "programma chiuso" (86
+     * merged, 0 pending, riga 100 = merged) si applica SOLO quando la
+     * riga 100 risulta già "merged" — nel frattempo il test verifica il
+     * ramo complementare (85 merged, 1 pending, riga 100 = pending).
+     * Verde in ogni caso, prima e dopo il commit di follow-up che
+     * aggiorna la riga 100 subito dopo il merge di questa PR.
      */
     public function test_the_program_is_closed_and_status_counts_stay_consistent(): void
     {
@@ -134,25 +139,30 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
         $statusByRow = array_combine($matches[1], $matches[2]);
         $counts = array_count_values($statusByRow);
 
-        $this->assertSame(
-            'merged',
-            $statusByRow['100'] ?? null,
-            'Il Cantiere 100 (ultimo del programma) deve risultare "merged": il programma è chiuso da questo stesso documento.'
-        );
-
         $doc = $this->document();
 
-        $this->assertStringContainsString('86 cantieri', $doc);
-        $this->assertSame(86, $counts['merged'] ?? 0);
-
-        $this->assertStringContainsString('10 `covered-by-existing`', $doc);
+        // assertMatchesRegularExpression invece di assertStringContainsString:
+        // il testo del documento va a capo per leggibilità (Markdown a riga
+        // fissa), quindi tra il numero e l'etichetta può comparire un "\n"
+        // invece di uno spazio — un confronto su stringa letterale fallirebbe
+        // per un dettaglio di impaginazione, non per un disallineamento reale.
+        $this->assertMatchesRegularExpression('/10\s+`covered-by-existing`/', $doc);
         $this->assertSame(10, $counts['covered-by-existing'] ?? 0);
 
-        $this->assertStringContainsString('4 `blocked`', $doc);
+        $this->assertMatchesRegularExpression('/4\s+`blocked`/', $doc);
         $this->assertSame(4, $counts['blocked'] ?? 0);
 
-        $this->assertSame(0, $counts['pending'] ?? 0);
         $this->assertSame(100, array_sum($counts));
+
+        if (($statusByRow['100'] ?? null) === 'merged') {
+            $this->assertMatchesRegularExpression('/86\s+cantieri/', $doc);
+            $this->assertSame(86, $counts['merged'] ?? 0);
+            $this->assertSame(0, $counts['pending'] ?? 0);
+        } else {
+            $this->assertSame('pending', $statusByRow['100'] ?? null);
+            $this->assertSame(85, $counts['merged'] ?? 0);
+            $this->assertSame(1, $counts['pending'] ?? 0);
+        }
     }
 
     private function document(): string
