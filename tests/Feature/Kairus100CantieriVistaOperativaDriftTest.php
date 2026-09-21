@@ -31,6 +31,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'admin.articles.link-suggestions.insert',
             'admin.categories',
             'admin.categories.command-center',
+            'admin.category-hub-ctr-benchmark',
             'admin.content-clusters.index',
             'admin.content-distribution-drafts.index',
             'admin.editorial-maintenance-queue',
@@ -55,10 +56,19 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'admin.turing.completeness-report',
             'admin.turing.internal-beta-readiness',
         ] as $routeName) {
-            $this->assertStringContainsString(
-                $routeName,
+            // Review Codex (P2): un confronto per sottostringa fa risultare
+            // "verificata" una route più corta (es. 'admin.turing') per il solo
+            // fatto che il documento cita una route più lunga che la contiene
+            // come prefisso (es. 'admin.turing.completeness-report') — la
+            // route corta potrebbe sparire dalla prosa senza che il test se ne
+            // accorga. Ogni route nel documento è sempre citata tra backtick
+            // (verificato per tutte le voci di questo elenco), quindi si
+            // richiede il confine esatto dei backtick invece di una semplice
+            // sottostringa.
+            $this->assertMatchesRegularExpression(
+                '/`'.preg_quote($routeName, '/').'`/',
                 $doc,
-                "La vista operativa dovrebbe citare la route '{$routeName}'."
+                "La vista operativa dovrebbe citare la route '{$routeName}' come token esatto tra backtick."
             );
             $this->assertTrue(
                 Route::has($routeName),

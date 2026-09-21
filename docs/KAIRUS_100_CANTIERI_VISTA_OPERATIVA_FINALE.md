@@ -86,7 +86,9 @@ pacchetto vuoto non pubblico pronto per contenuto futuro,
 `content-clusters:publication-readiness` per fotografare i Percorsi non
 ancora pubblici a rischio di apertura incompleta. Vista Command Center:
 `admin.content-clusters.index` (Cantiere 54); vista categorie dedicata:
-`admin.categories.command-center`.
+`admin.categories.command-center`. Report CTR/navigazione hub categoria
+(Cantiere 53), pagina admin dedicata separata dalle due precedenti:
+`admin.category-hub-ctr-benchmark`.
 
 ### F. Speciale Turing (Cantieri 56-70)
 
