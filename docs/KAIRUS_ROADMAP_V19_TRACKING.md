@@ -10,5 +10,5 @@ verificate tramite revisione del diff e GitHub Actions; il limite è annotato.
 
 | Prompt | Stato | PR/commit | Verifica | Blocchi o decisioni | Prossima priorità |
 |---|---|---|---|---|---|
-| 1 | pronto per revisione | questo branch | Confronto remoto `main`/SHA dichiarata: 0 commit | Worktree e sonda hosting non disponibili; non bloccano il report | Aprire PR e osservare CI |
+| 1 | PR aperta — verifica CI bloccata | [#660](https://github.com/andrea-bartiromo/quark_blog/pull/660) | Confronto remoto `main`/SHA dichiarata: 0 commit; revisione manuale documenti | Tutti e sei i job Actions hanno fallito senza step o log scaricabili (errore infrastrutturale); worktree/sonda hosting non disponibili | Ripristinare CI, poi merge e Prompt 2 |
 | 2–100 | pending | — | — | Da valutare in ordine, con rinvio dei soli gate esterni | Prompt 2 |
