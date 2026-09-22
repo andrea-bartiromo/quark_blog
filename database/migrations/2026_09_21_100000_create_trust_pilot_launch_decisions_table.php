@@ -36,7 +36,11 @@ return new class extends Migration
             $table->id();
             $table->string('action', 30);
             $table->foreignId('owner_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->foreignId('trust_knowledge_statement_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('trust_knowledge_statement_id')->nullable();
+            $table->foreign(
+                'trust_knowledge_statement_id',
+                'trust_pilot_launch_statement_fk'
+            )->references('id')->on('trust_knowledge_statements')->nullOnDelete();
             $table->text('reason')->nullable();
             $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('created_at')->nullable();
