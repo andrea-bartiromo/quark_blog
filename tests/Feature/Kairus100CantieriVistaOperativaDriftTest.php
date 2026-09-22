@@ -80,8 +80,8 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
 
     public function test_every_artisan_command_the_document_cites_actually_exists(): void
     {
-        $doc = $this->document();
         $registered = array_keys(Artisan::all());
+        $cited = $this->citedArtisanCommandTokens();
 
         foreach ([
             'article:evergreen-seasonal-audit',
@@ -99,18 +99,18 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'media:generate-responsive',
             'public-health:record-monthly-baseline',
         ] as $command) {
-            // Review Codex (P2): stesso difetto già corretto per le route
-            // (confronto per sottostringa) si applicava anche qui — un
-            // comando più lungo o un suffisso come "-old" avrebbe soddisfatto
-            // l'asserzione senza che il comando reale citato nel documento
-            // cambiasse. A differenza delle route, i comandi qui non sono
-            // sempre adiacenti a un backtick (es. "`php artisan
-            // deploy:verify-database-backup`"), quindi il confine si
-            // verifica sui caratteri ammessi in un nome di comando Artisan
-            // (lettere, cifre, ":", "-") invece che sui backtick.
-            $this->assertMatchesRegularExpression(
-                '/(?<![\w:-])'.preg_quote($command, '/').'(?![\w:-])/',
-                $doc,
+            // Review Codex (P2, due round): il confine per caratteri ammessi
+            // (round 14) restava indovinabile — un suffisso con un carattere
+            // non incluso nella classe (es. "media:generate-responsive.old",
+            // "." non escluso) soddisfaceva comunque l'asserzione. Fix
+            // definitivo: estrae ogni token citato tra backtick nel
+            // documento (`citedArtisanCommandTokens()`), normalizza
+            // l'eventuale prefisso "php artisan " e i flag finali (es.
+            // "--json"), e richiede un'uguaglianza ESATTA con il comando —
+            // nessuna classe di caratteri da indovinare.
+            $this->assertContains(
+                $command,
+                $cited,
                 "La vista operativa dovrebbe citare il comando '{$command}' come token esatto."
             );
             $this->assertContains(
@@ -123,7 +123,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
 
     public function test_every_document_the_final_view_cites_actually_exists(): void
     {
-        $doc = $this->document();
+        $cited = $this->citedDocumentPathTokens();
 
         foreach ([
             'docs/06_Turing_Release/Piano_Rilascio_Preflight_Rollback_v1.0.md',
@@ -139,13 +139,14 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'docs/TRUST_LAYER_EDITORIAL_PROTOCOL.md',
             'docs/TURING_EDITORIAL_ASSETS.md',
         ] as $path) {
-            // Stesso motivo del confine esatto già applicato ai comandi
-            // Artisan sopra: un suffisso come ".md.old" soddisferebbe un
-            // confronto per sottostringa. Confine sui caratteri ammessi in
-            // un percorso di questo repository (lettere, cifre, ".", "/", "-").
-            $this->assertMatchesRegularExpression(
-                '/(?<![\w.\/-])'.preg_quote($path, '/').'(?![\w.\/-])/',
-                $doc,
+            // Review Codex (P2): stesso fix di sopra applicato ai percorsi —
+            // un confine per caratteri ammessi resta indovinabile (es. "~"
+            // non escluso lascia passare "docs/ROLLBACK_RUNBOOK.md~").
+            // Uguaglianza ESATTA contro ogni token citato tra backtick nel
+            // documento (`citedDocumentPathTokens()`).
+            $this->assertContains(
+                $path,
+                $cited,
                 "La vista operativa dovrebbe citare '{$path}' come token esatto."
             );
             $this->assertFileExists(
@@ -211,5 +212,47 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
         $this->assertIsString($content);
 
         return $content;
+    }
+
+    /**
+     * Ogni span tra backtick del documento, normalizzato a comando Artisan:
+     * rimosso l'eventuale prefisso "php artisan " e troncato al primo
+     * spazio (per scartare flag finali come "--json"). Un comando citato
+     * qui è quindi un'uguaglianza esatta, mai una sottostringa — a
+     * differenza di un confine per classe di caratteri (provato e scartato
+     * in un round di review precedente: un carattere dimenticato
+     * nell'elenco degli esclusi, come "." o "~", lascia comunque passare
+     * un suffisso inesistente).
+     *
+     * @return list<string>
+     */
+    private function citedArtisanCommandTokens(): array
+    {
+        preg_match_all('/`([^`]+)`/', $this->document(), $matches);
+
+        return collect($matches[1])
+            ->map(function (string $span): string {
+                $span = preg_replace('/^php artisan\s+/', '', trim($span));
+
+                return preg_split('/\s+/', $span)[0];
+            })
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Ogni span tra backtick del documento, così com'è — a differenza dei
+     * comandi Artisan, un percorso citato qui non ha mai un prefisso o dei
+     * flag da rimuovere, quindi lo span stesso è già il token da
+     * confrontare per uguaglianza esatta.
+     *
+     * @return list<string>
+     */
+    private function citedDocumentPathTokens(): array
+    {
+        preg_match_all('/`([^`]+)`/', $this->document(), $matches);
+
+        return array_values(array_unique(array_map('trim', $matches[1])));
     }
 }
