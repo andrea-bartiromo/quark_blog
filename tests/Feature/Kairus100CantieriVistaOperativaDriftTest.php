@@ -96,6 +96,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'deploy:readiness-report',
             'deploy:verify-database-backup',
             'media:duplicate-audit',
+            'media:generate-responsive',
             'public-health:record-monthly-baseline',
         ] as $command) {
             $this->assertStringContainsString(
@@ -124,6 +125,7 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'docs/KAIRUS_ORGANIC_DISCOVERY_TRACKING.md',
             'docs/PERCORSI_FISICA_FONDAMENTALE_READINESS.md',
             'docs/PERCORSI_METODO_SCIENTIFICO_READINESS.md',
+            'docs/RESPONSIVE_IMAGE_BACKFILL.md',
             'docs/ROLLBACK_RUNBOOK.md',
             'docs/TRUST_LAYER_EDITORIAL_PROTOCOL.md',
             'docs/TURING_EDITORIAL_ASSETS.md',

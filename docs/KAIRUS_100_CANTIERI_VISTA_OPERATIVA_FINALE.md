@@ -180,7 +180,12 @@ corpo articolo: `ArticleBodyImageService` (Cantiere 97), nessun comando
 dedicato. Varianti responsive: generate da `ResponsiveImageVariantService`
 al caricamento in Libreria media (`admin.media`) o nel form
 articolo/categoria/profilo — non lo stesso servizio delle
-licenze/crediti. Fallback runtime (`onerror`): implementato nei
+licenze/crediti; questo copre SOLO i nuovi upload. Per i media già
+esistenti prima dell'introduzione delle varianti responsive, il
+backfill non è automatico: `media:generate-responsive` (sola analisi
+per default, `--execute` per scrivere davvero le varianti) — vedi
+`docs/RESPONSIVE_IMAGE_BACKFILL.md` per la procedura completa.
+Fallback runtime (`onerror`): implementato nei
 componenti Blade condivisi (`responsive-image.blade.php` e affini),
 verificabile solo visivamente o via `tests/browser/*.spec.js`
 (Playwright, stesso limite non eseguibile in questo sandbox già
