@@ -1,5 +1,13 @@
 # Roadmap v19 — tracking operativo
 
+> **Blocco infrastrutturale trasversale — CI (2026-09-22).** Tutti i job
+> GitHub Actions della PR #660 falliscono prima dell'avvio di qualsiasi step.
+> I job non espongono step eseguiti e il recupero dei log restituisce
+> `BlobNotFound`. Nessuna conclusione sul codice è quindi possibile. Fino al
+> ripristino di CI o di test locali non si aprono né si uniscono PR funzionali;
+> le attività consentite sono audit, specifiche, documentazione e schede pronte
+> all'implementazione. Un nuovo tentativo CI avverrà solo a milestone.
+
 Questo è il tracking del programma Roadmap v19. Il precedente
 `KAIRUS_100_CANTIERI_TRACKING.md` resta l'archivio chiuso del programma
 storico e non viene riscritto.
