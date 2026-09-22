@@ -20,9 +20,16 @@ class PublicSurfaceChecklistReportCommandTest extends TestCase
             ->assertExitCode(0);
     }
 
+    public function test_it_accepts_the_revision_sha_under_verification(): void
+    {
+        $this->artisan('pages:checklist', ['--sha' => 'ba00137'])
+            ->expectsOutputToContain('Revisione verificata: ba00137')
+            ->assertExitCode(0);
+    }
+
     public function test_it_produces_json_successfully(): void
     {
-        $this->artisan('pages:checklist', ['--json' => true])
+        $this->artisan('pages:checklist', ['--json' => true, '--sha' => 'ba00137'])
             ->assertExitCode(0);
     }
 }
