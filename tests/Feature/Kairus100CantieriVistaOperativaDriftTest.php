@@ -99,10 +99,19 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'media:generate-responsive',
             'public-health:record-monthly-baseline',
         ] as $command) {
-            $this->assertStringContainsString(
-                $command,
+            // Review Codex (P2): stesso difetto già corretto per le route
+            // (confronto per sottostringa) si applicava anche qui — un
+            // comando più lungo o un suffisso come "-old" avrebbe soddisfatto
+            // l'asserzione senza che il comando reale citato nel documento
+            // cambiasse. A differenza delle route, i comandi qui non sono
+            // sempre adiacenti a un backtick (es. "`php artisan
+            // deploy:verify-database-backup`"), quindi il confine si
+            // verifica sui caratteri ammessi in un nome di comando Artisan
+            // (lettere, cifre, ":", "-") invece che sui backtick.
+            $this->assertMatchesRegularExpression(
+                '/(?<![\w:-])'.preg_quote($command, '/').'(?![\w:-])/',
                 $doc,
-                "La vista operativa dovrebbe citare il comando '{$command}'."
+                "La vista operativa dovrebbe citare il comando '{$command}' come token esatto."
             );
             $this->assertContains(
                 $command,
@@ -130,10 +139,14 @@ class Kairus100CantieriVistaOperativaDriftTest extends TestCase
             'docs/TRUST_LAYER_EDITORIAL_PROTOCOL.md',
             'docs/TURING_EDITORIAL_ASSETS.md',
         ] as $path) {
-            $this->assertStringContainsString(
-                $path,
+            // Stesso motivo del confine esatto già applicato ai comandi
+            // Artisan sopra: un suffisso come ".md.old" soddisferebbe un
+            // confronto per sottostringa. Confine sui caratteri ammessi in
+            // un percorso di questo repository (lettere, cifre, ".", "/", "-").
+            $this->assertMatchesRegularExpression(
+                '/(?<![\w.\/-])'.preg_quote($path, '/').'(?![\w.\/-])/',
                 $doc,
-                "La vista operativa dovrebbe citare '{$path}'."
+                "La vista operativa dovrebbe citare '{$path}' come token esatto."
             );
             $this->assertFileExists(
                 base_path($path),
