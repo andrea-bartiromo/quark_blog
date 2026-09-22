@@ -15,7 +15,7 @@ class PublicSeoIntegrityAuditTest extends TestCase
         $results = collect(app(PublicSeoIntegrityAudit::class)->audit())->keyBy('key');
 
         foreach (['robots', 'sitemap_index', 'sitemap', 'news_sitemap'] as $key) {
-            $this->assertArrayHasKey($key, $results);
+            $this->assertTrue($results->has($key));
             $this->assertNotNull($results[$key]['url']);
         }
     }
