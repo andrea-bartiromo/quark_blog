@@ -17,22 +17,23 @@ ripresa CI: ricertificare `CategoryScheduledPublicationTest`,
 
 ## Prompt 17 — Mente e comportamento
 
-**Stato:** rinviato per decisione editoriale, nessun contenuto inventato.
+**Stato:** rinviato: gate di readiness non raggiunti; nessun contenuto inventato.
 
 Scheda pronta: creare un pacchetto interno con requisiti, introduzione
 approvata dall'editor, SEO, quattro domande solo dopo approvazione delle fonti,
 owner e gate. File candidati: nuovo documento in `docs/editorial-packages/`;
 nessuna migration. Acceptance: nessuna categoria, URL o sitemap pubblici;
-tutte le fonti candidate sono istituzionali/verificabili; decisione firmata
-dall'editor. Rollback: eliminare la sola bozza non pubblica.
+tutte le fonti candidate sono istituzionali/verificabili; gate di readiness
+superati. Date e stato programmato restano invariati fino al gate. Rollback:
+conservare la bozza non pubblica e registrare il rinvio.
 
 ## Prompt 18 — Scienza e metodo
 
-**Stato:** rinviato per decisione editoriale.
+**Stato:** rinviato: gate di readiness non raggiunti.
 
 Stessa scheda del Prompt 17 con lista iniziale di fonti candidate da verificare
 da parte dell'editor; nessuna fonte o testo viene aggiunto automaticamente.
-Gate: package completo, owner, domande approvate, data e readiness categoria.
+Gate: package completo, owner, domande approvate, data programmata mantenuta e readiness categoria. Fino al superamento resta invisibile a URL pubbliche, navigazione, ricerca e sitemap.
 
 ## Prompt 19 — strategia sitemap/ricerca post-pubblicazione
 
