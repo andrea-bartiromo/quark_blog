@@ -19,13 +19,11 @@ verifica obbligatoria al ripristino.
 
 | Gruppo prompt | Stato | PR/commit | Verifica | Blocchi o decisioni | Prossima priorità |
 |---|---|---|---|---|---|
-| 1 | Documentazione/read-only consolidata | [#660](https://github.com/andrea-bartiromo/quark_blog/pull/660) · `32516e8` | Confronto remoto `main`/SHA dichiarata: 0 commit; revisione manuale | Sonda hosting esterna non disponibile | Prompt P0 successivo read-only |
-| 2–10 | Schede documentali consolidate; implementazioni 2–3 in draft | [#661](https://github.com/andrea-bartiromo/quark_blog/pull/661) · `474f5c2`; [#664](https://github.com/andrea-bartiromo/quark_blog/pull/664); [#665](https://github.com/andrea-bartiromo/quark_blog/pull/665) | Schede: revisione manuale; #664/#665: test/CI non eseguiti per indisponibilità quota GitHub Actions | #664 e #665 contengono codice funzionale: verifica obbligatoria al ripristino | P0 121–140 read-only/preparatorio |
-| 11–20 | Schede categorie consolidate | [#662](https://github.com/andrea-bartiromo/quark_blog/pull/662) · `17ef42d` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Gate di readiness non raggiunti, senza anticipare visibilità pubblica | P0 categorie: solo audit/gate |
-| 21–120 | Schede, audit e runbook consolidati | [#663](https://github.com/andrea-bartiromo/quark_blog/pull/663) · `d91a186` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Branch protection: verifica riservata all'owner; nessuna modifica tentata | P0 121–140 read-only/preparatorio |
-| 161–180 | Contratto metriche e schede catalogo consolidati | [#667](https://github.com/andrea-bartiromo/quark_blog/pull/667) · `6a84990`; [#668](https://github.com/andrea-bartiromo/quark_blog/pull/668) · `b9c1c9e` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Dati mancanti/privacy e decisioni editoriali restano gate espliciti | P1 Trust/design |
-| 181–200 | Schede Trust/design pronte al consolidamento | [#669](https://github.com/andrea-bartiromo/quark_blog/pull/669) | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Gate Trust, evidenze visuali e review editoriale necessari prima di codice pubblico | Consolidare documentazione |
-| 201–300 | Preparazione in corso | — | — | Dipendenze CI/editoriali/owner registrate nelle schede | Milestone P2 affidabilità |
+| 1–120 | Audit e schede read-only consolidati | #660–#663, #666 | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Branch protection: verifica riservata all’owner | P0 funzionali #664/#665 |
+| 161–180 | Contratto metriche e schede catalogo consolidati | #667 · `6a84990`; #668 · `b9c1c9e` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Dati mancanti/privacy e decisioni editoriali restano gate espliciti | P1 Trust/design |
+| 181–200 | Schede Trust/design consolidate | #669 · `c25cd86` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Gate Trust, evidenze visuali e review editoriale necessari prima di codice pubblico | P2 affidabilità |
+| 261–280 | Schede P2 affidabilità pronte al consolidamento | [#670](https://github.com/andrea-bartiromo/quark_blog/pull/670) | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Restore/media/migrazioni esclusivamente sandbox e con owner | Consolidare documentazione |
+| 121–160, 201–260, 281–300 | Preparazione in corso | — | — | Dipendenze CI/editoriali/owner registrate nelle schede | Successiva milestone compatibile |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
