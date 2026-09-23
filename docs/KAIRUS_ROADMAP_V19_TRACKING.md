@@ -22,8 +22,9 @@ verifica obbligatoria al ripristino.
 | 1–120 | Audit e schede read-only consolidati | #660–#663, #666 | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Branch protection: verifica riservata all’owner | P0 funzionali #664/#665 |
 | 161–180 | Contratto metriche e schede catalogo consolidati | #667 · `6a84990`; #668 · `b9c1c9e` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Dati mancanti/privacy e decisioni editoriali restano gate espliciti | P1 Trust/design |
 | 181–200 | Schede Trust/design consolidate | #669 · `c25cd86` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Gate Trust, evidenze visuali e review editoriale necessari prima di codice pubblico | P2 affidabilità |
-| 261–280 | Schede P2 affidabilità pronte al consolidamento | [#670](https://github.com/andrea-bartiromo/quark_blog/pull/670) | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Restore/media/migrazioni esclusivamente sandbox e con owner | Consolidare documentazione |
-| 121–160, 201–260, 281–300 | Preparazione in corso | — | — | Dipendenze CI/editoriali/owner registrate nelle schede | Successiva milestone compatibile |
+| 201–260 | Schede P2 editoriali/prodotto pronte al consolidamento | PR corrente | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Routing/UI/dati restano in schede, senza implementazione | Consolidare documentazione |
+| 261–280 | Schede P2 affidabilità consolidate | #670 · `ad7506f` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Restore/media/migrazioni esclusivamente sandbox e con owner | P2 281–300 |
+| 121–160, 281–300 | Preparazione in corso | — | — | Dipendenze CI/editoriali/owner registrate nelle schede | Successiva milestone compatibile |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
