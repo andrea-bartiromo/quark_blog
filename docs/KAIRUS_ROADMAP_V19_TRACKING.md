@@ -25,7 +25,7 @@ ripristino.
 | 181–200 | Schede Trust/design consolidate | #669 · `c25cd86` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Gate Trust, evidenze visuali e review editoriale necessari prima di codice pubblico | P2 affidabilità |
 | 201–260 | Schede P2 editoriali/prodotto consolidate | #671 · `bb9499e` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Routing/UI/dati restano in schede, senza implementazione | P2 281–300 |
 | 261–280 | Schede P2 affidabilità consolidate | #670 · `ad7506f` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Restore/media/migrazioni esclusivamente sandbox e con owner | P2 281–300 |
-| 121–160 | Preparazione in corso | — | — | Dipendenze CI/editoriali/owner registrate nelle schede | P0 121–160 |\n| 281–300 | Schede P2 2028–2030/Museo pronte al consolidamento | PR corrente | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Newsletter, privacy, corpus, licenze, owner e beta Turing sono gate espliciti | Consolidare documentazione |
+| 121–160 | Schede P0 certificazione/editoriali pronte al consolidamento | PR corrente | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Gate CI, host/staging, fonti, licenze, privacy e readiness categorie espliciti | Consolidare documentazione |\n| 281–300 | Schede P2 2028–2030/Museo pronte al consolidamento | PR corrente | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Newsletter, privacy, corpus, licenze, owner e beta Turing sono gate espliciti | Consolidare documentazione |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
