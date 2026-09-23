@@ -28,7 +28,8 @@ ripristino.
 | 121–160 | Schede P0 certificazione/editoriali consolidate | #674 · `f599dbf` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Gate CI, host/staging, fonti, licenze, privacy e readiness categorie espliciti | P0 301–320 |
 | 281–300 | Schede P2 2028–2030/Museo consolidate | #673 · `5354dcc` | Revisione manuale; test/CI non eseguiti per indisponibilità quota GitHub Actions | Newsletter, privacy, corpus, licenze, owner e beta Turing sono gate espliciti | P0 301–320 |
 | 301–320 | Audit di verificabilità consolidato | #675 · `e6f93b5` | Solo verifiche read-only; test/CI NON_VERIFICATI | Branch protection, produzione e scheduler sono owner-only/gated | P0 321–340 |
-| 321–340 | Readiness categorie pronta al consolidamento | PR corrente | Pianificazione read-only; test/CI NON_VERIFICATI | Gate readiness, editoriale, CI, staging e host espliciti | Consolidare documentazione |
+| 321–340 | Readiness categorie consolidata | #676 · `853d133` | Pianificazione read-only; test/CI NON_VERIFICATI | Gate readiness, editoriale, CI, staging e host espliciti | 341–500 preparazione |
+| 341–500 | Schede C–L pronte al consolidamento | PR corrente | Pianificazione/audit read-only; test/CI NON_VERIFICATI | CI, editoriale, privacy, licenze, corpus e owner sono gate espliciti | Consolidare documentazione |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
