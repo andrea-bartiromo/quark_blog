@@ -30,7 +30,8 @@ ripristino.
 | 301–320 | Audit di verificabilità consolidato | #675 · `e6f93b5` | Solo verifiche read-only; test/CI NON_VERIFICATI | Branch protection, produzione e scheduler sono owner-only/gated | P0 321–340 |
 | 321–340 | Readiness categorie consolidata | #676 · `853d133` | Pianificazione read-only; test/CI NON_VERIFICATI | Gate readiness, editoriale, CI, staging e host espliciti | 341–500 preparazione |
 | 341–500 | Schede C–L consolidate | `aea2fee` | Pianificazione/audit read-only; test/CI NON_VERIFICATI | CI, editoriale, privacy, licenze, corpus e owner sono gate espliciti | P0 501–520 |
-| 501–520 | Audit P0 e baseline pronti alla revisione | Branch `docs/roadmap-v19-501-520-baseline` | Solo verifiche statiche; test/CI NON_VERIFICATI | Produzione, branch protection, CI e test locali restano gated/owner-only | Revisione diff e consolidamento documentale; poi 521–540 |
+| 501–520 | Audit P0 e baseline consolidati | #678 · `e489b097` | Solo verifiche statiche; test/CI NON_VERIFICATI | Produzione, branch protection, CI e test locali restano gated/owner-only | 521–700 dossier |
+| 521–700 | Dossier read-only, gate e passaggio consegne pronti alla revisione | PR #679 draft | Pianificazione/audit read-only; test/CI NON_VERIFICATI | CI, host/produzione, fonti, licenze, privacy, capacity e readiness categorie | Revisione diff e consolidamento documentale |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
@@ -41,6 +42,6 @@ ripristino.
 3. Suite CI generali: PHP 8.4/SQLite, MariaDB 11.4, Windows media safety,
    browser Chromium e workflow di sicurezza deploy/backup.
 4. Seconda run CI verde di conferma prima di qualsiasi merge funzionale.
-5. Prompt 501–520: baseline CWV/screenshot e smoke produzione da eseguire in ambiente autorizzato.
+5. Prompt 501–700: baseline CWV/screenshot, smoke produzione, WCAG, SEO, media, categorie e gate Turing/Museo da rieseguire o chiudere con evidenza.
 
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
