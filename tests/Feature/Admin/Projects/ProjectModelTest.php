@@ -11,6 +11,7 @@ use App\Models\ProjectPrompt;
 use App\Models\ProjectTask;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ProjectModelTest extends TestCase
@@ -234,6 +235,20 @@ class ProjectModelTest extends TestCase
 
     public function test_a_development_task_can_store_github_sync_fields(): void
     {
+        // Il modello sincronizza automaticamente ogni task di tipo Sviluppo
+        // con GitHub al salvataggio (ProjectTask::booted(), saved) — senza
+        // questo fake il test dipende "per caso" dall'assenza di un
+        // GITHUB_TOKEN nell'ambiente, esattamente come già documentato in
+        // ProjectTaskControllerTest::test_editor_can_set_a_github_branch_on_a_development_task.
+        // Una risposta 200 vuota (il default di Http::fake() senza argomenti)
+        // farebbe comunque proseguire ProjectTaskGithubSyncService lungo il
+        // ramo "nessuna PR trovata", azzerando gli stessi campi che questo
+        // test verifica: la risposta deve essere esplicitamente un fallimento
+        // (ProjectTaskGithubSyncService la gestisce senza mai modificare la
+        // task quando lo stato reale non è noto — comportamento verificato
+        // separatamente in ProjectTaskGithubSyncServiceTest).
+        Http::fake(['api.github.com/*' => Http::response(status: 500)]);
+
         $task = ProjectTask::factory()->create([
             'type' => ProjectTask::TYPE_DEVELOPMENT,
             'github_branch' => 'feature/esempio',

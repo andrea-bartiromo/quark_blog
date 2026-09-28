@@ -192,6 +192,15 @@ class ProjectTaskControllerTest extends TestCase
 
     public function test_task_form_shows_readable_github_sync_state(): void
     {
+        // Stesso motivo del fake nel test precedente: senza isolarla, la
+        // sync automatica del modello (saved) al salvataggio della fixture
+        // dipende "per caso" dall'assenza di un GITHUB_TOKEN nell'ambiente.
+        // Deve essere un fallimento esplicito, non il 200 vuoto di default:
+        // altrimenti ProjectTaskGithubSyncService azzererebbe comunque i
+        // campi PR/check/review che questo test verifica (vedi commento
+        // gemello in ProjectModelTest::test_a_development_task_can_store_github_sync_fields).
+        Http::fake(['api.github.com/*' => Http::response(status: 500)]);
+
         $project = Project::factory()->create();
         $task = ProjectTask::factory()->for($project)->development()->create([
             'github_branch' => 'feature/x',
