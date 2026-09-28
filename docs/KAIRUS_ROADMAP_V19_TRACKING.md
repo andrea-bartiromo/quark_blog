@@ -49,6 +49,7 @@ ripristino.
 | 821–840 (Blocco 7) | **Rinviato**: primo cluster/newsletter/partnership richiedono segnali reali (query, seconde letture, dati Search Console) — stesso limite "nessun DB popolato"/nessun dato analytics osservabile da qui | — | Nessuna | Stesso limite del Blocco 4 | Rinviato a un ambiente con dati reali |
 | 861–880 (Blocco 9) | **Rinviato**: stato corpus Turing/Museo richiede contenuto reale — stesso limite "nessun DB popolato" (Blocco 4) | — | Nessuna | Stesso limite del Blocco 4 | Rinviato a un ambiente con contenuto reale |
 | 881–900 (Blocco 10, chiusura ciclo 701–900) | Ciclo chiuso: nessuna PR draft aperta (CI non verificabile), coda priorità a 10 voci con separazione P0/P1/P2/gate-umano/fuori-perimetro, tre sintesi per owner/editore/tecnico, sintesi SEO e visuale/accessibilità esplicitamente senza dati reali, stato di chiusura dichiarato "CI ancora bloccata" (899), prompt 900 non applicabile | Commit diretto su `main` (solo documentazione read-only) | Verifica statica/documentale; nessuna esecuzione; test/CI NON_VERIFICATI | Ripristino quota GitHub Actions resta il singolo blocco che sblocca a cascata la maggior parte della coda priorità | Ciclo 701–900 concluso; prossimo ciclo da definire dal proprietario del progetto |
+| 901–1200 (ciclo autonomo notturno) | Suite locale stabilizzata e confrontata (GITHUB_TOKEN presente/assente); mappatura dipendenze esterne (solo 2 punti HTTP reali nell'intera app, entrambi isolati); hook modello (10 file, nessun side effect non controllato oltre al già noto); contratti di visibilità/ricerca/JSON-LD riconfermati maturi e già ben testati (24 test dedicati su TrovaEntitySearchService, 15 file *StructuredDataTest*); route admin/redazione confermate dietro middleware auth; igiene repository verificata senza azioni distruttive. **Trovato e corretto un bypass reale**: `NewsletterTrackingController::click()` rivelava lo slug di articoli draft/scheduled nel redirect — [PR #682](https://github.com/andrea-bartiromo/quark_blog/pull/682) (draft). Tetto di 3 PR draft raggiunto (#680, #681, #682): nessuna PR ulteriore aperta, cantieri restanti trattati solo con diagnosi/piano | 3 PR draft aperte, nessuna mergiata; commit di tracking diretti su `main` (solo documentazione read-only) | Verifica statica + suite locale reale (SQLite in-memory) per ogni modifica; nessuna esecuzione CI; test/CI NON_VERIFICATI | CI GitHub Actions ancora non verificabile (stesso blocco di quota); produzione e DB reale restano irraggiungibili da questa sessione — nessun audit "zero risultati" prodotto | Ordine di merge proposto al ritorno CI: #682 (sicurezza) → #681 (stabilità test) → #680 (stile) |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
@@ -96,5 +97,20 @@ ripristino.
 8. **Registro esito ripristino CI** (prompt 713): quando un job osserverà per la
    prima volta `billable time > 0`, registrare qui: data/ora UTC, workflow, run id,
    esito, link — prima riga della sezione "Controlli non eseguiti" sopra.
+9. **Nuovo (28/09, ciclo 901–1200)**: `NewsletterTrackingController::click()`
+   risolveva l'articolo con `Article::query()->find()`, senza scope di
+   visibilità — un `id` di un articolo draft/scheduled veniva comunque
+   risolto e il suo slug finiva nell'header `Location` del redirect verso
+   `/articolo/{slug}`, anche se quella pagina risponde poi 404
+   (`ArticleController::show()` usa correttamente `published()`). Riprodotto
+   con un test dedicato prima della correzione (redirect rivela lo slug
+   invece di ricadere sul fallback già esistente verso `notizie`); revert
+   verificato (il test fallisce senza la correzione, passa con essa).
+   Corretto in [PR #682](https://github.com/andrea-bartiromo/quark_blog/pull/682)
+   (draft, non mergiata): `Article::published()->find()`, stesso scope già
+   usato da `ArticleController::show()`. Suite locale completa: 5320
+   test/5305 passati/2 falliti pre-esistenti e non correlati (gli stessi
+   del punto 7, non toccati)/13 skippati. CI GitHub Actions non
+   verificabile; nessuna run osservata per questa PR.
 
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
