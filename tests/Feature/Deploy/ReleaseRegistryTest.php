@@ -225,6 +225,7 @@ class ReleaseRegistryTest extends TestCase
 
         chmod($path, 0644);
     }
+
     public function test_prune_removes_only_valid_entries_older_than_the_cutoff_and_preserves_malformed_lines(): void
     {
         $path = $this->useTempRegistryPath();
@@ -241,6 +242,4 @@ class ReleaseRegistryTest extends TestCase
         $this->assertStringContainsString('manually-corrupted-line', (string) file_get_contents($path));
         $this->assertSame(['recent'], array_column($this->registry()->entries(), 'revision'));
     }
-
-
 }

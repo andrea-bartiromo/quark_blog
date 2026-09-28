@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Newsletter;
+use App\Models\NewsletterConsentEvent;
 use App\Services\NewsletterReconfirmationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class NewsletterController extends Controller
 {
@@ -54,14 +56,14 @@ class NewsletterController extends Controller
 
         if ($subscriber) {
             $last = $subscriber->consentEvents()
-                ->where('event_type', \App\Models\NewsletterConsentEvent::INITIAL_CONFIRMATION_SENT)
+                ->where('event_type', NewsletterConsentEvent::INITIAL_CONFIRMATION_SENT)
                 ->latest('occurred_at')
                 ->first();
 
             $cooldown = (int) config('newsletter.reconfirmation.manual_resend_cooldown_hours');
 
             if (! $last || ! $last->occurred_at->clone()->addHours($cooldown)->isFuture()) {
-                $subscriber->update(['token' => \Illuminate\Support\Str::random(64)]);
+                $subscriber->update(['token' => Str::random(64)]);
                 $service->sendInitialConfirmation($subscriber->fresh());
             }
         }

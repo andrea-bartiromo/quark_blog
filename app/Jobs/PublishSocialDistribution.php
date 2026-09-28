@@ -36,6 +36,7 @@ class PublishSocialDistribution implements ShouldQueue
 
             if ($row->attempt_count >= (int) config('social_distribution.max_attempts', 3)) {
                 $row->update(['status' => SocialPublication::STATUS_FAILED]);
+
                 return null;
             }
 

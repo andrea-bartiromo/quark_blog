@@ -11,9 +11,13 @@ class SearchConsoleCoverageIssue extends Model
     use HasFactory;
 
     public const CLASS_EXPECTED = 'expected';
+
     public const CLASS_REVIEW = 'review';
+
     public const CLASS_FIX = 'fix';
+
     public const CLASS_INTENTIONAL = 'intentional_exclusion';
+
     public const CLASS_EDITORIAL = 'editorial_review';
 
     protected $fillable = ['coverage_import_id', 'reason', 'source', 'validation', 'page_count', 'page_url', 'audit', 'classification', 'recommendation'];

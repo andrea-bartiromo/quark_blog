@@ -16,9 +16,13 @@ use Illuminate\Support\Collection;
 class EditorialOpportunityDecisionService
 {
     public const HIGH = 'high_editorial_review';
+
     public const MEDIUM = 'medium_improvement';
+
     public const MONITOR = 'monitor';
+
     public const NO_ACTION = 'no_action';
+
     public const VERIFY = 'verify_data';
 
     public function __construct(
@@ -141,8 +145,11 @@ class EditorialOpportunityDecisionService
         $query = $this->normalize($query);
         foreach (config('search-console.brand_terms', []) as $term) {
             $term = $this->normalize((string) $term);
-            if ($term !== '' && str_contains($query, $term)) return true;
+            if ($term !== '' && str_contains($query, $term)) {
+                return true;
+            }
         }
+
         return false;
     }
 

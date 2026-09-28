@@ -9,9 +9,13 @@ use Throwable;
 class SecondReadOpportunityProvider
 {
     private const LIMIT = 50;
+
     private const MIN_IMPRESSIONS = 20;
+
     private const WEAK_RATE = 0.10;
+
     private const STRONG_RATE = 0.25;
+
     private const MIN_STRONG_READS = 5;
 
     public function __construct(private readonly ContinuationAnalyticsService $analytics) {}

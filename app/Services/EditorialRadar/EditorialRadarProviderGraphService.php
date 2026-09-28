@@ -2,9 +2,9 @@
 
 namespace App\Services\EditorialRadar;
 
+use App\Services\EditorialRadar\Providers\AttributionOpportunityProvider;
 use App\Services\EditorialRadar\Providers\SearchConsoleOpportunityProvider;
 use App\Services\EditorialRadar\Providers\SecondReadOpportunityProvider;
-use App\Services\EditorialRadar\Providers\AttributionOpportunityProvider;
 use Illuminate\Support\Collection;
 
 /**

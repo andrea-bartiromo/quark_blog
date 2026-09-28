@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Article;
 use App\Models\ArticleContinuationEvent;
+use App\Models\User;
 use App\Services\EditorialRadar\Providers\SecondReadOpportunityProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ class SecondReadRadarProviderTest extends TestCase
 
     public function test_weak_signal_is_suppressed_and_explainable_threshold_is_emitted(): void
     {
-        $author = \App\Models\User::factory()->create(['role' => 'author']);
+        $author = User::factory()->create(['role' => 'author']);
         $source = Article::withoutEvents(fn () => Article::create([
             'user_id' => $author->id, 'title' => 'Second Read source',
             'slug' => 'second-read-source', 'body' => '<p>Corpo.</p>',
@@ -44,7 +45,7 @@ class SecondReadRadarProviderTest extends TestCase
 
     public function test_output_limit_is_applied_after_threshold_selection(): void
     {
-        $author = \App\Models\User::factory()->create(['role' => 'author']);
+        $author = User::factory()->create(['role' => 'author']);
         $createArticle = fn (string $slug) => Article::withoutEvents(fn () => Article::create([
             'user_id' => $author->id,
             'title' => $slug,
