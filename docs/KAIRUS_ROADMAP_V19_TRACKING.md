@@ -60,12 +60,19 @@ ripristino.
    browser Chromium e workflow di sicurezza deploy/backup.
 4. Seconda run CI verde di conferma prima di qualsiasi merge funzionale.
 5. Prompt 501–700: baseline CWV/screenshot, smoke produzione, WCAG, SEO, media, categorie e gate Turing/Museo da rieseguire o chiudere con evidenza.
-6. **Nuovo (27/09)**: `./vendor/bin/pint --test` su `main` (`e469a5d`) fallisce su
-   28 file applicativi/di test (fixer di stile, non logica) — nessuna correzione
-   applicata in questo blocco (avrebbe richiesto una PR funzionale piccola e
-   dedicata, fuori scope per un blocco read-only). Verifica di stile da rieseguire
-   e correggere con una PR draft singola e mirata, separata da qualunque altra
-   modifica.
+6. **Aggiornato (28/09)**: `./vendor/bin/pint --test` falliva su `main` (`e469a5d`)
+   su 28 file applicativi/di test (fixer di stile, non logica). Corretto in
+   [PR #680](https://github.com/andrea-bartiromo/quark_blog/pull/680) (draft,
+   non mergiata): solo le correzioni automatiche di `pint` sugli stessi 28 file,
+   nessuna modifica di logica. `php -l` pulito su tutti i file; `pint --test`
+   dopo la correzione: `passed`. Suite di test locale (`php artisan test`,
+   SQLite in-memory) eseguita per intero su `main` e sul branch della PR:
+   risultato identico in entrambi i casi (5319 test, 5304 passati, 2 falliti
+   pre-esistenti e non correlati — `ProjectModelTest`/`ProjectTaskControllerTest`,
+   riconfermati falliti anche su `main` non modificato — 13 skippati). CI
+   GitHub Actions resta non verificabile da questa sessione (stesso blocco di
+   quota, invariato); nessuna run CI osservata per questa PR. PR non mergiata,
+   in attesa di verifica umana con CI disponibile.
 7. **Registro esito ripristino CI** (prompt 713): quando un job osserverà per la
    prima volta `billable time > 0`, registrare qui: data/ora UTC, workflow, run id,
    esito, link — prima riga della sezione "Controlli non eseguiti" sopra.
