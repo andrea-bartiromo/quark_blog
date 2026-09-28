@@ -44,8 +44,14 @@ class NewsletterTrackingController extends Controller
 
     public function click(Request $request, string $subscriber, string $article)
     {
+        // Stesso scope già applicato da ArticleController::show() sulla
+        // pagina reale: senza published() qui, un id numerico di un
+        // articolo bozza/programmato rivelerebbe il suo slug nel redirect
+        // (Location header) a chiunque, anche se la pagina di destinazione
+        // risponde poi 404 — lo slug da solo è già un'informazione
+        // editoriale non pubblica.
         $articleModel = ctype_digit($article)
-            ? Article::query()->find((int) $article)
+            ? Article::published()->find((int) $article)
             : null;
 
         if ($articleModel === null) {
