@@ -1,17 +1,19 @@
 # Roadmap v19 — tracking operativo
 
-> **Blocco infrastrutturale trasversale — CI (2026-09-22, riconfermato 2026-09-27).**
+> **Blocco infrastrutturale trasversale — CI (2026-09-22, riconfermato 2026-09-28).**
 > Tutti i job GitHub Actions osservati sui push a `main` falliscono prima
-> dell'avvio di qualsiasi step. Riconferma del 27/09 con evidenza più precisa:
-> `run_duration_ms` fra 3 e 39 secondi ma **billable time `0 ms` su ogni job**
-> (verificato via API usage), check-run con `output.title/summary/text` vuoti su
-> tutti e nessun log scaricabile (`HTTP 404`). Il pattern (0 ms fatturati) indica
-> che i job non vengono mai dispatchati a un runner — coerente con un blocco di
-> quota/spesa Actions a livello di account, non con un problema nei workflow o nel
-> codice. Interruzione continuativa confermata su almeno 5 giorni (22–27/09), su
-> tutti i 10 workflow attivi, senza eccezioni. **Test/CI non eseguiti per
-> indisponibilità quota GitHub Actions; verifica obbligatoria al ripristino.**
-> Nessuna conclusione sul codice funzionale è quindi possibile. Dettaglio completo:
+> dell'avvio di qualsiasi step. Riconferma del 28/09, dopo il merge umano
+> delle PR #680/#681/#682: le run si sono avviate (non più "bloccate" in
+> apparenza, ora concludono `failure` in ~4 secondi), ma **billable time resta
+> `0 ms` su ogni job** (verificato via API usage sulla run `36438319930` e
+> altre sullo stesso push) e i check-run hanno `output.title/summary/text`
+> vuoti — stesso pattern esatto delle riconferme precedenti: i job non
+> vengono mai dispatchati a un runner. La conclusione "failure" non riflette
+> quindi un fallimento reale dei test: è lo stesso blocco di quota/spesa
+> Actions a livello di account, solo con un esito superficiale diverso
+> (fallimento immediato invece di stallo). **Nessuna run CI ha mai
+> effettivamente eseguito codice su questo repository dal 22/09.** Verifica
+> obbligatoria al ripristino. Dettaglio completo:
 > `docs/operations/ROADMAP_V19_MILESTONE_P0_CI_RECOVERY_701_720.md`.
 
 Questo è il tracking del programma Roadmap v19. Il precedente
@@ -49,7 +51,7 @@ ripristino.
 | 821–840 (Blocco 7) | **Rinviato**: primo cluster/newsletter/partnership richiedono segnali reali (query, seconde letture, dati Search Console) — stesso limite "nessun DB popolato"/nessun dato analytics osservabile da qui | — | Nessuna | Stesso limite del Blocco 4 | Rinviato a un ambiente con dati reali |
 | 861–880 (Blocco 9) | **Rinviato**: stato corpus Turing/Museo richiede contenuto reale — stesso limite "nessun DB popolato" (Blocco 4) | — | Nessuna | Stesso limite del Blocco 4 | Rinviato a un ambiente con contenuto reale |
 | 881–900 (Blocco 10, chiusura ciclo 701–900) | Ciclo chiuso: nessuna PR draft aperta (CI non verificabile), coda priorità a 10 voci con separazione P0/P1/P2/gate-umano/fuori-perimetro, tre sintesi per owner/editore/tecnico, sintesi SEO e visuale/accessibilità esplicitamente senza dati reali, stato di chiusura dichiarato "CI ancora bloccata" (899), prompt 900 non applicabile | Commit diretto su `main` (solo documentazione read-only) | Verifica statica/documentale; nessuna esecuzione; test/CI NON_VERIFICATI | Ripristino quota GitHub Actions resta il singolo blocco che sblocca a cascata la maggior parte della coda priorità | Ciclo 701–900 concluso; prossimo ciclo da definire dal proprietario del progetto |
-| 901–1200 (ciclo autonomo notturno) | Suite locale stabilizzata e confrontata (GITHUB_TOKEN presente/assente); mappatura dipendenze esterne (solo 2 punti HTTP reali nell'intera app, entrambi isolati); hook modello (10 file, nessun side effect non controllato oltre al già noto); contratti di visibilità/ricerca/JSON-LD riconfermati maturi e già ben testati (24 test dedicati su TrovaEntitySearchService, 15 file *StructuredDataTest*); route admin/redazione confermate dietro middleware auth; igiene repository verificata senza azioni distruttive. **Trovato e corretto un bypass reale**: `NewsletterTrackingController::click()` rivelava lo slug di articoli draft/scheduled nel redirect — [PR #682](https://github.com/andrea-bartiromo/quark_blog/pull/682) (draft). Tetto di 3 PR draft raggiunto (#680, #681, #682): nessuna PR ulteriore aperta, cantieri restanti trattati solo con diagnosi/piano | 3 PR draft aperte, nessuna mergiata; commit di tracking diretti su `main` (solo documentazione read-only) | Verifica statica + suite locale reale (SQLite in-memory) per ogni modifica; nessuna esecuzione CI; test/CI NON_VERIFICATI | CI GitHub Actions ancora non verificabile (stesso blocco di quota); produzione e DB reale restano irraggiungibili da questa sessione — nessun audit "zero risultati" prodotto | Ordine di merge proposto al ritorno CI: #682 (sicurezza) → #681 (stabilità test) → #680 (stile) |
+| 901–1200 (ciclo autonomo notturno) | Suite locale stabilizzata e confrontata (GITHUB_TOKEN presente/assente); mappatura dipendenze esterne (solo 2 punti HTTP reali nell'intera app, entrambi isolati); hook modello (10 file, nessun side effect non controllato oltre al già noto); contratti di visibilità/ricerca/JSON-LD riconfermati maturi e già ben testati (24 test dedicati su TrovaEntitySearchService, 15 file *StructuredDataTest*); route admin/redazione confermate dietro middleware auth; igiene repository verificata senza azioni distruttive. **Trovato e corretto un bypass reale**: `NewsletterTrackingController::click()` rivelava lo slug di articoli draft/scheduled nel redirect — [PR #682](https://github.com/andrea-bartiromo/quark_blog/pull/682). **Aggiornamento 28/09, pomeriggio**: il proprietario ha mergiato le tre PR (#682, poi #681, poi #680 — stesso ordine proposto). `main` sincronizzato in locale, nessun conflitto; suite locale completa sul `main` risultante: **5320 test, 5307 passati, 0 falliti, 13 skippati**; `pint --test`: `passed`. Le run CI innescate dal merge restano però nello stesso blocco di quota già noto (billable `0 ms` su ogni job, verificato via API su questi push) — la conclusione "failure" mostrata da GitHub non riflette un'esecuzione reale dei test | 3 PR **mergiate** (non da questa sessione); commit di tracking diretti su `main` (solo documentazione read-only) | Verifica statica + suite locale reale (SQLite in-memory) sul `main` post-merge; CI innescata dal merge ma ancora a 0 ms fatturati — non un'esecuzione reale; test/CI NON_VERIFICATI | CI GitHub Actions ancora non verificabile nella sostanza (stesso blocco di quota, ora visibile anche sui push a `main`); produzione e DB reale restano irraggiungibili da questa sessione — nessun audit "zero risultati" prodotto | Nessuna PR draft residua di questo ciclo; prossimo passo è il ripristino reale della quota Actions, poi due run verdi di conferma sul `main` post-merge |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
@@ -72,8 +74,9 @@ ripristino.
    pre-esistenti e non correlati — `ProjectModelTest`/`ProjectTaskControllerTest`,
    riconfermati falliti anche su `main` non modificato — 13 skippati). CI
    GitHub Actions resta non verificabile da questa sessione (stesso blocco di
-   quota, invariato); nessuna run CI osservata per questa PR. PR non mergiata,
-   in attesa di verifica umana con CI disponibile.
+   quota, invariato); nessuna run CI osservata per questa PR al momento
+   dell'apertura. **Aggiornamento 28/09 pomeriggio: mergiata dal proprietario
+   — vedi punto 10 per l'esito CI osservato sul push a `main`.**
 7. **Nuovo (28/09)**: diagnosticati e corretti i 2 fallimenti pre-esistenti
    citati al punto 6 (`ProjectModelTest::test_a_development_task_can_store_github_sync_fields`,
    `ProjectTaskControllerTest::test_task_form_shows_readable_github_sync_state`).
@@ -93,7 +96,9 @@ ripristino.
    factory/schema. Verificato: entrambi i test passano con `GITHUB_TOKEN`
    presente; suite locale completa 5319 test/5306 passati/0 falliti/13
    skippati (prima: 5304/2). CI GitHub Actions resta non verificabile;
-   nessuna run osservata per questa PR.
+   nessuna run osservata per questa PR al momento dell'apertura.
+   **Aggiornamento 28/09 pomeriggio: mergiata dal proprietario — vedi punto
+   10 per l'esito CI osservato sul push a `main`.**
 8. **Registro esito ripristino CI** (prompt 713): quando un job osserverà per la
    prima volta `billable time > 0`, registrare qui: data/ora UTC, workflow, run id,
    esito, link — prima riga della sezione "Controlli non eseguiti" sopra.
@@ -107,10 +112,25 @@ ripristino.
    invece di ricadere sul fallback già esistente verso `notizie`); revert
    verificato (il test fallisce senza la correzione, passa con essa).
    Corretto in [PR #682](https://github.com/andrea-bartiromo/quark_blog/pull/682)
-   (draft, non mergiata): `Article::published()->find()`, stesso scope già
-   usato da `ArticleController::show()`. Suite locale completa: 5320
-   test/5305 passati/2 falliti pre-esistenti e non correlati (gli stessi
-   del punto 7, non toccati)/13 skippati. CI GitHub Actions non
-   verificabile; nessuna run osservata per questa PR.
+   (**mergiata** dal proprietario il 28/09 pomeriggio): `Article::published()->find()`,
+   stesso scope già usato da `ArticleController::show()`. Suite locale completa
+   al momento della PR: 5320 test/5305 passati/2 falliti pre-esistenti e non
+   correlati (gli stessi del punto 7)/13 skippati.
+10. **Nuovo (28/09, pomeriggio)**: il proprietario ha mergiato #682, #681 e
+    #680 (in quest'ordine) direttamente da GitHub. `main` locale
+    sincronizzato senza conflitti (fast-forward). Suite locale completa sul
+    `main` risultante: **5320 test, 5307 passati, 0 falliti, 13 skippati**;
+    `pint --test`: `passed`. Le tre run CI innescate da questi push (workflow
+    `Tests`, `Browser Tests`, `Content Clusters MariaDB`, `Communication
+    Delivery MariaDB`, `Backup Restore`, ecc.) sono state osservate
+    direttamente: `status: completed`, `conclusion: failure` in ~4 secondi,
+    ma **billable time `0 ms` su ogni job** (verificato via
+    `get_workflow_run_usage` sulla run `36438319930` e altre sullo stesso
+    push) e `output.title/summary/text` vuoti sul check-run (verificato via
+    `get_check_run` sul job `108981918181`, "PHP 8.4"). Stesso pattern
+    esatto del blocco già registrato in cima a questo documento: i job non
+    vengono mai dispatchati a un runner. **La CI non ha quindi mai
+    effettivamente eseguito il codice mergiato — il merge non è stato
+    verificato da CI, solo dalla suite locale di questa sessione.**
 
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
