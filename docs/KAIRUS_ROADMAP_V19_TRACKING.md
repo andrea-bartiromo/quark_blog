@@ -73,7 +73,27 @@ ripristino.
    GitHub Actions resta non verificabile da questa sessione (stesso blocco di
    quota, invariato); nessuna run CI osservata per questa PR. PR non mergiata,
    in attesa di verifica umana con CI disponibile.
-7. **Registro esito ripristino CI** (prompt 713): quando un job osserverà per la
+7. **Nuovo (28/09)**: diagnosticati e corretti i 2 fallimenti pre-esistenti
+   citati al punto 6 (`ProjectModelTest::test_a_development_task_can_store_github_sync_fields`,
+   `ProjectTaskControllerTest::test_task_form_shows_readable_github_sync_state`).
+   Causa: `ProjectTask::booted()` (`saved`) invoca `ProjectTaskGithubSyncService`
+   per ogni task Sviluppo con `github_branch` impostato; la guardia del
+   servizio si disattiva perché `GITHUB_TOKEN` è presente nel process env di
+   questa sessione (integrazione GitHub del sandbox, non nel `.env`
+   dell'app), facendo partire chiamate reali verso `api.github.com` per
+   branch fittizi inesistenti — il servizio azzera correttamente i campi PR
+   quando rileva che il branch non esiste, sovrascrivendo i valori della
+   fixture. Problema di ambiente/fixture, non regressione applicativa: il
+   test gemello nello stesso file aveva già l'isolamento corretto dallo
+   stesso commit di origine (2026-08-26), questi due no. Corretto in
+   [PR #681](https://github.com/andrea-bartiromo/quark_blog/pull/681)
+   (draft, non mergiata), distinta dalla #680: solo `Http::fake()` aggiunto
+   a inizio dei due test, nessuna modifica a servizio/modello/config/
+   factory/schema. Verificato: entrambi i test passano con `GITHUB_TOKEN`
+   presente; suite locale completa 5319 test/5306 passati/0 falliti/13
+   skippati (prima: 5304/2). CI GitHub Actions resta non verificabile;
+   nessuna run osservata per questa PR.
+8. **Registro esito ripristino CI** (prompt 713): quando un job osserverà per la
    prima volta `billable time > 0`, registrare qui: data/ora UTC, workflow, run id,
    esito, link — prima riga della sezione "Controlli non eseguiti" sopra.
 
