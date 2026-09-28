@@ -1,7 +1,7 @@
 <?php
 
-use App\Services\SocialDistribution\FakeSocialProvider;
 use App\Services\SocialDistribution\FacebookSocialProvider;
+use App\Services\SocialDistribution\FakeSocialProvider;
 
 return [
     'enabled' => (bool) env('SOCIAL_DISTRIBUTION_ENABLED', false),

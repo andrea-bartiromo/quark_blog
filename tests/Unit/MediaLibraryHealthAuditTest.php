@@ -9,8 +9,8 @@ use App\Services\MediaLibraryHealthAudit;
 use App\Services\MediaReferenceService;
 use App\Services\MediaWebpAuditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\UsesIsolatedPublicPath;
 use Tests\Concerns\UsesIsolatedMediaPublicRoot;
+use Tests\Concerns\UsesIsolatedPublicPath;
 use Tests\TestCase;
 
 /**

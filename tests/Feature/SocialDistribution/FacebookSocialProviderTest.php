@@ -55,6 +55,7 @@ class FacebookSocialProviderTest extends TestCase
         $this->assertSame('page-123_456', $result->remoteId);
         Http::assertSent(function (Request $request) {
             $data = $request->data();
+
             return str_ends_with($request->url(), '/v23.0/page-123/feed')
                 && str_contains($data['message'], 'Titolo Facebook')
                 && str_contains($data['link'], 'utm_source=facebook')

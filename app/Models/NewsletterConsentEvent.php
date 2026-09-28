@@ -14,10 +14,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class NewsletterConsentEvent extends Model
 {
     public const INITIAL_CONFIRMATION_SENT = 'initial_confirmation_sent';
+
     public const REMINDER_SENT = 'reminder_sent';
+
     public const CONFIRMED = 'confirmed';
+
     public const DELETED_UNCONFIRMED = 'deleted_unconfirmed';
+
     public const SEND_FAILED = 'send_failed';
+
     public const PROCESS_SKIPPED = 'process_skipped';
 
     public function newsletter(): BelongsTo

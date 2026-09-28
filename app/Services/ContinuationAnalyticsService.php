@@ -170,8 +170,7 @@ class ContinuationAnalyticsService
         ?\DateTimeInterface $until = null,
         int $limit = 50,
         ?callable $filter = null
-    ): Collection
-    {
+    ): Collection {
         $counts = ArticleContinuationEvent::query()
             ->selectRaw('source_article_id, event_type, COUNT(*) as total')
             ->when($since, fn ($query) => $query->where('created_at', '>=', $since))

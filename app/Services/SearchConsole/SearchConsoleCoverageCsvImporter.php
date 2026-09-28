@@ -43,12 +43,13 @@ class SearchConsoleCoverageCsvImporter
             while (($record = fgetcsv($handle, null, ',', '"', '')) !== false) {
                 $line++;
                 if (count($rows) >= self::MAX_ROWS) {
-                    $errors[] = "Limite di ".self::MAX_ROWS.' righe raggiunto.';
+                    $errors[] = 'Limite di '.self::MAX_ROWS.' righe raggiunto.';
                     break;
                 }
                 $parsed = $this->parse($record, $columns);
                 if ($parsed === null) {
                     $errors[] = "Riga {$line} non valida, scartata.";
+
                     continue;
                 }
                 $rows[] = $parsed;
@@ -82,6 +83,7 @@ class SearchConsoleCoverageCsvImporter
                     $audit = $this->eligibility->audit($row['page_url']);
                     $import->issues()->create([...$row, 'audit' => $audit, ...$this->classify($row, $audit)]);
                 }
+
                 return $import;
             });
 
@@ -103,9 +105,12 @@ class SearchConsoleCoverageCsvImporter
         foreach ($header as $index => $name) {
             $name = mb_strtolower(trim(ltrim((string) $name, "\xEF\xBB\xBF")));
             foreach ($aliases as $key => $values) {
-                if (in_array($name, $values, true)) $found[$key] = $index;
+                if (in_array($name, $values, true)) {
+                    $found[$key] = $index;
+                }
             }
         }
+
         return $found;
     }
 
@@ -114,8 +119,11 @@ class SearchConsoleCoverageCsvImporter
     {
         $reason = trim((string) ($record[$columns['reason']] ?? ''));
         $pages = filter_var($record[$columns['pages']] ?? null, FILTER_VALIDATE_INT);
-        if ($reason === '' || $pages === false || $pages < 0) return null;
+        if ($reason === '' || $pages === false || $pages < 0) {
+            return null;
+        }
         $value = fn (string $key) => isset($columns[$key]) && trim((string) ($record[$columns[$key]] ?? '')) !== '' ? mb_substr(trim((string) $record[$columns[$key]]), 0, $key === 'url' ? 500 : 120) : null;
+
         return ['reason' => mb_substr($reason, 0, 500), 'source' => $value('source'), 'validation' => $value('validation'), 'page_count' => $pages, 'page_url' => $value('url')];
     }
 
@@ -141,6 +149,7 @@ class SearchConsoleCoverageCsvImporter
             if ($audit['http_status'] !== 200 || rtrim((string) $audit['canonical'], '/') !== rtrim((string) $row['page_url'], '/') || str_contains((string) $audit['robots'], 'noindex')) {
                 return ['classification' => SearchConsoleCoverageIssue::CLASS_REVIEW, 'recommendation' => 'L’URL non supera il confronto tecnico (HTTP, canonical o robots): verificare manualmente; nessuna correzione automatica.'];
             }
+
             return ['classification' => SearchConsoleCoverageIssue::CLASS_EDITORIAL, 'recommendation' => 'Verificare che ogni URL di dettaglio sia pubblico e canonico; poi valutare qualità, collegamenti interni e valore editoriale.'];
         }
         if (str_contains($reason, 'reindirizzamento') || str_contains($reason, 'page with redirect') || str_contains($reason, 'canonical appropriato') || str_contains($reason, 'alternate page with proper canonical tag')) {
@@ -155,6 +164,7 @@ class SearchConsoleCoverageCsvImporter
         if (str_contains($reason, 'canonica diversa') || str_contains($reason, 'duplicata') || str_contains($reason, 'google chose different canonical') || str_contains($reason, 'duplicate')) {
             return ['classification' => SearchConsoleCoverageIssue::CLASS_REVIEW, 'recommendation' => 'Confrontare URL, canonical e sitemap: non applicare correzioni automatiche.'];
         }
+
         return ['classification' => SearchConsoleCoverageIssue::CLASS_REVIEW, 'recommendation' => 'Dati insufficienti per una correzione automatica: classificare manualmente dopo la verifica.'];
     }
 }

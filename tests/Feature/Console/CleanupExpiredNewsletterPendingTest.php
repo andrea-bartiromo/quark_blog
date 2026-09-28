@@ -5,9 +5,9 @@ namespace Tests\Feature\Console;
 use App\Models\Newsletter;
 use App\Models\NewsletterConsentEvent;
 use App\Models\NewsletterReconfirmation;
-use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -81,7 +81,7 @@ class CleanupExpiredNewsletterPendingTest extends TestCase
 
     public function test_legacy_command_remains_registered_but_is_not_scheduled_separately(): void
     {
-        $this->assertArrayHasKey('newsletter:reconfirmation-cleanup', \Illuminate\Support\Facades\Artisan::all());
+        $this->assertArrayHasKey('newsletter:reconfirmation-cleanup', Artisan::all());
 
         $event = collect(app(Schedule::class)->events())
             ->first(fn ($event) => str_contains((string) ($event->command ?? ''), 'newsletter:reconfirmation-process'));

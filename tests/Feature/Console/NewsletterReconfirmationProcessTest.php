@@ -9,6 +9,7 @@ use App\Services\NewsletterReconfirmationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class NewsletterReconfirmationProcessTest extends TestCase
@@ -20,8 +21,8 @@ class NewsletterReconfirmationProcessTest extends TestCase
         return Newsletter::create([
             'email' => $email,
             'confirmed' => false,
-            'token' => \Illuminate\Support\Str::random(64),
-            'unsubscribe_token' => \Illuminate\Support\Str::random(32),
+            'token' => Str::random(64),
+            'unsubscribe_token' => Str::random(32),
         ]);
     }
 

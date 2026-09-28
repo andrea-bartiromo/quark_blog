@@ -19,7 +19,9 @@ class SearchConsoleCoverageController extends Controller
         $imports = SearchConsoleCoverageImport::query()->latest('observed_at')->get();
         $selected = $request->filled('import') ? $imports->firstWhere('id', (int) $request->input('import')) : $imports->first();
         $classification = $request->input('classification');
-        if (! array_key_exists((string) $classification, SearchConsoleCoverageIssue::classificationLabels())) $classification = null;
+        if (! array_key_exists((string) $classification, SearchConsoleCoverageIssue::classificationLabels())) {
+            $classification = null;
+        }
         $issues = $selected ? $selected->issues()->when($classification, fn ($q) => $q->where('classification', $classification))->orderBy('classification')->orderByDesc('page_count')->get() : collect();
 
         return view('admin.search-console-coverage.index', compact('imports', 'selected', 'issues', 'classification'));
@@ -34,9 +36,14 @@ class SearchConsoleCoverageController extends Controller
     {
         $file = $request->file('csv');
         $result = $importer->import($file->getRealPath(), $request->string('property')->toString(), Carbon::parse($request->input('observed_at')), $file->getClientOriginalName());
-        if ($result['imported'] === 0) return back()->withErrors(['csv' => implode(' ', $result['errors'])]);
+        if ($result['imported'] === 0) {
+            return back()->withErrors(['csv' => implode(' ', $result['errors'])]);
+        }
         $message = "Import Coverage completato: {$result['imported']} righe.";
-        if ($result['errors'] !== []) $message .= ' '.count($result['errors']).' righe scartate.';
+        if ($result['errors'] !== []) {
+            $message .= ' '.count($result['errors']).' righe scartate.';
+        }
+
         return redirect()->route('admin.search-console-coverage', ['import' => $result['import']->id])->with('status', $message);
     }
 }

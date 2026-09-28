@@ -40,7 +40,7 @@ class SocialProviderContractTest extends TestCase
         $this->assertStringNotContainsString('token', strtolower($serialized));
         $this->assertStringNotContainsString('secret', strtolower($serialized));
 
-        $provider = new FakeSocialProvider();
+        $provider = new FakeSocialProvider;
         $first = $provider->publishArticleDistribution($payload, $publication->event_key);
         $second = $provider->publishArticleDistribution($payload, $publication->event_key);
         $this->assertSame($first->remoteId, $second->remoteId);

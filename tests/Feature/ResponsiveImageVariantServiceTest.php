@@ -297,5 +297,4 @@ class ResponsiveImageVariantServiceTest extends TestCase
         $this->assertStringNotContainsString('served-480w.webp', $resolved['srcset']);
         $this->assertStringContainsString('served-960w.webp', $resolved['srcset']);
     }
-
 }

@@ -68,6 +68,7 @@ class SearchConsoleCoverageCsvImporterTest extends TestCase
     {
         $path = tempnam(sys_get_temp_dir(), 'coverage-');
         file_put_contents($path, $contents);
+
         return $path;
     }
 }

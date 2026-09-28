@@ -36,8 +36,7 @@ class ArticlePublishedEventTest extends TestCase
         $article->update(['title' => 'Titolo aggiornato dopo publish']);
 
         Event::assertDispatchedTimes(ArticlePublished::class, 1);
-        Event::assertDispatched(ArticlePublished::class, fn ($event) =>
-            $event->article->is($article) && str_starts_with($event->eventKey, 'article:'.$article->id.':published:')
+        Event::assertDispatched(ArticlePublished::class, fn ($event) => $event->article->is($article) && str_starts_with($event->eventKey, 'article:'.$article->id.':published:')
         );
     }
 

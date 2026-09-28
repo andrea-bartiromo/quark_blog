@@ -37,10 +37,14 @@ class SearchConsoleCoverageUrlEligibility
     public function audit(?string $url): array
     {
         $empty = ['visibility' => 'unknown', 'http_status' => null, 'canonical' => null, 'robots' => null, 'in_sitemap' => null];
-        if ($url === null || $url === '') return $empty;
+        if ($url === null || $url === '') {
+            return $empty;
+        }
         $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
         $urlHost = parse_url($url, PHP_URL_HOST);
-        if ($urlHost !== null && $appHost !== null && strcasecmp($urlHost, $appHost) !== 0) return $empty;
+        if ($urlHost !== null && $appHost !== null && strcasecmp($urlHost, $appHost) !== 0) {
+            return $empty;
+        }
         $path = '/'.ltrim((string) parse_url($url, PHP_URL_PATH), '/');
         $knownStatic = collect($this->inventory->pages())->pluck('sample_url')->filter()->map(fn ($value) => '/'.ltrim((string) parse_url($value, PHP_URL_PATH), '/'));
         $visibility = $knownStatic->contains($path) ? 'public' : 'unknown';
@@ -57,7 +61,9 @@ class SearchConsoleCoverageUrlEligibility
         if (preg_match('#^/autore/(\d+)$#', $path, $matches) === 1) {
             $visibility = User::query()->whereKey($matches[1])->whereHas('articles', fn ($query) => $query->published())->exists() ? 'public' : 'not_public';
         }
-        if ($visibility !== 'public') return [...$empty, 'visibility' => $visibility];
+        if ($visibility !== 'public') {
+            return [...$empty, 'visibility' => $visibility];
+        }
 
         $response = $this->fetcher->fetch($url);
         $html = (string) $response->getContent();

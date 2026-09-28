@@ -9,9 +9,9 @@ use App\Models\Article;
 use App\Models\SocialPublication;
 use App\Models\User;
 use App\Services\SocialDistribution\FakeSocialProvider;
+use App\Services\SocialDistribution\SocialArticlePayloadFactory;
 use App\Services\SocialDistribution\SocialProviderException;
 use App\Services\SocialDistribution\SocialProviderRegistry;
-use App\Services\SocialDistribution\SocialArticlePayloadFactory;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -118,7 +118,7 @@ class PublishSocialDistributionJobTest extends TestCase
     public function test_retryable_failure_is_reclaimed_once_and_can_then_succeed(): void
     {
         $publication = $this->publication();
-        $provider = new FakeSocialProvider();
+        $provider = new FakeSocialProvider;
         $provider->nextFailure = new SocialProviderException('rate_limited', true);
         $this->app->instance(FakeSocialProvider::class, $provider);
         $job = new PublishSocialDistribution($publication->id);
@@ -141,7 +141,7 @@ class PublishSocialDistributionJobTest extends TestCase
     public function test_non_retryable_failure_is_terminal_and_sanitized(): void
     {
         $publication = $this->publication();
-        $provider = new FakeSocialProvider();
+        $provider = new FakeSocialProvider;
         $provider->nextFailure = new SocialProviderException('token_expired', false);
         $this->app->instance(FakeSocialProvider::class, $provider);
 
@@ -159,7 +159,7 @@ class PublishSocialDistributionJobTest extends TestCase
     public function test_unexpected_exception_never_persists_its_message_or_secret(): void
     {
         $publication = $this->publication();
-        $provider = new FakeSocialProvider();
+        $provider = new FakeSocialProvider;
         $provider->nextFailure = new RuntimeException('access_token=super-secret-value');
         $this->app->instance(FakeSocialProvider::class, $provider);
 
