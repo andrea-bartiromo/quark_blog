@@ -58,6 +58,18 @@ class NewsletterTrackingTest extends TestCase
         $this->assertDatabaseCount('newsletter_clicks', 0);
     }
 
+    public function test_draft_article_link_falls_back_to_news_index_without_revealing_its_slug(): void
+    {
+        $subscriber = $this->subscriber();
+        $draft = $this->article(['status' => Article::STATUS_DRAFT, 'published_at' => null]);
+
+        $response = $this->get(route('newsletter.click', [$subscriber->id, $draft->id]));
+
+        $response->assertRedirect(route('notizie'));
+        $this->assertStringNotContainsString($draft->slug, (string) $response->headers->get('Location'));
+        $this->assertDatabaseCount('newsletter_clicks', 0);
+    }
+
     public function test_deleted_article_link_falls_back_to_news_index(): void
     {
         $subscriber = $this->subscriber();
@@ -90,11 +102,11 @@ class NewsletterTrackingTest extends TestCase
         ]);
     }
 
-    private function article(): Article
+    private function article(array $overrides = []): Article
     {
         $user = User::factory()->create();
 
-        return Article::create([
+        return Article::create(array_merge([
             'user_id' => $user->id,
             'title' => 'Newsletter tracking article',
             'slug' => 'newsletter-tracking-article',
@@ -104,6 +116,6 @@ class NewsletterTrackingTest extends TestCase
             'status' => Article::STATUS_PUBLISHED,
             'read_minutes' => 1,
             'published_at' => now()->subMinute(),
-        ]);
+        ], $overrides));
     }
 }
