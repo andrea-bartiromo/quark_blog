@@ -75,7 +75,13 @@ class ArticleManualSourcesDetector
         $normalized = preg_replace('/[*_\\x60]+/u', '', $normalized) ?? '';
         $normalized = preg_replace('/[\\s\\x{00A0}]+/u', ' ', $normalized) ?? '';
         $normalized = mb_strtolower(trim($normalized), 'UTF-8');
-        $normalized = rtrim($normalized, ':');
+        // Punteggiatura finale ("Fonti.", "Fonti:", "Fonti;", o combinazioni
+        // con spazi) non deve far mancare il riconoscimento di un heading
+        // manuale altrimenti valido — un titolo redazionale con un punto
+        // fermo (bug osservato in produzione: <h3>Fonti.</h3> non
+        // riconosciuto, blocco automatico duplicato) è comunque lo stesso
+        // heading "Fonti".
+        $normalized = preg_replace('/[\\s.:;]+$/u', '', $normalized) ?? '';
 
         return in_array($normalized, ['fonti', 'fonti principali', 'fonti primarie'], true);
     }

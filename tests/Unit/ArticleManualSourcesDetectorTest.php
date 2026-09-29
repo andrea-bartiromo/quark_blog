@@ -21,9 +21,16 @@ class ArticleManualSourcesDetectorTest extends TestCase
             'html h2 with colon' => ['<h2 class="section-title">Fonti:</h2>'],
             'html h3 nested markup' => ['<h3><strong>Fonti principali</strong></h3>'],
             'html h6 primary sources' => ['<h6>Fonti primarie</h6>'],
+            'html h3 with trailing period (bug produzione)' => ['<h3 id="fonti">Fonti.</h3>'],
+            'html h2 with trailing semicolon' => ['<h2>Fonti;</h2>'],
+            'html h2 with mixed trailing punctuation and spaces' => ['<h2>Fonti . </h2>'],
+            'html h3 uppercase with period' => ['<h3>FONTI.</h3>'],
+            'html primary sources with trailing period' => ['<h4>Fonti primarie.</h4>'],
             'markdown atx' => ["## Fonti principali\n\n- Una fonte"],
             'markdown atx with colon' => ["###### Fonti:\n\n- Una fonte"],
+            'markdown atx with trailing period' => ["### Fonti.\n\n- Una fonte"],
             'markdown setext' => ["Fonti primarie\n----------------"],
+            'markdown setext with trailing period' => ["Fonti.\n----------------"],
         ];
     }
 

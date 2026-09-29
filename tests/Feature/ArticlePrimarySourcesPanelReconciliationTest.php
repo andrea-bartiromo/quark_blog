@@ -77,6 +77,25 @@ class ArticlePrimarySourcesPanelReconciliationTest extends TestCase
         $response->assertDontSee('href="https://example.com/fonte-primaria"', false);
     }
 
+    public function test_primary_sources_panel_is_suppressed_when_manual_heading_has_trailing_punctuation(): void
+    {
+        // Bug osservato in produzione (kairus.it/articolo/come-funziona-il-wi-fi-...):
+        // un heading manuale "Fonti." con punto fermo finale non veniva
+        // riconosciuto da ArticleManualSourcesDetector, e il pannello
+        // automatico compariva duplicato accanto a quello manuale.
+        $article = $this->publishedArticle([
+            'body' => '<h3 id="fonti">Fonti.</h3><p>Fonte manuale scritta direttamente nel corpo.</p>',
+            'primary_sources' => 'https://example.com/fonte-primaria',
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertSee('Fonte manuale scritta direttamente nel corpo.');
+        $response->assertDontSee('id="article-primary-sources-heading"', false);
+        $response->assertDontSee('href="https://example.com/fonte-primaria"', false);
+    }
+
     public function test_primary_sources_panel_stays_suppressed_when_manual_heading_present_and_primary_sources_is_null(): void
     {
         $article = $this->publishedArticle([
