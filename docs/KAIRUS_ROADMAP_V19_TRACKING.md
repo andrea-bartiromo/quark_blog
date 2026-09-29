@@ -132,5 +132,23 @@ ripristino.
     vengono mai dispatchati a un runner. **La CI non ha quindi mai
     effettivamente eseguito il codice mergiato — il merge non è stato
     verificato da CI, solo dalla suite locale di questa sessione.**
+11. **Nuovo (29/09)**: bug segnalato dal proprietario, osservato live su
+    `kairus.it/articolo/come-funziona-il-wi-fi-il-viaggio-invisibile-dei-dati-2`:
+    heading manuale `<h3 id="fonti">Fonti.</h3>` nel body non riconosciuto
+    da `ArticleManualSourcesDetector::isSourcesHeading()` (la normalizzazione
+    finale, `rtrim($normalized, ':')`, gestiva solo i due punti, non il
+    punto fermo né il punto e virgola) — il pannello automatico "Fonti
+    primarie" veniva quindi renderizzato comunque, duplicando il blocco
+    manuale. Corretto in [PR #683](https://github.com/andrea-bartiromo/quark_blog/pull/683)
+    (draft): `rtrim($normalized, ':')` sostituito da
+    `preg_replace('/[\s.:;]+$/u', '', $normalized)`, stesso confronto esatto
+    (`in_array` strict) sugli stessi tre valori riconosciuti. Revert
+    verificato (7 nuovi casi di test unitari più un test feature end-to-end
+    falliscono senza la correzione, passano con essa); riconfermato
+    esplicitamente che senza sezione manuale il pannello automatico continua
+    a comparire (test preesistente invariato). Nessuna modifica ai contenuti
+    del database. Suite locale completa: 5328 test (+8), 5315 passati, 0
+    falliti, 13 skippati. CI GitHub Actions non verificabile nella sostanza
+    (stesso blocco di quota, punto 10); nessuna run osservata per questa PR.
 
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
