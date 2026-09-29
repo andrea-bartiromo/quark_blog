@@ -52,6 +52,7 @@ ripristino.
 | 861–880 (Blocco 9) | **Rinviato**: stato corpus Turing/Museo richiede contenuto reale — stesso limite "nessun DB popolato" (Blocco 4) | — | Nessuna | Stesso limite del Blocco 4 | Rinviato a un ambiente con contenuto reale |
 | 881–900 (Blocco 10, chiusura ciclo 701–900) | Ciclo chiuso: nessuna PR draft aperta (CI non verificabile), coda priorità a 10 voci con separazione P0/P1/P2/gate-umano/fuori-perimetro, tre sintesi per owner/editore/tecnico, sintesi SEO e visuale/accessibilità esplicitamente senza dati reali, stato di chiusura dichiarato "CI ancora bloccata" (899), prompt 900 non applicabile | Commit diretto su `main` (solo documentazione read-only) | Verifica statica/documentale; nessuna esecuzione; test/CI NON_VERIFICATI | Ripristino quota GitHub Actions resta il singolo blocco che sblocca a cascata la maggior parte della coda priorità | Ciclo 701–900 concluso; prossimo ciclo da definire dal proprietario del progetto |
 | 901–1200 (ciclo autonomo notturno) | Suite locale stabilizzata e confrontata (GITHUB_TOKEN presente/assente); mappatura dipendenze esterne (solo 2 punti HTTP reali nell'intera app, entrambi isolati); hook modello (10 file, nessun side effect non controllato oltre al già noto); contratti di visibilità/ricerca/JSON-LD riconfermati maturi e già ben testati (24 test dedicati su TrovaEntitySearchService, 15 file *StructuredDataTest*); route admin/redazione confermate dietro middleware auth; igiene repository verificata senza azioni distruttive. **Trovato e corretto un bypass reale**: `NewsletterTrackingController::click()` rivelava lo slug di articoli draft/scheduled nel redirect — [PR #682](https://github.com/andrea-bartiromo/quark_blog/pull/682). **Aggiornamento 28/09, pomeriggio**: il proprietario ha mergiato le tre PR (#682, poi #681, poi #680 — stesso ordine proposto). `main` sincronizzato in locale, nessun conflitto; suite locale completa sul `main` risultante: **5320 test, 5307 passati, 0 falliti, 13 skippati**; `pint --test`: `passed`. Le run CI innescate dal merge restano però nello stesso blocco di quota già noto (billable `0 ms` su ogni job, verificato via API su questi push) — la conclusione "failure" mostrata da GitHub non riflette un'esecuzione reale dei test | 3 PR **mergiate** (non da questa sessione); commit di tracking diretti su `main` (solo documentazione read-only) | Verifica statica + suite locale reale (SQLite in-memory) sul `main` post-merge; CI innescata dal merge ma ancora a 0 ms fatturati — non un'esecuzione reale; test/CI NON_VERIFICATI | CI GitHub Actions ancora non verificabile nella sostanza (stesso blocco di quota, ora visibile anche sui push a `main`); produzione e DB reale restano irraggiungibili da questa sessione — nessun audit "zero risultati" prodotto | Nessuna PR draft residua di questo ciclo; prossimo passo è il ripristino reale della quota Actions, poi due run verdi di conferma sul `main` post-merge |
+| 1201–1500 (ciclo autonomo, Blocco 1 in profondità + audit mirati) | **Blocco 1** (correttezza #683/rilascio): verificato lo stato reale della PR #683 su GitHub; confermato il confronto esatto (`in_array` strict) del detector immune a falsi positivi ("Fonti consigliate" ecc.); mappati tutti i consumer di `ArticleManualSourcesDetector` — **trovato un secondo punto con lo stesso bug** (`EditorialQualityChecker::isSourcesHeadingLabel()`/`isDuplicateCheckSourcesHeadingLabel()`, stesso `trim()` limitato a `:`), impatto reale dimostrato (falso WARNING "Nessuna fonte identificabile" sullo stesso articolo del bug produzione). Deploy/release/backup/migration (`deploy.sh`) confermati invariati e corretti: fail-closed su migration pendenti, nessun backup SQLite illusorio su MariaDB, backup resta azione esplicita esterna. **Blocco 7** (newsletter/social): **trovato un rischio reale P0/P1** — `newsletter:send` è schedulato (`routes/console.php`, giovedì 9:00) e invia realmente la newsletter a tutti gli iscritti confermati con selezione articoli puramente algoritmica, **senza alcun gate di approvazione umana né feature flag** (a differenza della distribuzione social, correttamente dietro `social_distribution.enabled` e trigger solo admin, confermato nessuno scheduler). **Blocchi 2/3/4/6/8**: nessun CSV Search Console reale nel repository, nessun DB popolato, nessun accesso browser/produzione — audit su dati reali (opportunità SEO, articoli specifici, categorie, screenshot) strutturalmente non eseguibile da qui; registrato come gate, nessun risultato simulato | [PR #683](https://github.com/andrea-bartiromo/quark_blog/pull/683) **mergiata** (dal proprietario, solo primo commit); [PR #684](https://github.com/andrea-bartiromo/quark_blog/pull/684) draft, non mergiata (fix orfano del secondo commit, riaperto pulito da `main` dopo il merge parziale) | Revert-verifica per entrambi i fix; suite locale completa sul `main` post-#683: 5330 test, 5317 passati, 0 falliti, 13 skippati; test/CI NON_VERIFICATI | CI GitHub Actions non verificabile nella sostanza (invariato); nessun CSV/DB/rete/browser reale disponibile per i Blocchi 2/3/4/6/8; newsletter automatica non testabile end-to-end da qui (nessun invio reale eseguito, solo lettura codice) | P0: decisione owner su gate di approvazione per `newsletter:send` (vedi debito #12). P1: merge PR #684 al ritorno CI. Blocchi 2-4/6/8 riprendibili solo con CSV Search Console reale, DB popolato o accesso produzione |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
@@ -140,15 +141,60 @@ ripristino.
     punto fermo né il punto e virgola) — il pannello automatico "Fonti
     primarie" veniva quindi renderizzato comunque, duplicando il blocco
     manuale. Corretto in [PR #683](https://github.com/andrea-bartiromo/quark_blog/pull/683)
-    (draft): `rtrim($normalized, ':')` sostituito da
-    `preg_replace('/[\s.:;]+$/u', '', $normalized)`, stesso confronto esatto
-    (`in_array` strict) sugli stessi tre valori riconosciuti. Revert
-    verificato (7 nuovi casi di test unitari più un test feature end-to-end
-    falliscono senza la correzione, passano con essa); riconfermato
+    (**mergiata** dal proprietario il 29/09): `rtrim($normalized, ':')`
+    sostituito da `preg_replace('/[\s.:;]+$/u', '', $normalized)`, stesso
+    confronto esatto (`in_array` strict) sugli stessi tre valori riconosciuti.
+    Revert verificato (7 nuovi casi di test unitari più un test feature
+    end-to-end falliscono senza la correzione, passano con essa); riconfermato
     esplicitamente che senza sezione manuale il pannello automatico continua
     a comparire (test preesistente invariato). Nessuna modifica ai contenuti
-    del database. Suite locale completa: 5328 test (+8), 5315 passati, 0
-    falliti, 13 skippati. CI GitHub Actions non verificabile nella sostanza
-    (stesso blocco di quota, punto 10); nessuna run osservata per questa PR.
+    del database. Suite locale completa al momento della PR: 5328 test (+8),
+    5315 passati, 0 falliti, 13 skippati.
+12. **Nuovo (29/09, ciclo 1201–1500, item 1204)**: stesso identico bug
+    trovato in `EditorialQualityChecker::isSourcesHeadingLabel()` e
+    `isDuplicateCheckSourcesHeadingLabel()` — normalizzazioni locali separate
+    dal detector pubblico (per scelta di design già documentata), ma con lo
+    stesso `trim($normalized, " \t\n\r\0\x0B:：")` limitato ai due punti.
+    **Impatto**: lo stesso articolo del bug produzione otterrebbe un WARNING
+    "Nessuna fonte identificabile" nel pannello qualità editoriale invece di
+    PASS (falso negativo); `duplicateSourcesHeadingCheck()` sottostimerebbe
+    il conteggio di heading duplicate. **Evidenza**: 2 test dedicati,
+    revert-verificati (falliscono senza la correzione, passano con essa);
+    file completo 87/87; consumer correlati (audit command, controller,
+    gate UI, performance) 27/27 invariati. **Priorità**: P1 (falso negativo
+    editoriale, non un leak pubblico). **Owner suggerito**: tecnico (fix
+    meccanico, nessuna decisione editoriale). **Prossimo passo**: merge di
+    [PR #684](https://github.com/andrea-bartiromo/quark_blog/pull/684)
+    (draft) al ritorno CI — nota: era originariamente un secondo commit sul
+    branch di #683, pushato dopo che quella PR era già stata mergiata (solo
+    primo commit); riaperto pulito come PR distinta, cherry-pick su `main`
+    aggiornato, nessuna sovrapposizione. Suite locale completa su questa
+    base: 5330 test, 5317 passati, 0 falliti, 13 skippati.
+13. **Nuovo (29/09, ciclo 1201–1500, item 1381–1382)**: **rischio reale non
+    corretto, solo registrato** — `newsletter:send`
+    (`app/Console/Commands/SendWeeklyNewsletter.php`) è schedulato
+    settimanalmente (`routes/console.php`, giovedì 9:00 Europe/Rome,
+    `Schedule::command('newsletter:send')`, nessun flag `--dry-run`) e, se
+    eseguito, seleziona algoritmicamente 3 articoli più letti + 2 più
+    recenti e dispaccia `SendNewsletterJob` per **ogni** iscritto confermato
+    — **nessun gate di approvazione umana, nessun feature flag di
+    sicurezza**, a differenza della distribuzione social (dietro
+    `social_distribution.enabled`, falso di default, e triggerata solo da
+    un'azione admin — confermato nessuno `Schedule::command` equivalente per
+    il social). **Impatto**: se il cron di sistema sul host di produzione
+    invoca `schedule:run` (non verificabile da qui, nessun accesso host —
+    stesso limite già noto), la newsletter parte automaticamente senza
+    revisione editoriale del contenuto selezionato né conferma di invio.
+    **Evidenza**: lettura diretta di `routes/console.php:19-23` e
+    `SendWeeklyNewsletter.php` (nessun controllo di approvazione nel comando
+    né nel job `SendNewsletterJob`). **Priorità**: P0/P1 (rischio di invio
+    reale non presidiato, ma condizionato a un fattore non verificabile da
+    qui — il cron host). **Owner suggerito**: proprietario del progetto
+    (decisione prodotto: se/come introdurre un gate di approvazione,
+    ricalcando il pattern già in uso per il social). **Prossimo passo**:
+    nessuna correzione applicata in questo ciclo (avrebbe richiesto una
+    decisione editoriale sul flusso di approvazione, fuori perimetro per una
+    modifica meccanica) — richiede conferma esplicita del proprietario su
+    come procedere prima di qualunque PR.
 
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
