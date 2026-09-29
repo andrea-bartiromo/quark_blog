@@ -824,6 +824,28 @@ class EditorialQualityCheckerTest extends TestCase
         $this->assertSame('body_heading', $result->details['detected_in'] ?? null);
     }
 
+    /**
+     * Stesso bug osservato in produzione e corretto in
+     * App\Services\ArticleManualSourcesDetector (PR #683): un heading
+     * "Fonti." con punto fermo finale non veniva riconosciuto perché la
+     * normalizzazione qui gestiva solo ":"/"：", non "."/";". Coerenza fra
+     * i due servizi, stessa nozione di "sezione fonti manuale".
+     */
+    public function test_a_body_sources_heading_with_trailing_period_passes(): void
+    {
+        $article = $this->completeArticle([
+            'primary_sources' => null,
+            'body' => '<p>'.str_repeat('Testo scientifico reale e sostanzioso. ', 15).'</p>
+                <h3 id="fonti">Fonti.</h3>
+                <ul><li>Alan M. Turing, Computing Machinery and Intelligence, Mind (1950).</li></ul>',
+        ]);
+
+        $result = $this->resultFor($this->checker->check($article), 'sources_present');
+
+        $this->assertSame(R::STATUS_PASS, $result->status);
+        $this->assertSame('body_heading', $result->details['detected_in'] ?? null);
+    }
+
     public function test_a_body_sources_heading_with_institutional_links_passes(): void
     {
         $article = $this->completeArticle([
@@ -1067,6 +1089,30 @@ class EditorialQualityCheckerTest extends TestCase
                 <ul><li>Alan M. Turing, Computing Machinery and Intelligence, Mind (1950).</li></ul>
                 <p>'.str_repeat('Altro testo scientifico reale e sostanzioso. ', 15).'</p>
                 <h3>Fonti</h3>
+                <ul><li>Stanford Encyclopedia of Philosophy, The Turing Test.</li></ul>',
+        ]);
+
+        $result = $this->resultFor($this->checker->check($article), 'duplicate_sources_heading');
+
+        $this->assertSame(R::STATUS_WARNING, $result->status);
+        $this->assertSame(2, $result->details['heading_count'] ?? null);
+    }
+
+    /**
+     * Stesso bug del test in sourcesCheck() sopra: senza la correzione,
+     * "Fonti." (punto fermo) non veniva contata come heading fonti, e
+     * questo duplicato reale (due sezioni fonti) sarebbe passato
+     * inosservato (heading_count 1 invece di 2).
+     */
+    public function test_two_fonti_headings_one_with_trailing_period_warn_about_duplicates(): void
+    {
+        $article = $this->completeArticle([
+            'primary_sources' => null,
+            'body' => '<p>'.str_repeat('Testo scientifico reale e sostanzioso. ', 15).'</p>
+                <h3>Fonti</h3>
+                <ul><li>Alan M. Turing, Computing Machinery and Intelligence, Mind (1950).</li></ul>
+                <p>'.str_repeat('Altro testo scientifico reale e sostanzioso. ', 15).'</p>
+                <h3 id="fonti">Fonti.</h3>
                 <ul><li>Stanford Encyclopedia of Philosophy, The Turing Test.</li></ul>',
         ]);
 

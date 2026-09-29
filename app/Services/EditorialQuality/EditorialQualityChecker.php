@@ -618,7 +618,11 @@ class EditorialQualityChecker
     {
         $normalized = str_replace("\xc2\xa0", ' ', $text);
         $normalized = preg_replace('/\s+/u', ' ', $normalized) ?? $normalized;
-        $normalized = mb_strtolower(trim($normalized, " \t\n\r\0\x0B:："), 'UTF-8');
+        // ".", ";" aggiunti accanto a ":"/"：" per restare coerente con
+        // App\Services\ArticleManualSourcesDetector::isSourcesHeading()
+        // (stesso bug in produzione: un heading "Fonti." con punto fermo
+        // finale non veniva riconosciuto).
+        $normalized = mb_strtolower(trim($normalized, " \t\n\r\0\x0B:：.;"), 'UTF-8');
 
         return in_array($normalized, self::DUPLICATE_SOURCES_HEADING_LABELS, true);
     }
@@ -777,15 +781,20 @@ class EditorialQualityChecker
     /**
      * Confronto esatto, non una sottostringa: "Le fonti utilizzate" o un
      * paragrafo che nomina casualmente "fonti" non aprono una sezione.
-     * Tollerante a spazi (incluso NBSP da entità HTML tipo &nbsp;) e a un
-     * eventuale ":" finale — DOMDocument decodifica già le altre entità
-     * HTML nel textContent, quindi non serve alcuna decodifica aggiuntiva.
+     * Tollerante a spazi (incluso NBSP da entità HTML tipo &nbsp;) e a
+     * punteggiatura finale (":", "：", ".", ";") — DOMDocument decodifica
+     * già le altre entità HTML nel textContent, quindi non serve alcuna
+     * decodifica aggiuntiva.
      */
     private function isSourcesHeadingLabel(string $text): bool
     {
         $normalized = str_replace("\xc2\xa0", ' ', $text);
         $normalized = preg_replace('/\s+/u', ' ', $normalized) ?? $normalized;
-        $normalized = mb_strtolower(trim($normalized, " \t\n\r\0\x0B:："), 'UTF-8');
+        // ".", ";" aggiunti accanto a ":"/"：" per restare coerente con
+        // App\Services\ArticleManualSourcesDetector::isSourcesHeading()
+        // (stesso bug in produzione: un heading "Fonti." con punto fermo
+        // finale non veniva riconosciuto).
+        $normalized = mb_strtolower(trim($normalized, " \t\n\r\0\x0B:：.;"), 'UTF-8');
 
         return in_array($normalized, self::SOURCES_HEADING_LABELS, true);
     }
