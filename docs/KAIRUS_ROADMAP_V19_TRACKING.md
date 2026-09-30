@@ -52,7 +52,7 @@ ripristino.
 | 861–880 (Blocco 9) | **Rinviato**: stato corpus Turing/Museo richiede contenuto reale — stesso limite "nessun DB popolato" (Blocco 4) | — | Nessuna | Stesso limite del Blocco 4 | Rinviato a un ambiente con contenuto reale |
 | 881–900 (Blocco 10, chiusura ciclo 701–900) | Ciclo chiuso: nessuna PR draft aperta (CI non verificabile), coda priorità a 10 voci con separazione P0/P1/P2/gate-umano/fuori-perimetro, tre sintesi per owner/editore/tecnico, sintesi SEO e visuale/accessibilità esplicitamente senza dati reali, stato di chiusura dichiarato "CI ancora bloccata" (899), prompt 900 non applicabile | Commit diretto su `main` (solo documentazione read-only) | Verifica statica/documentale; nessuna esecuzione; test/CI NON_VERIFICATI | Ripristino quota GitHub Actions resta il singolo blocco che sblocca a cascata la maggior parte della coda priorità | Ciclo 701–900 concluso; prossimo ciclo da definire dal proprietario del progetto |
 | 901–1200 (ciclo autonomo notturno) | Suite locale stabilizzata e confrontata (GITHUB_TOKEN presente/assente); mappatura dipendenze esterne (solo 2 punti HTTP reali nell'intera app, entrambi isolati); hook modello (10 file, nessun side effect non controllato oltre al già noto); contratti di visibilità/ricerca/JSON-LD riconfermati maturi e già ben testati (24 test dedicati su TrovaEntitySearchService, 15 file *StructuredDataTest*); route admin/redazione confermate dietro middleware auth; igiene repository verificata senza azioni distruttive. **Trovato e corretto un bypass reale**: `NewsletterTrackingController::click()` rivelava lo slug di articoli draft/scheduled nel redirect — [PR #682](https://github.com/andrea-bartiromo/quark_blog/pull/682). **Aggiornamento 28/09, pomeriggio**: il proprietario ha mergiato le tre PR (#682, poi #681, poi #680 — stesso ordine proposto). `main` sincronizzato in locale, nessun conflitto; suite locale completa sul `main` risultante: **5320 test, 5307 passati, 0 falliti, 13 skippati**; `pint --test`: `passed`. Le run CI innescate dal merge restano però nello stesso blocco di quota già noto (billable `0 ms` su ogni job, verificato via API su questi push) — la conclusione "failure" mostrata da GitHub non riflette un'esecuzione reale dei test | 3 PR **mergiate** (non da questa sessione); commit di tracking diretti su `main` (solo documentazione read-only) | Verifica statica + suite locale reale (SQLite in-memory) sul `main` post-merge; CI innescata dal merge ma ancora a 0 ms fatturati — non un'esecuzione reale; test/CI NON_VERIFICATI | CI GitHub Actions ancora non verificabile nella sostanza (stesso blocco di quota, ora visibile anche sui push a `main`); produzione e DB reale restano irraggiungibili da questa sessione — nessun audit "zero risultati" prodotto | Nessuna PR draft residua di questo ciclo; prossimo passo è il ripristino reale della quota Actions, poi due run verdi di conferma sul `main` post-merge |
-| 1201–1500 (ciclo autonomo, Blocco 1 in profondità + audit mirati) | **Blocco 1** (correttezza #683/rilascio): verificato lo stato reale della PR #683 su GitHub; confermato il confronto esatto (`in_array` strict) del detector immune a falsi positivi ("Fonti consigliate" ecc.); mappati tutti i consumer di `ArticleManualSourcesDetector` — **trovato un secondo punto con lo stesso bug** (`EditorialQualityChecker::isSourcesHeadingLabel()`/`isDuplicateCheckSourcesHeadingLabel()`, stesso `trim()` limitato a `:`), impatto reale dimostrato (falso WARNING "Nessuna fonte identificabile" sullo stesso articolo del bug produzione). Deploy/release/backup/migration (`deploy.sh`) confermati invariati e corretti: fail-closed su migration pendenti, nessun backup SQLite illusorio su MariaDB, backup resta azione esplicita esterna. **Blocco 7** (newsletter/social): **trovato un rischio reale P0/P1** — `newsletter:send` è schedulato (`routes/console.php`, giovedì 9:00) e invia realmente la newsletter a tutti gli iscritti confermati con selezione articoli puramente algoritmica, **senza alcun gate di approvazione umana né feature flag** (a differenza della distribuzione social, correttamente dietro `social_distribution.enabled` e trigger solo admin, confermato nessuno scheduler). **Blocchi 2/3/4/6/8**: nessun CSV Search Console reale nel repository, nessun DB popolato, nessun accesso browser/produzione — audit su dati reali (opportunità SEO, articoli specifici, categorie, screenshot) strutturalmente non eseguibile da qui; registrato come gate, nessun risultato simulato | [PR #683](https://github.com/andrea-bartiromo/quark_blog/pull/683) **mergiata** (dal proprietario, solo primo commit); [PR #684](https://github.com/andrea-bartiromo/quark_blog/pull/684) draft, non mergiata (fix orfano del secondo commit, riaperto pulito da `main` dopo il merge parziale) | Revert-verifica per entrambi i fix; suite locale completa sul `main` post-#683: 5330 test, 5317 passati, 0 falliti, 13 skippati; test/CI NON_VERIFICATI | CI GitHub Actions non verificabile nella sostanza (invariato); nessun CSV/DB/rete/browser reale disponibile per i Blocchi 2/3/4/6/8; newsletter automatica non testabile end-to-end da qui (nessun invio reale eseguito, solo lettura codice) | P0: decisione owner su gate di approvazione per `newsletter:send` (vedi debito #12). P1: merge PR #684 al ritorno CI. Blocchi 2-4/6/8 riprendibili solo con CSV Search Console reale, DB popolato o accesso produzione |
+| 1201–1500 (ciclo autonomo, Blocco 1 in profondità + audit mirati) | **Blocco 1** (correttezza #683/rilascio): verificato lo stato reale della PR #683 su GitHub; confermato il confronto esatto (`in_array` strict) del detector immune a falsi positivi ("Fonti consigliate" ecc.); mappati tutti i consumer di `ArticleManualSourcesDetector` — **trovato un secondo punto con lo stesso bug** (`EditorialQualityChecker::isSourcesHeadingLabel()`/`isDuplicateCheckSourcesHeadingLabel()`, stesso `trim()` limitato a `:`), impatto reale dimostrato (falso WARNING "Nessuna fonte identificabile" sullo stesso articolo del bug produzione). Deploy/release/backup/migration (`deploy.sh`) confermati invariati e corretti: fail-closed su migration pendenti, nessun backup SQLite illusorio su MariaDB, backup resta azione esplicita esterna. **Blocco 7** (newsletter/social): **trovato un rischio reale P0/P1** — `newsletter:send` è schedulato (`routes/console.php`, giovedì 9:00) e invia realmente la newsletter a tutti gli iscritti confermati con selezione articoli puramente algoritmica, **senza alcun gate di approvazione umana né feature flag** (a differenza della distribuzione social, correttamente dietro `social_distribution.enabled` e trigger solo admin, confermato nessuno scheduler). **Blocchi 2/3/4/6/8**: nessun CSV Search Console reale nel repository, nessun DB popolato, nessun accesso browser/produzione — audit su dati reali (opportunità SEO, articoli specifici, categorie, screenshot) strutturalmente non eseguibile da qui; registrato come gate, nessun risultato simulato | [PR #683](https://github.com/andrea-bartiromo/quark_blog/pull/683) **mergiata** (dal proprietario, solo primo commit); [PR #684](https://github.com/andrea-bartiromo/quark_blog/pull/684) draft, non mergiata (fix orfano del secondo commit, riaperto pulito da `main` dopo il merge parziale); **[PR #685](https://github.com/andrea-bartiromo/quark_blog/pull/685) draft, non mergiata** — correzione del rischio P0 newsletter richiesta esplicitamente dal proprietario il 30/09 (vedi debito #14): gate fail-closed a due livelli, scheduler automatico rimosso, azione admin rafforzata | Revert-verifica per tutti e tre i fix; suite locale completa sul `main` post-#683: 5330 test, poi 5336 test sul branch #685 (5323 passati, 0 falliti, 13 skippati); test/CI NON_VERIFICATI | CI GitHub Actions non verificabile nella sostanza (invariato); nessun CSV/DB/rete/browser reale disponibile per i Blocchi 2/3/4/6/8; nessun invio newsletter reale eseguito in nessuna fase (solo `Mail::shouldReceive`/`Bus::fake()`) | P1: merge PR #684 e #685 al ritorno CI, in quest'ordine (nessuna dipendenza reciproca, file disgiunti). Owner: decidere quando impostare `NEWSLETTER_WEEKLY_SEND_ENABLED=true` in produzione dopo il deploy di #685 (resta `false` di default). Blocchi 2-4/6/8 riprendibili solo con CSV Search Console reale, DB popolato o accesso produzione |
 
 ## Controlli non eseguiti — riesecuzione prioritaria P0
 
@@ -191,10 +191,66 @@ ripristino.
     reale non presidiato, ma condizionato a un fattore non verificabile da
     qui — il cron host). **Owner suggerito**: proprietario del progetto
     (decisione prodotto: se/come introdurre un gate di approvazione,
-    ricalcando il pattern già in uso per il social). **Prossimo passo**:
-    nessuna correzione applicata in questo ciclo (avrebbe richiesto una
-    decisione editoriale sul flusso di approvazione, fuori perimetro per una
-    modifica meccanica) — richiede conferma esplicita del proprietario su
-    come procedere prima di qualunque PR.
+    ricalcando il pattern già in uso per il social). **Aggiornamento
+    (30/09)**: proprietario ha richiesto esplicitamente la correzione P0
+    (vedi punto 14) — corretto in [PR #685](https://github.com/andrea-bartiromo/quark_blog/pull/685)
+    (draft, non mergiata).
+14. **Nuovo (30/09)**: correzione del rischio P0 del punto 13 — [PR #685](https://github.com/andrea-bartiromo/quark_blog/pull/685)
+    (draft, non mergiata), separata da [#684](https://github.com/andrea-bartiromo/quark_blog/pull/684).
+
+    **Comportamento precedente**: `newsletter:send` schedulato ogni
+    giovedì 9:00 (`routes/console.php`), invio reale a tutti gli iscritti
+    confermati senza alcun controllo; azione admin "Invia ora"
+    (`NewsletterPreviewController::send()`) con solo un dialog JS
+    (`confirm()`), nessuna validazione server-side.
+
+    **Comportamento nuovo**: gate a due livelli indipendenti, nessuno
+    soddisfacibile dallo scheduler da solo. (1) `config/newsletter.php`,
+    nuova chiave `weekly_send.enabled` (`env('NEWSLETTER_WEEKLY_SEND_ENABLED', false)`,
+    fail-closed, stesso pattern già in uso per
+    `reconfirmation.automation_enabled` nello stesso file). (2)
+    `newsletter:send` richiede una nuova opzione `--confirm` esplicita per
+    ogni invio reale, oltre alla config abilitata; `--dry-run` resta
+    invariato e sempre disponibile. (3) **Schedulazione automatica
+    rimossa** da `routes/console.php` — nessun invio settimanale
+    automatico in nessuna condizione. (4) Azione admin rafforzata: stessa
+    config fail-closed + checkbox di conferma esplicita validata
+    server-side (`required|accepted`), dialog JS mantenuto come attrito
+    aggiuntivo non sostitutivo.
+
+    **Evidenza**: mappatura completa di comando/scheduler/job/protezioni
+    esistenti prima della modifica (claim `Cache::add()` anti-doppio-invio
+    invariata, verificata con test di concorrenza multi-processo
+    preesistente). Revert-verifica: 7 test nuovi/aggiornati falliscono sul
+    codice non corretto (job dispatchati senza gate, `--confirm`
+    inesistente, scheduler ancora presente, admin priva di validazione),
+    15/15 passano con la correzione. Nessuna regressione su
+    disiscrizione/consenso/idempotenza/tracking: 77 test correlati, 75
+    passati, 2 skippati (richiedono pcntl/MariaDB reale, preesistente).
+    Suite locale completa: 5336 test, 5323 passati, 0 falliti, 13
+    skippati. `pint --test`: `passed`. Nessun invio reale eseguito, nemmeno
+    di test (solo `Mail::shouldReceive`/`Bus::fake()`); nessuna modifica a
+    iscritti/consensi/contenuti/dati di produzione.
+
+    **Priorità**: P0, risolta lato codice (in draft, non ancora in
+    produzione). **Owner**: tecnico per il merge/deploy; proprietario per
+    decidere quando abilitare `NEWSLETTER_WEEKLY_SEND_ENABLED=true` in
+    produzione (resta `false` di default anche dopo il merge, finché
+    qualcuno non la imposta esplicitamente).
+
+    **Rollback**: revert del singolo commit (8 file, +311/-26) — il
+    comportamento precedente torna immediatamente; nessuna migrazione,
+    nessun dato toccato.
+
+    **Procedura temporanea per l'owner, fino al deploy**: il codice in
+    produzione resta quello vecchio finché questa PR non è mergiata e
+    deployata — lo scheduler lato server è invariato da questa sessione
+    (nessun deploy eseguito, come da vincolo). Se serve valutare il
+    contenuto della prossima newsletter nel frattempo, usare
+    `newsletter:send --dry-run` (nessun invio); se serve bloccare
+    l'invio schedulato prima del prossimo giovedì e prima che questa PR
+    sia deployata, l'unica azione disponibile da qui è la richiesta
+    esplicita di deploy anticipato — nessuna azione automatica è stata
+    né sarà presa da questa sessione senza approvazione.
 
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
