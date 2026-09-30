@@ -11,16 +11,40 @@
       ← Iscritti
     </a>
 
-    <form method="POST"
-          action="{{ route('admin.newsletter.send-now') }}"
-          onsubmit="return confirm('Inviare la newsletter ora a tutti gli iscritti confermati?')">
-      @csrf
-      <button type="submit" class="btn btn--primary" style="font-size:.78rem;">
-        📧 Invia ora
-      </button>
-    </form>
+    @if(config('newsletter.weekly_send.enabled', false))
+      <form method="POST"
+            action="{{ route('admin.newsletter.send-now') }}"
+            onsubmit="return confirm('Inviare la newsletter ora a tutti gli iscritti confermati? Questa azione è reale e irreversibile.')">
+        @csrf
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;margin-bottom:.5rem;">
+          <input type="checkbox" name="confirm_send" value="1" required>
+          Confermo l'invio reale a tutti gli iscritti confermati
+        </label>
+        <button type="submit" class="btn btn--primary" style="font-size:.78rem;">
+          📧 Invia ora
+        </button>
+      </form>
+    @else
+      <span class="btn btn--secondary" style="font-size:.78rem;opacity:.6;cursor:not-allowed;" title="Invio disabilitato: NEWSLETTER_WEEKLY_SEND_ENABLED non è impostata o è falsa.">
+        📧 Invio disabilitato
+      </span>
+    @endif
   </div>
 </div>
+
+@if(session('error'))
+  <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;
+              padding:.85rem 1.1rem;margin-bottom:1.5rem;font-size:.82rem;color:#991b1b;">
+    {{ session('error') }}
+  </div>
+@endif
+
+@if($errors->any())
+  <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;
+              padding:.85rem 1.1rem;margin-bottom:1.5rem;font-size:.82rem;color:#991b1b;">
+    {{ $errors->first() }}
+  </div>
+@endif
 
 {{-- Info articoli --}}
 <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;
@@ -54,8 +78,8 @@
     <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;color:#6b7280;margin-bottom:.35rem;">
       Invio automatico
     </div>
-    <div style="font-size:.9rem;font-weight:700;color:#0d9488;">
-      Giovedì · 09:00
+    <div style="font-size:.9rem;font-weight:700;color:#991b1b;">
+      Disattivato — richiede azione umana
     </div>
   </div>
 

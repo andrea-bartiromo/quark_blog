@@ -9,13 +9,37 @@ use Illuminate\Console\Command;
 
 class SendWeeklyNewsletter extends Command
 {
-    protected $signature = 'newsletter:send {--dry-run : Mostra anteprima senza inviare}';
+    protected $signature = 'newsletter:send
+        {--dry-run : Mostra anteprima senza inviare}
+        {--confirm : Richiesto per un invio reale — conferma esplicita e intenzionale di un umano autorizzato}';
 
     protected $description = 'Invia la newsletter settimanale agli iscritti confermati';
 
     public function handle(): int
     {
         $dryRun = $this->option('dry-run');
+
+        // Gate di sicurezza P0 (kairus.it, invio automatico senza
+        // approvazione umana): un invio reale richiede DUE condizioni
+        // indipendenti, nessuna delle quali lo scheduler può soddisfare da
+        // sola. 1) config esplicitamente abilitata (fail-closed: assente o
+        // falsa blocca sempre); 2) --confirm passato esplicitamente da chi
+        // lancia il comando — mai impostato da un'esecuzione automatica.
+        // --dry-run resta sempre disponibile, prima di questo gate: valutare
+        // la bozza non è mai un invio reale e non deve mai essere bloccato.
+        if (! $dryRun) {
+            if (! config('newsletter.weekly_send.enabled', false)) {
+                $this->error('Invio disabilitato: NEWSLETTER_WEEKLY_SEND_ENABLED non è impostata o è falsa. Nessuna email inviata.');
+
+                return self::FAILURE;
+            }
+
+            if (! $this->option('confirm')) {
+                $this->error('Invio reale richiede conferma esplicita: rilanciare con --confirm. Nessuna email inviata.');
+
+                return self::FAILURE;
+            }
+        }
 
         // Top articoli più letti ultimi 7 giorni
         $topRead = Article::published()

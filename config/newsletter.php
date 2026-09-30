@@ -18,4 +18,16 @@ return [
         'automation_enabled' => (bool) env('NEWSLETTER_RECONFIRMATION_AUTOMATION_ENABLED', true),
         'cleanup_enabled' => (bool) env('NEWSLETTER_RECONFIRMATION_CLEANUP_ENABLED', true),
     ],
+
+    'weekly_send' => [
+        // Interruttore fail-closed per l'invio reale (default false, non
+        // true come sopra): a differenza della riconferma, un invio
+        // newsletter è una consegna reale e irreversibile a tutti gli
+        // iscritti — l'assenza di questa variabile d'ambiente deve
+        // bloccare l'invio, mai abilitarlo per default. Letto sia dal
+        // comando `newsletter:send` sia dall'azione admin "Invia ora": un
+        // solo punto di verità, nessuna configurazione mancante che apra
+        // silenziosamente un canale d'invio.
+        'enabled' => (bool) env('NEWSLETTER_WEEKLY_SEND_ENABLED', false),
+    ],
 ];
