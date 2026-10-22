@@ -220,4 +220,18 @@ ripristino.
     per la revisione della bozza. Nessun invio reale deve essere avviato fino
     a merge, test verificati e deploy esplicito della PR #685.
 
+
+15. **Ripresa CI — evidenza osservata il 22 ottobre 2026 (PR #685)**:
+    GitHub Actions non è più nel precedente stato di fallimento pre-step a
+    0 ms: sul commit `fb7871bc8bc3a400bd0819c8ef8df099c6488bb5` sono
+    completati con esito **success** `Deploy Safety` (run 1293),
+    `Content Clusters MariaDB` (run 1417) e `Backup Restore` (run
+    1332). `Browser Tests` (run 1797) e `Tests` (run 2436) erano ancora
+    **in corso** al momento della rilevazione. Stato corretto:
+    **ripristino CI in osservazione, non ancora certificato**. Non sono
+    soddisfatte né la suite completa osservata né le due run verdi richieste
+    prima di un merge funzionale o di un deploy. Prossimo controllo: attendere
+    gli esiti e i log di queste due run, quindi registrare una prima run
+    completa; la PR #685 resta draft.
+
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
