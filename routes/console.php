@@ -9,18 +9,19 @@
 
 use Illuminate\Support\Facades\Schedule;
 
-// ── Newsletter settimanale ─────────────────────────────────────
-// Ogni giovedì alle 9:00 — seleziona articoli e genera intro con AI
-// withoutOverlapping() protegge solo il comando (evita di ri-accodare N
-// job se una run schedulata si sovrappone a un'altra); la protezione
-// reale contro l'invio duplicato per singolo iscritto/settimana è la
-// claim Cache::add dentro SendNewsletterJob, l'unica difesa anche contro
-// l'invio manuale ("Invia ora" in admin), che bypassa lo scheduler.
-Schedule::command('newsletter:send')
-    ->weeklyOn(4, '09:00')
-    ->timezone('Europe/Rome')
-    ->withoutOverlapping()
-    ->appendOutputTo(storage_path('logs/newsletter.log'));
+// ── Newsletter settimanale — NESSUN invio automatico ────────────
+// Gate di sicurezza P0 (kairus.it): l'invio settimanale non è più
+// schedulato. newsletter:send inviava realmente a tutti gli iscritti
+// confermati ogni giovedì, senza alcuna approvazione umana né interruttore
+// di sicurezza — contrario alla policy Kairus (newsletter/social
+// richiedono sempre un'approvazione separata). L'invio reale resta
+// disponibile solo come azione umana esplicita: comando manuale
+// `newsletter:send --confirm` (richiede anche NEWSLETTER_WEEKLY_SEND_ENABLED=true,
+// fail-closed di default) o l'azione "Invia ora" in admin
+// (admin.newsletter.send-now, con conferma esplicita lato form e stessa
+// config). Se in futuro si volesse ripristinare una cadenza automatica,
+// serve una decisione di prodotto esplicita sul flusso di approvazione,
+// non la sola riaggiunta di questa riga.
 
 // ── Automazione notizie ────────────────────────────────────────
 // Raccoglie da feed RSS e genera bozze con AI

@@ -253,4 +253,38 @@ ripristino.
     esplicita di deploy anticipato — nessuna azione automatica è stata
     né sarà presa da questa sessione senza approvazione.
 
+
+14. **P0 urgente — evidenza di produzione (22 ottobre 2026, Europe/Rome)**:
+    il comando `newsletter:send` risultava schedulato ogni giovedì alle
+    08:00; alle 09:00 il log ha registrato `Newsletter aggiunte alla queue: 14`
+    e l'owner ha ricevuto una newsletter reale. Questo conferma che il rischio
+    #13 non era ipotetico: il flusso automatico era attivo in produzione e
+    contraddiceva la policy Kairus di approvazione umana esplicita.
+    La PR #685 resta **draft**, non mergiata e non deployata; rende lo
+    scheduler incapace di inviare, aggiunge il doppio gate fail-closed
+    `NEWSLETTER_WEEKLY_SEND_ENABLED=true` + conferma esplicita e conserva
+    consenso, disiscrizione, idempotenza e tracking. **Rollback**: revert dell'intera PR; nessuna migrazione o dato reale è coinvolto.
+    **Procedura temporanea fino al deploy esplicito**: la mitigazione corretta
+    è merge e deploy della PR #685 prima del prossimo giovedì. Fino al deploy,
+    non avviare alcun invio manuale reale: è consentito esclusivamente
+    `newsletter:send --dry-run` per la revisione della bozza. Se il deploy non
+    fosse possibile prima della prossima esecuzione, un'eventuale pausa dello
+    scheduler richiede una decisione esplicita dell'owner, l'inventario dei job
+    impattati e un piano di riattivazione; `schedule:run` non deve essere
+    sospeso automaticamente perché esegue anche altri job.
+
+
+15. **Ripresa CI — evidenza osservata il 22 ottobre 2026 (PR #685)**:
+    GitHub Actions non è più nel precedente stato di fallimento pre-step a
+    0 ms: sul commit `fb7871bc8bc3a400bd0819c8ef8df099c6488bb5` sono
+    completati con esito **success** `Deploy Safety` (run 1293),
+    `Content Clusters MariaDB` (run 1417) e `Backup Restore` (run
+    1332). `Browser Tests` (run 1797) e `Tests` (run 2436) erano ancora
+    **in corso** al momento della rilevazione. Stato corretto:
+    **ripristino CI in osservazione, non ancora certificato**. Non sono
+    soddisfatte né la suite completa osservata né le due run verdi richieste
+    prima di un merge funzionale o di un deploy. Prossimo controllo: attendere
+    gli esiti e i log di queste due run, quindi registrare una prima run
+    completa; la PR #685 resta draft.
+
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.

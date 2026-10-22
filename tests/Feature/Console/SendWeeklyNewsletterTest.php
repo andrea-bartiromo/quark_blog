@@ -135,6 +135,8 @@ class SendWeeklyNewsletterTest extends TestCase
 
     public function test_command_dispatches_one_job_per_confirmed_subscriber_with_a_stable_weekly_key(): void
     {
+        config(['newsletter.weekly_send.enabled' => true]);
+
         $confirmed = $this->confirmedSubscriber('confirmed@example.com');
         Newsletter::create([
             'email' => 'unconfirmed@example.com',
@@ -147,7 +149,7 @@ class SendWeeklyNewsletterTest extends TestCase
         Bus::fake();
 
         $tester = $this->commandTester();
-        $exitCode = $tester->execute([]);
+        $exitCode = $tester->execute(['--confirm' => true]);
 
         $this->assertSame(SymfonyCommand::SUCCESS, $exitCode);
 
@@ -159,6 +161,71 @@ class SendWeeklyNewsletterTest extends TestCase
             fn (SendNewsletterJob $job) => $job->subscriber->is($confirmed)
                 && $job->deliveryKey === $weekKey.':'.$confirmed->id
         );
+    }
+
+    // ── Gate di sicurezza P0: nessun invio reale senza config + conferma esplicita ──
+
+    public function test_send_with_neither_config_nor_confirm_dispatches_no_jobs(): void
+    {
+        // Stato di default (nessuna variabile d'ambiente impostata):
+        // esattamente l'invocazione che uno scheduler reintrodotto per
+        // errore userebbe — deve fallire chiuso.
+        $this->confirmedSubscriber('default-state@example.com');
+        $this->publishedArticle();
+
+        Bus::fake();
+
+        $exitCode = $this->commandTester()->execute([]);
+
+        $this->assertSame(SymfonyCommand::FAILURE, $exitCode);
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+    }
+
+    public function test_send_with_confirm_but_config_disabled_dispatches_no_jobs(): void
+    {
+        config(['newsletter.weekly_send.enabled' => false]);
+
+        $this->confirmedSubscriber('confirm-only@example.com');
+        $this->publishedArticle();
+
+        Bus::fake();
+
+        $exitCode = $this->commandTester()->execute(['--confirm' => true]);
+
+        $this->assertSame(SymfonyCommand::FAILURE, $exitCode);
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+    }
+
+    public function test_send_with_config_enabled_but_without_confirm_dispatches_no_jobs(): void
+    {
+        config(['newsletter.weekly_send.enabled' => true]);
+
+        $this->confirmedSubscriber('enabled-only@example.com');
+        $this->publishedArticle();
+
+        Bus::fake();
+
+        $exitCode = $this->commandTester()->execute([]);
+
+        $this->assertSame(SymfonyCommand::FAILURE, $exitCode);
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+    }
+
+    public function test_dry_run_is_never_blocked_by_the_approval_gate(): void
+    {
+        // --dry-run non è mai un invio reale: deve restare disponibile per
+        // valutare la bozza anche a config disabilitata e senza --confirm.
+        config(['newsletter.weekly_send.enabled' => false]);
+
+        $this->confirmedSubscriber('dry-run@example.com');
+        $this->publishedArticle();
+
+        Bus::fake();
+
+        $exitCode = $this->commandTester()->execute(['--dry-run' => true]);
+
+        $this->assertSame(SymfonyCommand::SUCCESS, $exitCode);
+        Bus::assertNotDispatched(SendNewsletterJob::class);
     }
 
     private function confirmedSubscriber(string $email): Newsletter

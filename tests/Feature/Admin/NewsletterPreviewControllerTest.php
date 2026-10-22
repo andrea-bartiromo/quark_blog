@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Jobs\SendNewsletterJob;
+use App\Models\Article;
+use App\Models\Newsletter;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Tests\TestCase;
+
+/**
+ * Gate di sicurezza P0 (kairus.it): l'azione admin "Invia ora" invocava
+ * newsletter:send senza alcun controllo lato server oltre a un dialog JS
+ * (confirm(), mai una vera barriera — bypassabile con una richiesta POST
+ * diretta). Rafforzata con la stessa config fail-closed del comando più
+ * una conferma esplicita validata server-side.
+ */
+class NewsletterPreviewControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function editor(): User
+    {
+        return User::factory()->create(['role' => 'editor']);
+    }
+
+    private function confirmedSubscriber(string $email): Newsletter
+    {
+        return Newsletter::create([
+            'email' => $email,
+            'confirmed' => true,
+            'token' => hash('sha256', 'confirm-'.$email),
+            'unsubscribe_token' => md5('unsubscribe-'.$email),
+        ]);
+    }
+
+    private function publishedArticle(): Article
+    {
+        $author = User::factory()->create(['role' => 'author']);
+
+        return Article::create([
+            'user_id' => $author->id,
+            'title' => 'Articolo di prova '.uniqid('', true),
+            'slug' => 'articolo-di-prova-'.uniqid('', true),
+            'excerpt' => 'Sommario',
+            'body' => '<p>Corpo.</p>',
+            'category' => 'energia',
+            'status' => Article::STATUS_PUBLISHED,
+            'published_at' => now()->subDay(),
+        ]);
+    }
+
+    public function test_send_now_without_confirmation_checkbox_dispatches_no_jobs(): void
+    {
+        config(['newsletter.weekly_send.enabled' => true]);
+        $this->confirmedSubscriber('no-checkbox@example.com');
+        $this->publishedArticle();
+
+        Bus::fake();
+
+        $response = $this->actingAs($this->editor())
+            ->post(route('admin.newsletter.send-now'), []);
+
+        $response->assertSessionHasErrors('confirm_send');
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+    }
+
+    public function test_send_now_with_config_disabled_dispatches_no_jobs_even_with_confirmation(): void
+    {
+        config(['newsletter.weekly_send.enabled' => false]);
+        $this->confirmedSubscriber('disabled@example.com');
+        $this->publishedArticle();
+
+        Bus::fake();
+
+        $response = $this->actingAs($this->editor())
+            ->post(route('admin.newsletter.send-now'), ['confirm_send' => '1']);
+
+        $response->assertRedirect(route('admin.newsletter.preview'));
+        $response->assertSessionHas('error');
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+    }
+
+    public function test_send_now_with_config_enabled_and_explicit_confirmation_dispatches_jobs(): void
+    {
+        config(['newsletter.weekly_send.enabled' => true]);
+        $subscriber = $this->confirmedSubscriber('approved@example.com');
+        $this->publishedArticle();
+
+        Bus::fake();
+
+        $response = $this->actingAs($this->editor())
+            ->post(route('admin.newsletter.send-now'), ['confirm_send' => '1']);
+
+        $response->assertRedirect(route('admin.newsletter'));
+        $response->assertSessionHas('success');
+        Bus::assertDispatchedTimes(SendNewsletterJob::class, 1);
+        Bus::assertDispatched(
+            SendNewsletterJob::class,
+            fn (SendNewsletterJob $job) => $job->subscriber->is($subscriber)
+        );
+    }
+}
