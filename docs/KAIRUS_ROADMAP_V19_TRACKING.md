@@ -207,18 +207,15 @@ ripristino.
     La PR #685 resta **draft**, non mergiata e non deployata; rende lo
     scheduler incapace di inviare, aggiunge il doppio gate fail-closed
     `NEWSLETTER_WEEKLY_SEND_ENABLED=true` + conferma esplicita e conserva
-    consenso, disiscrizione, idempotenza e tracking. **Rollback**: revert
-    dell'unico commit della PR; nessuna migrazione o dato reale è coinvolto.
-    **Procedura temporanea fino al deploy esplicito**: disabilitare sul server
-    il cron che invoca `schedule:run` oppure commentare la riga
-    `newsletter:send` nel crontab/scheduler dell'host con un intervento
-    operativo tracciato. Questo ferma solo i nuovi accodamenti: l'owner deve
-    anche **mettere in pausa il consumo della queue email** e inventariare i
-    job newsletter già pendenti prima di riattivarla, senza cancellazioni
-    automatiche né invii. Non usare `newsletter:send` senza `--dry-run`;
-    `newsletter:send --dry-run` è l'unica operazione applicativa consentita
-    per la revisione della bozza. Nessun invio reale deve essere avviato fino
-    a merge, test verificati e deploy esplicito della PR #685.
+    consenso, disiscrizione, idempotenza e tracking. **Rollback**: revert dei tre commit della PR; nessuna migrazione o dato reale è coinvolto.
+    **Procedura temporanea fino al deploy esplicito**: la mitigazione corretta
+    è merge e deploy della PR #685 prima del prossimo giovedì. Fino al deploy,
+    non avviare alcun invio manuale reale: è consentito esclusivamente
+    `newsletter:send --dry-run` per la revisione della bozza. Se il deploy non
+    fosse possibile prima della prossima esecuzione, un'eventuale pausa dello
+    scheduler richiede una decisione esplicita dell'owner, l'inventario dei job
+    impattati e un piano di riattivazione; `schedule:run` non deve essere
+    sospeso automaticamente perché esegue anche altri job.
 
 
 15. **Ripresa CI — evidenza osservata il 22 ottobre 2026 (PR #685)**:
