@@ -207,7 +207,7 @@ ripristino.
     La PR #685 resta **draft**, non mergiata e non deployata; rende lo
     scheduler incapace di inviare, aggiunge il doppio gate fail-closed
     `NEWSLETTER_WEEKLY_SEND_ENABLED=true` + conferma esplicita e conserva
-    consenso, disiscrizione, idempotenza e tracking. **Rollback**: revert dei tre commit della PR; nessuna migrazione o dato reale è coinvolto.
+    consenso, disiscrizione, idempotenza e tracking. **Rollback**: revert dell'intera PR; nessuna migrazione o dato reale è coinvolto.
     **Procedura temporanea fino al deploy esplicito**: la mitigazione corretta
     è merge e deploy della PR #685 prima del prossimo giovedì. Fino al deploy,
     non avviare alcun invio manuale reale: è consentito esclusivamente
