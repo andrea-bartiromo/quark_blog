@@ -197,4 +197,24 @@ ripristino.
     modifica meccanica) — richiede conferma esplicita del proprietario su
     come procedere prima di qualunque PR.
 
+
+14. **P0 urgente — evidenza di produzione (22 ottobre 2026, Europe/Rome)**:
+    il comando `newsletter:send` risultava schedulato ogni giovedì alle
+    08:00; alle 09:00 il log ha registrato `Newsletter aggiunte alla queue: 14`
+    e l'owner ha ricevuto una newsletter reale. Questo conferma che il rischio
+    #13 non era ipotetico: il flusso automatico era attivo in produzione e
+    contraddiceva la policy Kairus di approvazione umana esplicita.
+    La PR #685 resta **draft**, non mergiata e non deployata; rende lo
+    scheduler incapace di inviare, aggiunge il doppio gate fail-closed
+    `NEWSLETTER_WEEKLY_SEND_ENABLED=true` + conferma esplicita e conserva
+    consenso, disiscrizione, idempotenza e tracking. **Rollback**: revert
+    dell'unico commit della PR; nessuna migrazione o dato reale è coinvolto.
+    **Procedura temporanea fino al deploy esplicito**: disabilitare sul server
+    il cron che invoca `schedule:run` oppure commentare la riga
+    `newsletter:send` nel crontab/scheduler dell'host con un intervento
+    operativo tracciato; non usare `newsletter:send` senza `--dry-run`;
+    `newsletter:send --dry-run` è l'unica operazione applicativa consentita
+    per la revisione della bozza. Nessun invio reale deve essere avviato fino
+    a merge, test verificati e deploy esplicito della PR #685.
+
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
