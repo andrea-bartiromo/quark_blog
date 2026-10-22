@@ -235,6 +235,64 @@ class ContentClusterPublicTest extends TestCase
             ->assertDontSee('/percorsi/inattivo</loc>', false);
     }
 
+
+    public function test_null_position_scheduled_members_do_not_hide_published_path_prefixes_on_detail_or_index(): void
+    {
+        $spazio = ContentCluster::factory()->create([
+            'name' => 'Spazio',
+            'slug' => 'spazio',
+            'is_active' => true,
+        ]);
+        $vitaQuotidiana = ContentCluster::factory()->create([
+            'name' => 'Scienza della vita quotidiana',
+            'slug' => 'scienza-della-vita-quotidiana',
+            'is_active' => true,
+        ]);
+
+        $spazioScheduled = $this->article('Spazio programmato non pubblico', Article::STATUS_SCHEDULED, now()->addDay());
+        $vitaScheduled = $this->article('Vita quotidiana programmato non pubblico', Article::STATUS_SCHEDULED, now()->addDay());
+
+        $spazio->articles()->attach($spazioScheduled->id, ['position' => null]);
+        $vitaQuotidiana->articles()->attach($vitaScheduled->id, ['position' => null]);
+
+        $spazioTitles = [];
+        foreach (range(1, 8) as $position) {
+            $article = $this->article("Spazio pubblico {$position}", Article::STATUS_PUBLISHED, now()->subDays($position));
+            $spazio->articles()->attach($article->id, ['position' => $position * 10]);
+            $spazioTitles[] = $article->title;
+        }
+
+        $vitaTitles = [];
+        foreach (range(1, 4) as $position) {
+            $article = $this->article("Vita quotidiana pubblico {$position}", Article::STATUS_PUBLISHED, now()->subDays($position));
+            $vitaQuotidiana->articles()->attach($article->id, ['position' => $position * 10]);
+            $vitaTitles[] = $article->title;
+        }
+
+        $spazioDetail = $this->get(route('percorsi.show', $spazio->slug));
+        $spazioDetail->assertOk()
+            ->assertDontSee($spazioScheduled->title);
+        foreach ($spazioTitles as $title) {
+            $spazioDetail->assertSee($title);
+        }
+
+        $vitaDetail = $this->get(route('percorsi.show', $vitaQuotidiana->slug));
+        $vitaDetail->assertOk()
+            ->assertDontSee($vitaScheduled->title);
+        foreach ($vitaTitles as $title) {
+            $vitaDetail->assertSee($title);
+        }
+
+        $this->get(route('percorsi.index'))
+            ->assertOk()
+            ->assertSee('Spazio')
+            ->assertSee('8 articoli')
+            ->assertSee('Scienza della vita quotidiana')
+            ->assertSee('4 articoli')
+            ->assertDontSee($spazioScheduled->title)
+            ->assertDontSee($vitaScheduled->title);
+    }
+
     private function article(string $title, string $status, $publishedAt = null): Article
     {
         return Article::create([
