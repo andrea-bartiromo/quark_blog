@@ -212,7 +212,10 @@ ripristino.
     **Procedura temporanea fino al deploy esplicito**: disabilitare sul server
     il cron che invoca `schedule:run` oppure commentare la riga
     `newsletter:send` nel crontab/scheduler dell'host con un intervento
-    operativo tracciato; non usare `newsletter:send` senza `--dry-run`;
+    operativo tracciato. Questo ferma solo i nuovi accodamenti: l'owner deve
+    anche **mettere in pausa il consumo della queue email** e inventariare i
+    job newsletter già pendenti prima di riattivarla, senza cancellazioni
+    automatiche né invii. Non usare `newsletter:send` senza `--dry-run`;
     `newsletter:send --dry-run` è l'unica operazione applicativa consentita
     per la revisione della bozza. Nessun invio reale deve essere avviato fino
     a merge, test verificati e deploy esplicito della PR #685.
