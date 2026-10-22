@@ -50,6 +50,10 @@ class ContentCluster extends Model
         return $this->belongsToMany(Article::class, 'article_content_cluster')
             ->withPivot(['position', 'is_primary', 'transition_text'])
             ->withTimestamps()
+            // MariaDB e SQLite ordinano NULL prima dei valori numerici: un
+            // membro programmato senza posizione non deve quindi precedere
+            // e bloccare il prefisso pubblico editoriale del Percorso.
+            ->orderByRaw('CASE WHEN article_content_cluster.position IS NULL THEN 1 ELSE 0 END')
             ->orderByPivot('position')
             ->orderBy('articles.title');
     }
