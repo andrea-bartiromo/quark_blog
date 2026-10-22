@@ -235,7 +235,6 @@ class ContentClusterPublicTest extends TestCase
             ->assertDontSee('/percorsi/inattivo</loc>', false);
     }
 
-
     public function test_null_position_scheduled_members_do_not_hide_published_path_prefixes_on_detail_or_index(): void
     {
         $spazio = ContentCluster::factory()->create([
