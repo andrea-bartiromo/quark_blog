@@ -300,3 +300,15 @@ Questa sezione aggiorna e prevale sulle note precedenti che descrivono le PR #68
 - **PR #684 Fonti**: resta draft e non mergeabile; richiede rebase su `main`, riesecuzione dei test mirati e Pint prima della decisione di merge.
 - **Prossima milestone**: novembre 2026, baseline misurabile. Servono export Search Console per pagina e dispositivo, CWV lab, audit WCAG, audit media/link e screenshot desktop/mobile. I controlli SEO e di linking già eseguiti sono evidenze parziali, non sostituiscono la baseline formale.
 - **Allineamento terminologico**: la roadmap usa anche il termine "categorie" per iniziative oggi modellate come Content Cluster. Prima di pianificare nuove superfici pubbliche, distinguere esplicitamente Category e ContentCluster nel tracking e nei gate di readiness.
+
+## Aggiornamento release e CI 23 ottobre 2026
+
+Questa sezione prevale sulle note precedenti che descrivono CI, PR #684 o PR #688 come non verificate, draft o non deployate.
+
+- **Produzione**: release attiva verificata sul server al commit `f142fbb4b3fdd07e7093ae799f911c71992cdff9`; working tree tracciato pulito.
+- **PR #684 Fonti**: mergiata e deployata nel commit `f142fbb4`. Verifica in produzione su articolo #36: livello `ready`, `sources_present=pass`, `duplicate_sources_heading=pass`.
+- **PR #688 GitHub sync**: mergiata e deployata nel commit `586a5867`. Configurazione verificata: token fine-grained presente, `services.github.checks_enabled=false`; sync manuale su 37 task senza nuove righe di errore, 401, 403 o chiamate Checks API.
+- **PR #685 newsletter**: resta attiva in produzione. `newsletter:send` è assente dallo scheduler; `newsletter.weekly_send.enabled=false`; rimane solo `newsletter:reconfirmation-process`.
+- **PR #686 Percorsi**: resta attiva in produzione; i Percorsi pubblici mantengono l’esclusione dei contenuti scheduled.
+- **CI**: ripristino osservato e certificato sulle PR #684 e #688: test PHP, Browser Tests, compatibilità MariaDB, Backup Restore, Deploy Safety, Content Clusters e controlli Windows sono risultati verdi. La precedente nota di blocco CI non descrive più lo stato corrente.
+- **Prossima milestone**: novembre 2026, baseline misurabile: export Search Console per pagina e dispositivo, CWV lab, audit WCAG, audit media/link e screenshot desktop/mobile. Nessuna nuova superficie pubblica prima della baseline.
