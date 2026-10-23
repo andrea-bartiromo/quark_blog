@@ -288,3 +288,15 @@ ripristino.
     completa; la PR #685 resta draft.
 
 Nessun elemento di questa lista è dichiarato superato senza un esito osservabile.
+
+## Aggiornamento post rilascio 22 ottobre 2026
+
+Questa sezione aggiorna e prevale sulle note precedenti che descrivono le PR #685 e #686 come non mergiate o non deployate.
+
+- **PR #685 newsletter**: mergiata su `main` nel commit `477c7d3920a00d800faae2c295526be02d8a7061`. Deploy completato in produzione insieme al rilascio finale. Verifica post deploy: `newsletter:send` non è più nello scheduler; resta soltanto `newsletter:reconfirmation-process`. `newsletter.weekly_send.enabled` restituisce `false`, quindi l'invio reale resta fail-closed. L'ultimo aggiornamento di `storage/logs/newsletter.log` è delle 09:00 del 22 ottobre, precedente al deploy; nessuna nuova accodatura è stata osservata dopo il rilascio.
+- **PR #686 Percorsi pubblici**: mergiata con squash nel commit `b7fbbf491ca7532964ebbb4ebe70cc5d11b7a3f8`, ora `main` e produzione. Verifica locale: `ContentClusterPublicTest` 7 test superati, 79 assertion; Pint e `git diff --check` puliti. Verifica pubblica post deploy: `/percorsi/spazio` mostra 8 articoli pubblicati e `/percorsi/scienza-della-vita-quotidiana` ne mostra 4; gli articoli scheduled non sono esposti.
+- **Produzione**: release verificata al commit `b7fbbf49`; cache applicativa svuotata durante il deploy. Gli asset locali non tracciati sono rimasti invariati.
+- **CI**: stato ancora non certificato come completamente ripristinato. Le precedenti evidenze di job verdi parziali non sostituiscono due run complete verdi su `main`.
+- **PR #684 Fonti**: resta draft e non mergeabile; richiede rebase su `main`, riesecuzione dei test mirati e Pint prima della decisione di merge.
+- **Prossima milestone**: novembre 2026, baseline misurabile. Servono export Search Console per pagina e dispositivo, CWV lab, audit WCAG, audit media/link e screenshot desktop/mobile. I controlli SEO e di linking già eseguiti sono evidenze parziali, non sostituiscono la baseline formale.
+- **Allineamento terminologico**: la roadmap usa anche il termine "categorie" per iniziative oggi modellate come Content Cluster. Prima di pianificare nuove superfici pubbliche, distinguere esplicitamente Category e ContentCluster nel tracking e nei gate di readiness.
