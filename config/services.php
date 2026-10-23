@@ -47,6 +47,7 @@ return [
     'github' => [
         'token' => env('GITHUB_TOKEN'),
         'repo' => env('GITHUB_SYNC_REPO', 'andrea-bartiromo/quark_blog'),
+        'checks_enabled' => env('GITHUB_SYNC_CHECKS_ENABLED', false),
     ],
 
 ];

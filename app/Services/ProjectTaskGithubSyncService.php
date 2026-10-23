@@ -49,10 +49,13 @@ class ProjectTaskGithubSyncService
 
     private readonly ?string $repo;
 
-    public function __construct(?string $token = null, ?string $repo = null)
+    private readonly bool $checksEnabled;
+
+    public function __construct(?string $token = null, ?string $repo = null, ?bool $checksEnabled = null)
     {
         $this->token = $token ?? config('services.github.token');
         $this->repo = $repo ?? config('services.github.repo');
+        $this->checksEnabled = $checksEnabled ?? config('services.github.checks_enabled', false);
     }
 
     public function syncTask(ProjectTask $task): bool
@@ -84,12 +87,12 @@ class ProjectTaskGithubSyncService
         $derivedStatus = $this->classifyPr($pr);
         $prState = $this->prStateLabel($pr);
 
-        $checksState = $task->github_checks_state;
+        $checksState = $this->checksEnabled ? $task->github_checks_state : null;
         $reviewState = $task->github_review_state;
 
         try {
             $sha = $pr['head']['sha'] ?? null;
-            if ($sha) {
+            if ($this->checksEnabled && $sha) {
                 // Assegnazione diretta (non "?? $checksState"): una risposta
                 // riuscita ma senza check-run per questo SHA è un dato reale
                 // ("nessun check ancora avviato per il commit corrente"), non
