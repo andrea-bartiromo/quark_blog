@@ -44,6 +44,7 @@ class ProjectTaskGithubSyncServiceTest extends TestCase
         config([
             'services.github.token' => 'fake-token',
             'services.github.repo' => 'andrea-bartiromo/quark_blog',
+            'services.github.checks_enabled' => true,
         ]);
 
         // Un solo resolver registrato per l'intero test: Http::fake(closure)
@@ -307,6 +308,37 @@ class ProjectTaskGithubSyncServiceTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertNull($task->fresh()->derived_status);
+    }
+
+    public function test_checks_api_can_be_disabled_for_fine_grained_tokens_without_stale_state_or_requests(): void
+    {
+        $this->fakeGithub(
+            pr: $this->pr(),
+            checkRuns: [['conclusion' => 'success']],
+            reviews: [['state' => 'APPROVED']],
+        );
+
+        $task = ProjectTask::factory()->development()->create(['github_branch' => 'feature/x']);
+
+        $this->assertSame('success', $task->fresh()->github_checks_state);
+
+        $checkRequestsBefore = Http::recorded(
+            fn (Request $request) => str_contains($request->url(), '/check-runs')
+        )->count();
+
+        config(['services.github.checks_enabled' => false]);
+
+        $result = app(ProjectTaskGithubSyncService::class)->syncTask($task->fresh());
+        $fresh = $task->fresh();
+
+        $this->assertTrue($result);
+        $this->assertNull($fresh->github_checks_state);
+        $this->assertSame('approved', $fresh->github_review_state);
+        $this->assertSame(ProjectTask::DERIVED_GH_PR_OPEN, $fresh->derived_status);
+        $this->assertSame(
+            $checkRequestsBefore,
+            Http::recorded(fn (Request $request) => str_contains($request->url(), '/check-runs'))->count(),
+        );
     }
 
     public function test_sync_all_reports_updated_and_skipped_counts(): void
