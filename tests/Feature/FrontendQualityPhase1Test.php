@@ -124,7 +124,7 @@ class FrontendQualityPhase1Test extends TestCase
             $response->assertOk();
             $response->assertDontSee('home-premium.css', false);
             $response->assertDontSee('home-fix.css', false);
-            $response->assertSee('public-premium.css?v=', false);
+            $response->assertSee('public-surface.css?v=', false);
         }
     }
 
