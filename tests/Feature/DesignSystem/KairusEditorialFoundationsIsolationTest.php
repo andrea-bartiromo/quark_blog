@@ -154,15 +154,13 @@ class KairusEditorialFoundationsIsolationTest extends TestCase
     }
 
     /**
-     * Non verifica byte-per-byte (richiederebbe una baseline Git non
-     * disponibile in CI): verifica che i 5 CSS pubblici esistenti citati
-     * nell'audit (Missione 01) esistano ancora e restino referenziati in
-     * head.blade.php esattamente come prima, con la sola aggiunta del
-     * nuovo editorial-system.css in coda.
+     * I cinque CSS sorgente restano disponibili per manutenzione e
+     * rigenerazione, ma il layout pubblico deve caricare soltanto i due
+     * bundle nell'ordine che preserva la cascata esistente.
      */
-    public function test_existing_public_css_files_still_exist_and_remain_referenced(): void
+    public function test_public_css_sources_exist_while_the_layout_references_the_ordered_bundles(): void
     {
-        $existingCss = [
+        $sourceFiles = [
             'style.css',
             'frontend-hardening.css',
             'public-premium.css',
@@ -170,37 +168,38 @@ class KairusEditorialFoundationsIsolationTest extends TestCase
             'premium-fixes.css',
         ];
 
-        foreach ($existingCss as $filename) {
+        foreach ($sourceFiles as $filename) {
             $this->assertFileExists(public_path('css/'.$filename), "css/{$filename} è stato rimosso: non autorizzato.");
         }
 
         $head = (string) file_get_contents(resource_path('views/layouts/partials/head.blade.php'));
+        $bundles = ['public-base.css', 'public-surface.css'];
 
-        foreach ($existingCss as $filename) {
+        foreach ($bundles as $filename) {
             $this->assertStringContainsString(
                 "VersionedAsset::url('css/{$filename}')",
                 $head,
-                "head.blade.php non referenzia più css/{$filename}."
+                "head.blade.php non referenzia css/{$filename}."
             );
         }
 
-        // Sei riferimenti VersionedAsset::url('css/...') in totale: i 5
-        // esistenti più il nuovo editorial-system.css, nessuno rimosso.
-        $this->assertSame(6, substr_count($head, "VersionedAsset::url('css/"));
+        foreach ($sourceFiles as $filename) {
+            $this->assertStringNotContainsString(
+                "VersionedAsset::url('css/{$filename}')",
+                $head,
+                "head.blade.php carica ancora direttamente css/{$filename}."
+            );
+        }
 
+        $this->assertSame(3, substr_count($head, "VersionedAsset::url('css/"));
         $this->assertStringContainsString("VersionedAsset::url('css/editorial-system.css')", $head);
 
-        // L'ordine conta (Missione 03): editorial-system.css deve comparire
-        // dopo tutti gli altri cinque, mai prima.
+        $basePosition = strpos($head, "VersionedAsset::url('css/public-base.css')");
+        $surfacePosition = strpos($head, "VersionedAsset::url('css/public-surface.css')");
         $editorialPosition = strpos($head, "VersionedAsset::url('css/editorial-system.css')");
-        foreach ($existingCss as $filename) {
-            $existingPosition = strpos($head, "VersionedAsset::url('css/{$filename}')");
-            $this->assertLessThan(
-                $editorialPosition,
-                $existingPosition,
-                "css/{$filename} deve essere caricato prima di editorial-system.css."
-            );
-        }
+
+        $this->assertLessThan($surfacePosition, $basePosition);
+        $this->assertLessThan($editorialPosition, $surfacePosition);
     }
 
     public function test_no_new_kairus_component_uses_a_class_selector_without_the_kairus_prefix(): void

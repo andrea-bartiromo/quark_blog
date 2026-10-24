@@ -182,12 +182,9 @@ gtag('config', '{{ config('analytics.measurement_id') }}', {
     modifica ed era già stato dimenticato per gli altri 5 file, che non
     avevano alcun cache busting.
 --}}
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/style.css') }}">
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/frontend-hardening.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/public-base.css') }}">
 @yield('home_css')
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/public-premium.css') }}">
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/public-unified.css') }}">
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/premium-fixes.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/public-surface.css') }}">
 
 {{--
     Kairus Editorial Foundations V1 — fondamenta condivise (token + componenti
