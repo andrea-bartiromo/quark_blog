@@ -103,6 +103,17 @@ class FrontendPerformanceHardeningTest extends TestCase
         );
     }
 
+    public function test_article_without_a_path_does_not_reference_content_cluster_styles(): void
+    {
+        $article = $this->publishedArticle();
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertDontSee('content-clusters.css', false);
+        $response->assertDontSee('content-clusters-article.css', false);
+    }
+
     public function test_article_lightbox_keeps_critical_css_versioned_and_defers_dialog_css_with_a_no_script_fallback(): void
     {
         $article = $this->publishedArticle();

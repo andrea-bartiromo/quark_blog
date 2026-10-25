@@ -265,6 +265,14 @@ for (const width of viewportWidths) {
         await page.goto('/articolo/browser-turing-article');
         const box = page.locator('.path-continuation');
         await expect(box).toBeVisible();
+
+        await expect(page.locator('link[href*="content-clusters.css"]')).toHaveCount(0);
+
+        const continuationStylesheet = page.locator(
+            'link[data-path-continuation-stylesheet][href*="content-clusters-article.css"]',
+        );
+        await expect(continuationStylesheet).toHaveCount(1);
+        await expect.poll(async () => continuationStylesheet.evaluate(link => Boolean(link.sheet))).toBe(true);
         await expect(box.getByRole('heading', { name: 'Continua il percorso' })).toBeVisible();
         await expect(box.getByText(/^\d+ di \d+$/)).toBeVisible();
         await expect(box.getByText('Articolo programmato da non mostrare')).toHaveCount(0);
