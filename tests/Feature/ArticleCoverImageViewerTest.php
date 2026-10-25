@@ -31,13 +31,21 @@ class ArticleCoverImageViewerTest extends TestCase
         ], $overrides));
     }
 
-    public function test_article_page_includes_the_viewer_stylesheet(): void
+    public function test_article_page_loads_the_critical_trigger_css_and_defers_the_dialog_css(): void
     {
         $article = $this->publishedArticle($this->author());
+        $response = $this->get(route('articolo', $article->slug));
 
-        $this->get(route('articolo', $article->slug))
-            ->assertOk()
-            ->assertSee('css/media-lightbox.css', false);
+        $response->assertOk();
+        $response->assertSee('href="'.asset('css/media-lightbox-trigger.css').'?v=', false);
+        $response->assertSee(
+            '<meta name="media-viewer-dialog-stylesheet" content="'.asset('css/media-lightbox.css').'?v=',
+            false,
+        );
+        $response->assertSee(
+            '<noscript><link rel="stylesheet" href="'.asset('css/media-lightbox.css').'?v=',
+            false,
+        );
     }
 
     public function test_cover_has_a_lightbox_trigger_pointing_at_the_same_cover_url(): void

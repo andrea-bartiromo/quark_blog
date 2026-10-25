@@ -103,14 +103,22 @@ class FrontendPerformanceHardeningTest extends TestCase
         );
     }
 
-    public function test_article_lightbox_css_is_versioned_too(): void
+    public function test_article_lightbox_keeps_critical_css_versioned_and_defers_dialog_css_with_a_no_script_fallback(): void
     {
         $article = $this->publishedArticle();
 
         $response = $this->get(route('articolo', $article->slug));
 
         $response->assertOk();
-        $response->assertSee('href="'.asset('css/media-lightbox.css').'?v=', false);
+        $response->assertSee('href="'.asset('css/media-lightbox-trigger.css').'?v=', false);
+        $response->assertSee(
+            '<meta name="media-viewer-dialog-stylesheet" content="'.asset('css/media-lightbox.css').'?v=',
+            false,
+        );
+        $response->assertSee(
+            '<noscript><link rel="stylesheet" href="'.asset('css/media-lightbox.css').'?v=',
+            false,
+        );
     }
 
     // ── Lazy loading immagini nel corpo articolo ─────────────────────────

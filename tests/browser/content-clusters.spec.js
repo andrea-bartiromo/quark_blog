@@ -152,7 +152,8 @@ for (const width of viewportWidths) {
         await expect(page.getByRole('link', { name: 'Dalle macchine ai modelli moderni' }).first()).toBeVisible();
         await expect(page.getByText('Articolo programmato da non mostrare')).toHaveCount(0);
         await expect(page.locator('link[href*="content-clusters-detail.css"]')).toHaveCount(1);
-        await expect(page.locator('link[href*="media-lightbox.css"]')).toHaveCount(1);
+        await expect(page.locator('link[href*="media-lightbox-trigger.css"]')).toHaveCount(1);
+        await expect(page.locator('meta[name="media-viewer-dialog-stylesheet"][content*="media-lightbox.css"]')).toHaveCount(1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBeTruthy();
 
         if (width === 1440) {
