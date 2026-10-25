@@ -1,0 +1,52 @@
+/* CSS della continuazione Percorso negli articoli. */
+
+/* Article continuation */
+.path-continuation { margin: 2rem 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #cfe2de; border-radius: var(--radius-lg); background: linear-gradient(135deg, #f7fbfa, #fff); }
+.path-continuation__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
+.path-continuation__eyebrow { margin: 0 0 .25rem; color: var(--primary-dark); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; overflow-wrap: anywhere; }
+.path-continuation h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.45rem, 3vw, 2rem); }
+.path-continuation__progress-wrap { flex: 0 0 min(180px, 30%); }
+.path-continuation__progress { margin: 0 0 .45rem; text-align: right; color: var(--ink-soft); font-size: .78rem; font-weight: 800; }
+.path-continuation__meter { height: 5px; overflow: hidden; border-radius: 999px; background: #dce9e6; }
+.path-continuation__meter span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.path-continuation__nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: 1.25rem; }
+.path-continuation__nav--single { grid-template-columns: 1fr; }
+.path-continuation__step { display: flex; min-width: 0; min-height: 112px; flex-direction: column; justify-content: center; gap: .35rem; padding: 1rem; border: 1px solid #dbe7e4; border-radius: var(--radius-md); background: var(--white); transition: border-color .15s ease, transform .15s ease; }
+.path-continuation__step:hover { border-color: var(--primary); transform: translateY(-1px); }
+.path-continuation__step strong { line-height: 1.25; overflow-wrap: anywhere; }
+.path-continuation__step--next { text-align: right; }
+.path-continuation__direction { color: var(--primary-dark); font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.path-continuation__complete { margin-top: 1rem; padding: .85rem 1rem; border-radius: var(--radius-sm); background: var(--paper-warm); color: var(--ink-soft); }
+.path-continuation__footer { display: flex; justify-content: flex-end; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e5eeec; }
+.path-continuation__all { color: var(--primary-dark); font-weight: 800; overflow-wrap: anywhere; }
+
+/* "Avvisami quando continua" — CTA + form inline/expandable */
+.path-subscribe { margin-top: 1rem; }
+.path-subscribe__cta { display: inline-flex; align-items: center; gap: .4rem; padding: .65rem 1.25rem; border: 1px solid var(--primary); border-radius: 999px; background: var(--white); color: var(--primary-dark); font-weight: 800; font-size: .88rem; cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+.path-subscribe__cta:hover { background: #f0fdfa; transform: translateY(-1px); }
+.path-subscribe__form { display: flex; flex-direction: column; gap: .5rem; max-width: 420px; margin-top: .85rem; }
+.path-subscribe__form[hidden] { display: none; }
+.path-subscribe__label { font-size: .78rem; font-weight: 800; color: var(--ink-soft); }
+.path-subscribe__row { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.path-subscribe__input { flex: 1 1 200px; min-width: 0; padding: .6rem .8rem; border: 1px solid #dbe7e4; border-radius: var(--radius-sm); font-size: .9rem; }
+.path-subscribe__input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.path-subscribe__submit { flex: 0 0 auto; padding: .6rem 1.15rem; border: none; border-radius: var(--radius-sm); background: var(--primary); color: var(--white); font-weight: 800; font-size: .88rem; cursor: pointer; }
+.path-subscribe__submit:hover { background: var(--primary-dark); }
+.path-subscribe__microcopy { margin: 0; color: var(--ink-soft); font-size: .76rem; }
+.path-subscribe__success { margin: 0; padding: .75rem 1rem; border-radius: var(--radius-sm); background: #f0fdfa; color: var(--primary-dark); font-weight: 700; font-size: .88rem; }
+.path-subscribe__error { margin: .35rem 0 0; padding: .75rem 1rem; border-radius: var(--radius-sm); background: #fef2f2; color: #b91c1c; font-weight: 700; font-size: .85rem; }
+@media (max-width: 760px) {
+  .path-continuation__header { flex-direction: column; gap: .8rem; }
+  .path-continuation__progress-wrap { width: 100%; flex-basis: auto; }
+  .path-continuation__progress { text-align: left; }
+  .path-continuation__nav { grid-template-columns: 1fr; }
+  .path-continuation__step--next { text-align: left; }
+  .path-subscribe__row { flex-direction: column; }
+  .path-subscribe__input,
+  .path-subscribe__submit { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path-continuation__step { transition: none; }
+  .path-continuation__step:hover { transform: none; }
+}

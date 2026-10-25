@@ -27,6 +27,20 @@
 
     window.KairusPathAnalytics = Object.freeze({ emit });
 
+    function loadPathContinuationStylesheet() {
+        const meta = document.querySelector('meta[name="path-continuation-stylesheet"]');
+        const url = meta?.content;
+
+        if (!url || document.querySelector('link[data-path-continuation-stylesheet]')) {
+            return;
+        }
+
+        const stylesheet = document.createElement('link');
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = url;
+        stylesheet.dataset.pathContinuationStylesheet = '';
+        document.head.append(stylesheet);
+    }
     document.addEventListener('DOMContentLoaded', () => {
         const page = document.querySelector('[data-path-analytics-view]');
         if (page) {
@@ -38,6 +52,8 @@
 
         const box = document.querySelector('.path-continuation[data-path-slug]');
         if (!box) return;
+
+        loadPathContinuationStylesheet();
 
         const metadata = {
             path_slug: box.dataset.pathSlug,

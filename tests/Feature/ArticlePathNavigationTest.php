@@ -31,6 +31,26 @@ class ArticlePathNavigationTest extends TestCase
             ->assertDontSee('Continua il percorso');
     }
 
+    public function test_path_article_defers_its_dedicated_continuation_stylesheet(): void
+    {
+        $article = $this->article('Articolo nel percorso');
+        $cluster = ContentCluster::factory()->create(['is_active' => true]);
+        $cluster->articles()->attach($article->id, ['position' => 10, 'is_primary' => true]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertSee(
+            '<meta name="path-continuation-stylesheet" content="'.asset('css/content-clusters-article.css').'?v=',
+            false,
+        );
+        $response->assertSee(
+            '<noscript><link rel="stylesheet" href="'.asset('css/content-clusters-article.css').'?v=',
+            false,
+        );
+        $response->assertDontSee('href="'.asset('css/content-clusters.css').'?v=', false);
+    }
+
     public function test_inactive_cluster_has_no_continuation_box(): void
     {
         $article = $this->article('Cluster inattivo');

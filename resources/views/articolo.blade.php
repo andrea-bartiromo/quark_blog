@@ -16,7 +16,10 @@
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox-trigger.css') }}">
 <meta name="media-viewer-dialog-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}">
 <noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}"></noscript>
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters.css') }}">
+@if($pathNavigation)
+<meta name="path-continuation-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}">
+<noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}"></noscript>
+@endif
 <meta property="article:published_time" content="{{ $article->published_at->toIso8601String() }}">
 {{--
     article:modified_time volutamente assente: stessa motivazione già
