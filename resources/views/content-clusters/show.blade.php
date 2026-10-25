@@ -20,7 +20,9 @@
     Category (Cantiere 11).
 --}}
 @if($previewMode ?? false)<meta name="robots" content="noindex,nofollow">@endif
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox-trigger.css') }}">
+<meta name="media-viewer-dialog-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}">
+<noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}"></noscript>
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters.css') }}">
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-detail.css') }}">
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-narrative.css') }}">

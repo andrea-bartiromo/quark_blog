@@ -1,0 +1,80 @@
+/* CSS critico del trigger media viewer. */
+
+/* ---------- Trigger (badge) --------------------------------- */
+
+.media-viewer__trigger--badge {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.1rem;
+  z-index: 3;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  padding: 0.5rem;
+  border-radius: 999px;
+
+  background: rgba(2, 6, 23, 0.45);
+  color: rgba(255, 255, 255, 0.92);
+  text-decoration: none;
+
+  opacity: 0.62;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+
+  transition: opacity 0.2s ease, background-color 0.2s ease, padding-right 0.2s ease;
+}
+
+.media-viewer__trigger-icon {
+  display: flex;
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.media-viewer__trigger-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.media-viewer__trigger-label {
+  /* Presente per l'accessibilità e leggibile in hover/focus, ma non
+     occupa spazio a riposo: l'icona da sola basta come indizio visivo
+     discreto, il testo compare solo quando l'attenzione è già lì. */
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: max-width 0.25s ease;
+}
+
+.media-viewer__trigger--badge:hover,
+.media-viewer__trigger--badge:focus-visible {
+  opacity: 1;
+  background: rgba(2, 6, 23, 0.68);
+  padding-right: 0.85rem;
+}
+
+.media-viewer__trigger--badge:hover .media-viewer__trigger-label,
+.media-viewer__trigger--badge:focus-visible .media-viewer__trigger-label {
+  max-width: 220px;
+}
+
+.media-viewer__trigger--badge:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  /* Su touch non esiste hover: l'etichetta resterebbe per sempre
+     invisibile. La rendiamo leggermente più presente (icona a piena
+     opacità) così l'affordance non dipende da uno stato che il
+     dispositivo non può raggiungere. */
+  .media-viewer__trigger--badge {
+    opacity: 0.85;
+  }
+}

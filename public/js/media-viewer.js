@@ -22,6 +22,7 @@
   let lastFocusedElement = null;
   let zoomIndex = 0;
   let scrollLockScrollY = 0;
+  let dialogStylesheetPromise = null;
 
   function lockScroll() {
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
@@ -72,6 +73,35 @@
     applyZoom(viewer);
   }
 
+  function loadDialogStylesheet() {
+    if (dialogStylesheetPromise) return dialogStylesheetPromise;
+
+    const url = document.querySelector('meta[name="media-viewer-dialog-stylesheet"]')?.content;
+    if (!url) return Promise.resolve();
+
+    dialogStylesheetPromise = new Promise((resolve, reject) => {
+      const stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = url;
+      stylesheet.addEventListener('load', resolve, { once: true });
+      stylesheet.addEventListener('error', () => reject(new Error('Impossibile caricare gli stili del visualizzatore.')), { once: true });
+      document.head.append(stylesheet);
+    });
+
+    return dialogStylesheetPromise;
+  }
+
+  function openViewerWithDialogStylesheet(viewer, trigger) {
+    loadDialogStylesheet()
+      .then(() => openViewer(viewer, trigger))
+      .catch(() => window.location.assign(trigger.href));
+  }
+
+  function prefetchDialogStylesheet(event) {
+    if (!event.target.closest('[data-media-viewer-target]')) return;
+
+    void loadDialogStylesheet().catch(() => {});
+  }
   function openViewer(viewer, trigger) {
     if (!viewer || viewer === activeViewer) return;
 
@@ -148,6 +178,10 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('pointerover', prefetchDialogStylesheet);
+    document.addEventListener('pointerdown', prefetchDialogStylesheet, { passive: true });
+    document.addEventListener('focusin', prefetchDialogStylesheet);
+
     document.addEventListener('click', (event) => {
       const trigger = event.target.closest('[data-media-viewer-target]');
       if (trigger) {
@@ -157,7 +191,7 @@
           // file). Con JS attivo, intercettiamo la navigazione e apriamo
           // il dialog al suo posto.
           event.preventDefault();
-          openViewer(viewer, trigger);
+          openViewerWithDialogStylesheet(viewer, trigger);
         }
         return;
       }
@@ -208,7 +242,7 @@
       if (!viewer) return;
 
       event.preventDefault();
-      openViewer(viewer, trigger);
+      openViewerWithDialogStylesheet(viewer, trigger);
     });
   });
 })();
