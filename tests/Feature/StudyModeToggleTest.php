@@ -84,6 +84,20 @@ class StudyModeToggleTest extends TestCase
         );
     }
 
+    public function test_the_toggle_uses_second_level_headings_to_preserve_the_article_outline(): void
+    {
+        $article = $this->article();
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+
+        $content = $response->getContent();
+
+        $this->assertSame(2, substr_count($content, '<h2>Modalità studio</h2>'));
+        $this->assertSame(0, substr_count($content, '<h3>Modalità studio</h3>'));
+    }
+
     public function test_the_anti_fouc_script_is_present_in_the_page_head(): void
     {
         $article = $this->article();

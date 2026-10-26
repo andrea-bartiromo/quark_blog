@@ -30,7 +30,7 @@
     saved-articles-script.blade.php per data-save-for-later.
 --}}
 <div class="article-premium__panel {{ $studyModeVariant }}" data-study-mode-panel>
-  <h3>Modalità studio</h3>
+  <h2>Modalità studio</h2>
   <button type="button"
           class="kairus-focusable btn-save-for-later"
           aria-pressed="false"
