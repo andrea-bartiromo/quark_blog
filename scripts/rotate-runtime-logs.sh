@@ -69,6 +69,7 @@ rotate_log() {
   : > "$file"
   chmod "$mode" -- "$file"
   gzip -9 -- "$archive"
+  touch -- "${archive}.gz"
 
   printf 'Rotated: %s -> %s.gz\n' "$file" "$archive"
   rotated=$((rotated + 1))
