@@ -971,3 +971,11 @@ button[type="submit"]:hover {
   font-weight: 700 !important;
   line-height: 1.1 !important;
 }
+/* Audit visivo novembre 2026: il modificatore content-first veniva
+   dopo il breakpoint generale e ripristinava sidebar + contenuto sotto
+   900px. Su autore l'archivio arrivava a 26px a 390px. */
+@media (max-width: 900px) {
+  .public-premium-layout--content-first {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
