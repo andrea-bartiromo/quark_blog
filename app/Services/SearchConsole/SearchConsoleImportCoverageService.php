@@ -15,12 +15,10 @@ use Illuminate\Support\Collection;
  * cosa e' stato importato senza dover leggere search_console_queries riga
  * per riga.
  *
- * Una sola riga per property/periodo/tipo di report (upsert, stesso
- * pattern atomico gia' stabilito da PublicHealthBaselineService): un
- * secondo import dello stesso periodo aggiorna la copertura esistente
- * invece di accumulare uno storico di ogni singolo import. La cronologia
- * dei singoli import (per batch) resta compito di
- * SearchConsoleFreshnessService::importHistory(), qui non duplicata.
+ * Ogni import sostituisce l'intero segmento periodo+device anche nella
+ * tabella query. La coverage usa quindi la stessa semantica: prima elimina
+ * tutte le coverage del segmento, poi registra il solo report realmente
+ * presente. Non possono restare metadati di un report_type rimpiazzato.
  */
 class SearchConsoleImportCoverageService
 {
@@ -60,9 +58,16 @@ class SearchConsoleImportCoverageService
     {
         $importedAt = Carbon::now();
 
-        // Un import aggiorna esclusivamente la sua identità completa:
-        // property + periodo + tipo report + device. I segmenti non possono
-        // cancellarsi a vicenda né sovrascrivere l'aggregato storico.
+        // SearchConsoleCsvImporter sostituisce tutte le query del segmento
+        // periodo+device. Eliminiamo la coverage omonima prima dell'upsert:
+        // property e report_type precedenti non devono descrivere righe che
+        // non esistono più. Gli altri dispositivi restano intatti.
+        SearchConsoleImportCoverage::query()
+            ->whereDate('period_start', $data['period_start']->toDateString())
+            ->whereDate('period_end', $data['period_end']->toDateString())
+            ->where('device', $data['device'])
+            ->delete();
+
         SearchConsoleImportCoverage::query()->upsert([
             [
                 'property' => $data['property'],
