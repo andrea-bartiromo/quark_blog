@@ -59,7 +59,6 @@ class SearchConsoleBaselineReportService
         ];
     }
 
-
     /**
      * Segmenti read-only disponibili nel periodo. Il campo rows_imported e
      * report_types deriva dalla coverage dell'import, non da stime sui dati.
@@ -97,7 +96,6 @@ class SearchConsoleBaselineReportService
             ->values()
             ->all();
     }
-
 
     /**
      * @param  Collection<int, SearchConsoleQuery>  $rows

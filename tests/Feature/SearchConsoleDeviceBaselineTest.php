@@ -82,7 +82,6 @@ class SearchConsoleDeviceBaselineTest extends TestCase
         $this->assertSame(900, collect($report['device_breakdown'])->firstWhere('device', 'mobile')['impressions']);
     }
 
-
     public function test_historical_rows_default_to_all_device(): void
     {
         SearchConsoleQuery::create([

@@ -27,6 +27,7 @@ class SearchConsoleQuery extends Model
     {
         return [self::DEVICE_ALL, self::DEVICE_MOBILE, self::DEVICE_DESKTOP, self::DEVICE_TABLET];
     }
+
     use HasFactory;
 
     public $timestamps = false;
