@@ -69,10 +69,10 @@ appena ce ne sono a sufficienza (nota anche nel codice).
 
 ## Import — idempotenza
 
-Un secondo import con lo stesso `(period_start, period_end)` **sostituisce**
-le righe esistenti di quel periodo (cancellazione + inserimento in
-transazione), non le somma: un redattore che corregge o ri-esporta un file
-può ripetere l'import senza doppio conteggio.
+Un secondo import con lo stesso `(period_start, period_end, device)` **sostituisce**
+l'intero segmento: query e coverage precedenti di quel periodo/dispositivo
+vengono rimpiazzate nella stessa transazione, anche se cambia `report_type`.
+I dispositivi diversi non vengono mai toccati e non c'è doppio conteggio.
 
 ## Pagina admin
 
@@ -84,8 +84,9 @@ disponibile (necessario solo per `rising_query`). Nessun grafico.
 ## Copertura e baseline (Cantiere 1, programma "Kairus Organic Discovery")
 
 Ogni import registra anche la propria **copertura effettiva** in
-`search_console_import_coverage` (una riga per property/periodo/tipo di
-report, upsert — mai uno storico di ogni singolo import): property
+`search_console_import_coverage` (una riga per import corrente del segmento
+periodo/dispositivo: un reimport sostituisce anche una coverage con report_type
+diverso, mai uno storico incompatibile): property
 (opzionale nel form, default `search-console.default_property` o
 `config('app.url')`), tipo di report (`query_only` o `query_page`, dedotto
 dalla presenza della colonna pagina), righe importate, query assegnate/non
@@ -102,8 +103,9 @@ top landing page organiche, query non-brand (escluse per sottostringa
 configurabile in `config('search-console.brand_terms')`, default il nome
 del sito) e i conteggi delle opportunità già scorate da
 `SearchOpportunityScoringService` (CTR basso, posizione 11-20, nessuna
-landing page forte) — mai ricalcolate. Dispositivo e Paese sono dichiarati
-esplicitamente non disponibili: nessun export CSV supportato li contiene.
+landing page forte) — mai ricalcolate. Il totale resta esclusivamente
+l'export aggregato `all`; mobile, desktop e tablet sono breakdown read-only
+manuali e non vengono mai sommati. Il Paese resta esplicitamente non misurato.
 
 ## Decisione editoriale tracciabile (Cantiere 4, programma "Kairus Organic Discovery")
 
@@ -182,8 +184,9 @@ consolidazione/differenziazione resta sempre una scelta editoriale umana.
   dato Kairus.
 - Nessuna persistenza di storico oltre i periodi effettivamente importati
   (nessun job schedulato).
-- Nessun dato per dispositivo o Paese (Cantiere 1): richiederebbe
-  un'integrazione API che questo programma non implementa ancora.
+- Nessun dato per Paese: resta fuori scope e non viene stimato.
+- I dati per dispositivo richiedono export CSV manuali separati; non esiste
+  integrazione API, credenziale o automazione che li acquisisca.
 - Il comando `search-opportunities:measure-outcomes` (Cantiere 4) non è
   schedulato automaticamente in questa v1: va eseguito manualmente (o
   aggiunto a `routes/console.php` con `Schedule::command(...)` da chi
