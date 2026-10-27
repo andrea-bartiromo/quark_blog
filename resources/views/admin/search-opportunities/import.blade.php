@@ -14,8 +14,7 @@
   intestazioni italiane (<code>Query più frequenti, Clic, Impressioni, CTR,
   Posizione</code>). Resta supportato anche il precedente formato combinato
   <code>query, page, clicks, impressions, ctr, position</code>.
-  Un secondo import per lo stesso periodo sostituisce il precedente,
-  non si somma.
+  Un secondo import per stesso periodo e stesso dispositivo sostituisce solo quel segmento. Il dispositivo è metadato scelto qui, non è letto dal nome o dal contenuto del CSV.
 </div>
 
 @if($errors->any())
@@ -43,6 +42,16 @@
       <div class="form-group">
         <label class="form-label">Fine periodo *</label>
         <input type="date" name="period_end" value="{{ old('period_end') }}" required class="form-input">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="device">Dispositivo *</label>
+        <select id="device" name="device" required class="form-input">
+          @foreach (['all' => 'Aggregato (senza filtro dispositivo)', 'mobile' => 'Mobile', 'desktop' => 'Desktop', 'tablet' => 'Tablet'] as $value => $label)
+            <option value="{{ $value }}" @selected(old('device', 'all') === $value)>{{ $label }}</option>
+          @endforeach
+        </select>
+        <p style="color:var(--admin-muted);font-size:.78rem;margin-top:.35rem;">Non sommare mai export aggregato e segmentati: carica ogni CSV con il dispositivo con cui è stato filtrato in Search Console.</p>
       </div>
 
       <div class="form-group">
