@@ -2,6 +2,7 @@
 
 namespace App\Services\SearchConsole;
 
+use App\Models\SearchConsoleImportCoverage;
 use App\Models\SearchConsoleQuery;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -27,11 +28,16 @@ class SearchConsoleBaselineReportService
     /** @return array<string, mixed> */
     public function report(CarbonInterface $periodStart, CarbonInterface $periodEnd): array
     {
+        // Il totale generale è esclusivamente l'export aggregato: non viene
+        // mai ricostruito sommando mobile/desktop/tablet.
         $rows = SearchConsoleQuery::query()
             ->with('article')
+            ->where('device', SearchConsoleQuery::DEVICE_ALL)
             ->whereDate('period_start', $periodStart->toDateString())
             ->whereDate('period_end', $periodEnd->toDateString())
             ->get();
+
+        $deviceBreakdown = $this->deviceBreakdown($periodStart, $periodEnd);
 
         $opportunities = $this->scoring->forPeriod($periodStart, $periodEnd);
 
@@ -48,12 +54,50 @@ class SearchConsoleBaselineReportService
                 ->where('type', SearchOpportunityScoringService::TYPE_NEAR_PAGE_ONE)->values()->all(),
             'no_strong_landing_page' => $opportunities
                 ->where('type', SearchOpportunityScoringService::TYPE_NO_STRONG_LANDING_PAGE)->values()->all(),
-            // Cantiere 1: nessun export CSV supportato porta dispositivo o
-            // Paese — dichiarato, mai inventato.
-            'device_breakdown' => null,
+            'device_breakdown' => $deviceBreakdown,
             'country_breakdown' => null,
         ];
     }
+
+
+    /**
+     * Segmenti read-only disponibili nel periodo. Il campo rows_imported e
+     * report_types deriva dalla coverage dell'import, non da stime sui dati.
+     *
+     * @return list<array{device:string,status:string,clicks:int,impressions:int,ctr:?float,position:?float,rows_imported:int,report_types:list<string>}>
+     */
+    private function deviceBreakdown(CarbonInterface $periodStart, CarbonInterface $periodEnd): array
+    {
+        $rowsByDevice = SearchConsoleQuery::query()
+            ->whereDate('period_start', $periodStart->toDateString())
+            ->whereDate('period_end', $periodEnd->toDateString())
+            ->get()
+            ->groupBy('device');
+
+        $coverageByDevice = SearchConsoleImportCoverage::query()
+            ->whereDate('period_start', $periodStart->toDateString())
+            ->whereDate('period_end', $periodEnd->toDateString())
+            ->get()
+            ->groupBy('device');
+
+        return collect(SearchConsoleQuery::devices())
+            ->filter(fn (string $device) => $rowsByDevice->has($device) || $coverageByDevice->has($device))
+            ->map(function (string $device) use ($rowsByDevice, $coverageByDevice): array {
+                $rows = $rowsByDevice->get($device, collect());
+                $coverage = $coverageByDevice->get($device, collect());
+
+                return [
+                    'device' => $device,
+                    'status' => $rows->isEmpty() ? 'data_absent' : 'available',
+                    ...$this->totals($rows),
+                    'rows_imported' => (int) $coverage->sum('row_count'),
+                    'report_types' => $coverage->pluck('report_type')->unique()->sort()->values()->all(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
 
     /**
      * @param  Collection<int, SearchConsoleQuery>  $rows
