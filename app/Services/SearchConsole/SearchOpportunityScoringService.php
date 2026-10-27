@@ -127,6 +127,7 @@ class SearchOpportunityScoringService
     {
         $rows = SearchConsoleQuery::query()
             ->with('article')
+            ->where('device', SearchConsoleQuery::DEVICE_ALL)
             ->whereDate('period_start', $periodStart->toDateString())
             ->whereDate('period_end', $periodEnd->toDateString())
             ->get();
@@ -369,6 +370,7 @@ class SearchOpportunityScoringService
     {
         $rows = SearchConsoleQuery::query()
             ->with('article')
+            ->where('device', SearchConsoleQuery::DEVICE_ALL)
             ->whereDate('period_start', $periodStart->toDateString())
             ->whereDate('period_end', $periodEnd->toDateString())
             ->get();
@@ -523,6 +525,7 @@ class SearchOpportunityScoringService
         CarbonInterface $previousPeriodEnd
     ): Collection {
         $current = SearchConsoleQuery::query()
+            ->where('device', SearchConsoleQuery::DEVICE_ALL)
             ->whereDate('period_start', $periodStart->toDateString())
             ->whereDate('period_end', $periodEnd->toDateString())
             ->get()
@@ -530,6 +533,7 @@ class SearchOpportunityScoringService
             ->map(fn (Collection $rows) => $rows->sum('impressions'));
 
         $previous = SearchConsoleQuery::query()
+            ->where('device', SearchConsoleQuery::DEVICE_ALL)
             ->whereDate('period_start', $previousPeriodStart->toDateString())
             ->whereDate('period_end', $previousPeriodEnd->toDateString())
             ->get()
