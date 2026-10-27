@@ -4,7 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use LogicException;
 
 return new class extends Migration
 {
@@ -28,7 +27,7 @@ return new class extends Migration
     {
         if (DB::table('search_console_import_coverage')->where('device', '!=', 'all')->exists()
             || DB::table('search_console_queries')->where('device', '!=', 'all')->exists()) {
-            throw new LogicException(
+            throw new \LogicException(
                 'Rollback bloccato: esistono dati Search Console segmentati per device. '
                 .'Rimuoverli o migrare esplicitamente i dati prima del rollback.'
             );
