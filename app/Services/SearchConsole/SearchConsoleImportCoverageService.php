@@ -3,6 +3,7 @@
 namespace App\Services\SearchConsole;
 
 use App\Models\SearchConsoleImportCoverage;
+use App\Models\SearchConsoleQuery;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -45,7 +46,7 @@ class SearchConsoleImportCoverageService
      *   period_start: CarbonInterface,
      *   period_end: CarbonInterface,
      *   report_type: string,
-     *   device: string,
+     *   device?: string,
      *   row_count: int,
      *   matched_count: int,
      *   unmatched_count: int,
@@ -57,6 +58,7 @@ class SearchConsoleImportCoverageService
     public function record(array $data): SearchConsoleImportCoverage
     {
         $importedAt = Carbon::now();
+        $device = $data['device'] ?? SearchConsoleQuery::DEVICE_ALL;
 
         // SearchConsoleCsvImporter sostituisce tutte le query del segmento
         // periodo+device. Eliminiamo la coverage omonima prima dell'upsert:
@@ -65,7 +67,7 @@ class SearchConsoleImportCoverageService
         SearchConsoleImportCoverage::query()
             ->whereDate('period_start', $data['period_start']->toDateString())
             ->whereDate('period_end', $data['period_end']->toDateString())
-            ->where('device', $data['device'])
+            ->where('device', $device)
             ->delete();
 
         SearchConsoleImportCoverage::query()->upsert([
@@ -74,7 +76,7 @@ class SearchConsoleImportCoverageService
                 'period_start' => $data['period_start']->toDateString(),
                 'period_end' => $data['period_end']->toDateString(),
                 'report_type' => $data['report_type'],
-                'device' => $data['device'],
+                'device' => $device,
                 'row_count' => $data['row_count'],
                 'matched_count' => $data['matched_count'],
                 'unmatched_count' => $data['unmatched_count'],
