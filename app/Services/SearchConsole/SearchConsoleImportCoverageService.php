@@ -47,6 +47,7 @@ class SearchConsoleImportCoverageService
      *   period_start: CarbonInterface,
      *   period_end: CarbonInterface,
      *   report_type: string,
+     *   device: string,
      *   row_count: int,
      *   matched_count: int,
      *   unmatched_count: int,
@@ -59,31 +60,16 @@ class SearchConsoleImportCoverageService
     {
         $importedAt = Carbon::now();
 
-        /*
-         * SearchConsoleCsvImporter::import() sostituisce le righe di
-         * search_console_queries per l'intero period_start/period_end,
-         * indipendentemente da property o tipo di report (nessun filtro
-         * su queste colonne nella sua query di cancellazione). Una riga
-         * di copertura già registrata per questo stesso periodo ma con
-         * una property o un tipo di report diversi descrive quindi dati
-         * che non esistono più: va rimossa, altrimenti l'admin la
-         * mostrerebbe ancora come "corrente" insieme alla nuova.
-         */
-        SearchConsoleImportCoverage::query()
-            ->whereDate('period_start', $data['period_start']->toDateString())
-            ->whereDate('period_end', $data['period_end']->toDateString())
-            ->where(function ($query) use ($data) {
-                $query->where('property', '!=', $data['property'])
-                    ->orWhere('report_type', '!=', $data['report_type']);
-            })
-            ->delete();
-
+        // Un import aggiorna esclusivamente la sua identità completa:
+        // property + periodo + tipo report + device. I segmenti non possono
+        // cancellarsi a vicenda né sovrascrivere l'aggregato storico.
         SearchConsoleImportCoverage::query()->upsert([
             [
                 'property' => $data['property'],
                 'period_start' => $data['period_start']->toDateString(),
                 'period_end' => $data['period_end']->toDateString(),
                 'report_type' => $data['report_type'],
+                'device' => $data['device'],
                 'row_count' => $data['row_count'],
                 'matched_count' => $data['matched_count'],
                 'unmatched_count' => $data['unmatched_count'],
@@ -94,7 +80,7 @@ class SearchConsoleImportCoverageService
                 'created_at' => $importedAt,
                 'updated_at' => $importedAt,
             ],
-        ], ['property', 'period_start', 'period_end', 'report_type'], [
+        ], ['property', 'period_start', 'period_end', 'report_type', 'device'], [
             'row_count', 'matched_count', 'unmatched_count', 'pages_observed_count',
             'origin', 'import_batch', 'imported_at', 'updated_at',
         ]);
@@ -104,6 +90,7 @@ class SearchConsoleImportCoverageService
             ->whereDate('period_start', $data['period_start']->toDateString())
             ->whereDate('period_end', $data['period_end']->toDateString())
             ->where('report_type', $data['report_type'])
+            ->where('device', $data['device'])
             ->firstOrFail();
     }
 
