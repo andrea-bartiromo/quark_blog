@@ -10,6 +10,7 @@ use App\Services\SearchConsole\SearchOpportunityScoringService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
+use LogicException;
 use Tests\TestCase;
 
 class SearchConsoleDeviceBaselineTest extends TestCase
@@ -79,6 +80,62 @@ class SearchConsoleDeviceBaselineTest extends TestCase
         $this->assertFalse($report['has_data']);
         $this->assertSame(0, $report['totals']['clicks']);
         $this->assertSame(900, collect($report['device_breakdown'])->firstWhere('device', 'mobile')['impressions']);
+    }
+
+
+    public function test_historical_rows_default_to_all_device(): void
+    {
+        SearchConsoleQuery::create([
+            'query' => 'legacy query',
+            'page_url' => '',
+            'clicks' => 1,
+            'impressions' => 10,
+            'ctr' => 0.1,
+            'position' => 5.0,
+            'period_start' => Carbon::parse('2026-10-01'),
+            'period_end' => Carbon::parse('2026-10-28'),
+            'import_batch' => 'legacy',
+            'imported_at' => now(),
+        ]);
+
+        $this->assertDatabaseHas('search_console_queries', [
+            'query' => 'legacy query',
+            'device' => SearchConsoleQuery::DEVICE_ALL,
+        ]);
+    }
+
+    public function test_reimport_with_a_different_report_type_replaces_segment_and_coverage(): void
+    {
+        $start = Carbon::parse('2026-10-01');
+        $end = Carbon::parse('2026-10-28');
+        $queryOnly = $this->csv("Query più frequenti,Clic,Impressioni,CTR,Posizione\nonly,5,100,5%,7\n");
+        $queryPage = $this->csv("query,page,clicks,impressions,ctr,position\npage,https://example.test/articolo/page,4,80,5%,8\n");
+
+        app(SearchConsoleCsvImporter::class)->import($queryOnly, $start, $end, null, 'mobile');
+        app(SearchConsoleCsvImporter::class)->import($queryPage, $start, $end, null, 'mobile');
+
+        $this->assertDatabaseMissing('search_console_queries', ['query' => 'only', 'device' => 'mobile']);
+        $this->assertDatabaseHas('search_console_queries', ['query' => 'page', 'device' => 'mobile']);
+        $this->assertSame(1, SearchConsoleImportCoverage::where('device', 'mobile')->count());
+        $this->assertDatabaseMissing('search_console_import_coverage', [
+            'device' => 'mobile',
+            'report_type' => SearchConsoleImportCoverage::REPORT_TYPE_QUERY_ONLY,
+        ]);
+        $this->assertDatabaseHas('search_console_import_coverage', [
+            'device' => 'mobile',
+            'report_type' => SearchConsoleImportCoverage::REPORT_TYPE_QUERY_PAGE,
+        ]);
+    }
+
+    public function test_migration_rollback_is_blocked_when_segmented_rows_exist(): void
+    {
+        $start = Carbon::parse('2026-10-01');
+        $this->row('mobile query', 'mobile', $start, $start->copy()->addDays(27));
+
+        $migration = require base_path('database/migrations/2026_10_27_150000_add_device_to_search_console_imports.php');
+
+        $this->expectException(LogicException::class);
+        $migration->down();
     }
 
     public function test_scoring_ignores_segmented_rows_by_default(): void
