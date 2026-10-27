@@ -1,9 +1,9 @@
 <?php
 
-use IlluminateDatabaseMigrationsMigration;
-use IlluminateDatabaseSchemaBlueprint;
-use IlluminateSupportFacadesDB;
-use IlluminateSupportFacadesSchema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use LogicException;
 
 return new class extends Migration
@@ -26,23 +26,11 @@ return new class extends Migration
 
     public function down(): void
     {
-        // A rollback non può trasformare silenziosamente mobile/desktop/tablet
-        // in una falsa riga aggregata. Richiede prima dati non segmentati.
-        if (DB::table('search_console_import_coverage')
-            ->where('device', '!=', 'all')
-            ->exists()) {
+        if (DB::table('search_console_import_coverage')->where('device', '!=', 'all')->exists()
+            || DB::table('search_console_queries')->where('device', '!=', 'all')->exists()) {
             throw new LogicException(
-                'Rollback bloccato: esistono coverage Search Console segmentate per device. '
-                .'Rimuoverle o migrare esplicitamente i dati prima del rollback.'
-            );
-        }
-
-        if (DB::table('search_console_queries')
-            ->where('device', '!=', 'all')
-            ->exists()) {
-            throw new LogicException(
-                'Rollback bloccato: esistono righe Search Console segmentate per device. '
-                .'Rimuoverle o migrare esplicitamente i dati prima del rollback.'
+                'Rollback bloccato: esistono dati Search Console segmentati per device. '
+                .'Rimuoverli o migrare esplicitamente i dati prima del rollback.'
             );
         }
 
