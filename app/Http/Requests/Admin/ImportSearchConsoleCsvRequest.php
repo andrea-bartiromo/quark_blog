@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\SearchConsoleQuery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportSearchConsoleCsvRequest extends FormRequest
@@ -22,6 +23,8 @@ class ImportSearchConsoleCsvRequest extends FormRequest
             // futuro. Se assente, l'importer risolve un default (vedi
             // SearchConsoleImportCoverageService::resolveProperty()).
             'property' => ['nullable', 'string', 'max:255'],
+            // Metadato scelto esplicitamente dall'editor: mai dedotto dal CSV.
+            'device' => ['required', 'string', 'in:'.implode(',', SearchConsoleQuery::devices())],
         ];
     }
 }
