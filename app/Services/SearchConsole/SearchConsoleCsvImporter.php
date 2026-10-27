@@ -25,8 +25,10 @@ use InvalidArgumentException;
  * associazione query -> pagina che Search Console non abbia realmente
  * fornito.
  *
- * L'import è idempotente per periodo: un secondo import dello stesso
- * intervallo sostituisce le righe precedenti.
+ * L'import è idempotente per periodo e dispositivo: un secondo import
+ * dello stesso intervallo e dispositivo sostituisce l'intero segmento,
+ * indipendentemente dal tipo di report. Coverage e query restano così
+ * coerenti; dispositivi diversi non vengono mai toccati.
  *
  * Cantiere 1 (programma "Kairus Organic Discovery"): ogni import registra
  * anche la propria copertura effettiva — property, tipo di report
