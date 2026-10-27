@@ -8,6 +8,7 @@
         "dev": "vite",
         "test:browser": "playwright test",
         "performance:lab": "node scripts/performance-lab.mjs",
+        "audit:visual": "node scripts/visual-baseline.mjs",
         "build:public-css": "node scripts/build-public-css.mjs"
     },
     "devDependencies": {
