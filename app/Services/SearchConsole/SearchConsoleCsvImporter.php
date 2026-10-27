@@ -7,6 +7,7 @@ use App\Models\SearchConsoleQuery;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Importa dati CSV di Google Search Console.
@@ -83,7 +84,11 @@ class SearchConsoleCsvImporter
         CarbonInterface $periodStart,
         CarbonInterface $periodEnd,
         ?string $property = null,
+        string $device = SearchConsoleQuery::DEVICE_ALL,
     ): SearchConsoleImportResult {
+        if (! in_array($device, SearchConsoleQuery::devices(), true)) {
+            throw new InvalidArgumentException('Dispositivo Search Console non valido.');
+        }
         $handle = fopen($filePath, 'r');
 
         if ($handle === false) {
@@ -178,6 +183,7 @@ class SearchConsoleCsvImporter
                     'period_end' => $periodEnd->toDateString(),
                     'import_batch' => $importBatch,
                     'imported_at' => now(),
+                    'device' => $device,
                 ];
             }
 
@@ -214,7 +220,8 @@ class SearchConsoleCsvImporter
                     $pagesObservedCount,
                     $resolvedProperty,
                     $importBatch,
-                    $matched
+                    $matched,
+                    $device
                 ) {
                     SearchConsoleQuery::query()
                         ->whereDate(
@@ -225,6 +232,7 @@ class SearchConsoleCsvImporter
                             'period_end',
                             $periodEnd->toDateString()
                         )
+                        ->where('device', $device)
                         ->delete();
 
                     foreach (array_chunk($rows, 500) as $chunk) {
@@ -241,6 +249,7 @@ class SearchConsoleCsvImporter
                         'unmatched_count' => count($rows) - $matched,
                         'pages_observed_count' => $pagesObservedCount,
                         'import_batch' => $importBatch,
+                        'device' => $device,
                     ]);
                 }
             );
