@@ -12,6 +12,15 @@ class ImportSearchConsoleCsvRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // I chiamanti precedenti al breakdown per dispositivo non inviano
+        // questo metadato: il loro comportamento resta l'import aggregato.
+        if (! $this->exists('device')) {
+            $this->merge(['device' => SearchConsoleQuery::DEVICE_ALL]);
+        }
+    }
+
     public function rules(): array
     {
         return [
