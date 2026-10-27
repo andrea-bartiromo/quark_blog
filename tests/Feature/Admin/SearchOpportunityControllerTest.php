@@ -335,7 +335,6 @@ class SearchOpportunityControllerTest extends TestCase
         $this->assertDatabaseHas('search_console_queries', ['device' => SearchConsoleQuery::DEVICE_ALL]);
     }
 
-
     public function test_an_invalid_device_is_rejected_for_csv_imports(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'gsc_upload_').'.csv';
