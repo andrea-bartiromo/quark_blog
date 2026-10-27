@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Requests\Admin\ImportSearchConsoleCsvRequest;
 use App\Models\SearchConsoleImportCoverage;
 use App\Models\SearchConsoleQuery;
 use App\Services\SearchConsole\SearchConsoleBaselineReportService;
