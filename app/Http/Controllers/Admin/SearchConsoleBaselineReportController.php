@@ -9,13 +9,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * Cantiere 1 (programma "Kairus Organic Discovery"). Pagina read-only:
- * totali clic/impression/CTR/posizione, top landing page, query non-brand
- * e le opportunità già scorate da SearchOpportunityScoringService per un
- * periodo Search Console selezionabile — mai il solo ultimo periodo come
- * in admin.search-opportunities.
- */
 class SearchConsoleBaselineReportController extends Controller
 {
     public function __construct(
@@ -25,7 +18,9 @@ class SearchConsoleBaselineReportController extends Controller
 
     public function index(Request $request): View
     {
-        $periods = $this->freshness->availablePeriods();
+        // Questo report è read-only: può mostrare i segmenti anche quando il
+        // totale aggregato manca, ma non lo ricostruisce mai.
+        $periods = $this->freshness->availablePeriodsIncludingDevices();
 
         $requestedIndex = (int) $request->input('periodo', 0);
         $selectedIndex = $periods->has($requestedIndex) ? $requestedIndex : 0;
