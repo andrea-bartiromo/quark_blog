@@ -69,6 +69,7 @@ class RuntimeLogRotationScriptTest extends TestCase
         $scheduler = $this->externalLogDir.'/scheduler.log';
         $articleLog = $this->appRoot.'/storage/logs/articles-publish.log';
         $expired = $this->appRoot.'/storage/logs/old.log.20000101T000000Z.gz';
+        $oldSourceLog = $this->appRoot.'/storage/logs/public-health-baseline.log';
         $unrelated = $this->appRoot.'/storage/logs/keep.txt';
 
         File::put($scheduler, "scheduler output\n");
@@ -77,6 +78,8 @@ class RuntimeLogRotationScriptTest extends TestCase
 
         File::put($expired, gzencode("expired\n"));
         touch($expired, time() - (16 * 24 * 60 * 60));
+        File::put($oldSourceLog, "old baseline\n");
+        touch($oldSourceLog, time() - (16 * 24 * 60 * 60));
         File::put($unrelated, "keep\n");
 
         $process = $this->rotationProcess();
@@ -90,12 +93,15 @@ class RuntimeLogRotationScriptTest extends TestCase
 
         $schedulerArchives = glob($this->externalLogDir.'/scheduler.log.*.gz');
         $articleArchives = glob($this->appRoot.'/storage/logs/articles-publish.log.*.gz');
+        $baselineArchives = glob($this->appRoot.'/storage/logs/public-health-baseline.log.*.gz');
 
         $this->assertCount(1, $schedulerArchives);
         $this->assertCount(1, $articleArchives);
+        $this->assertCount(1, $baselineArchives);
         $this->assertSame("scheduler output\n", gzdecode(File::get($schedulerArchives[0])));
         $this->assertSame("article output\n", gzdecode(File::get($articleArchives[0])));
-        $this->assertStringContainsString('2 log(s) rotated, 1 archive(s) pruned', $process->getOutput());
+        $this->assertSame("old baseline\n", gzdecode(File::get($baselineArchives[0])));
+        $this->assertStringContainsString('3 log(s) rotated, 1 archive(s) pruned', $process->getOutput());
     }
 
     public function test_invalid_retention_fails_without_touching_logs(): void
