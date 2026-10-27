@@ -97,7 +97,7 @@ class SearchConsoleImportCoverageService
             ->whereDate('period_start', $data['period_start']->toDateString())
             ->whereDate('period_end', $data['period_end']->toDateString())
             ->where('report_type', $data['report_type'])
-            ->where('device', $data['device'])
+            ->where('device', $device)
             ->firstOrFail();
     }
 
