@@ -189,3 +189,21 @@ consolidazione/differenziazione resta sempre una scelta editoriale umana.
   aggiunto a `routes/console.php` con `Schedule::command(...)` da chi
   gestisce l'ambiente) finché non esiste una decisione esplicita di
   automatizzarlo.
+
+
+## Baseline manuale per dispositivo
+
+Ogni import CSV porta un metadato `device` scelto esplicitamente nel form,
+mai dedotto dal nome o dal contenuto del file:
+
+- `all`: export storico aggregato, senza filtro dispositivo;
+- `mobile`, `desktop`, `tablet`: export filtrati manualmente in Search Console.
+
+Per lo stesso periodo, se serve il confronto, esportare separatamente tre CSV
+filtrati per Mobile, Desktop e Tablet e caricarli scegliendo il dispositivo
+corrispondente. L'export `all` e quelli segmentati **non vanno mai sommati**:
+il primo resta l'unico totale generale misurato, i secondi sono solo breakdown
+read-only. Se manca `all`, il totale generale è dichiarato non misurato.
+
+Non esiste integrazione API Google, credenziale, job schedulato o automazione
+SEO/editoriale: gli import restano CSV manuali.
