@@ -3,6 +3,7 @@
 namespace App\Services\SearchConsole;
 
 use App\Models\SearchConsoleImportCoverage;
+use App\Models\SearchConsoleQuery;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -15,12 +16,10 @@ use Illuminate\Support\Collection;
  * cosa e' stato importato senza dover leggere search_console_queries riga
  * per riga.
  *
- * Una sola riga per property/periodo/tipo di report (upsert, stesso
- * pattern atomico gia' stabilito da PublicHealthBaselineService): un
- * secondo import dello stesso periodo aggiorna la copertura esistente
- * invece di accumulare uno storico di ogni singolo import. La cronologia
- * dei singoli import (per batch) resta compito di
- * SearchConsoleFreshnessService::importHistory(), qui non duplicata.
+ * Ogni import sostituisce l'intero segmento periodo+device anche nella
+ * tabella query. La coverage usa quindi la stessa semantica: prima elimina
+ * tutte le coverage del segmento, poi registra il solo report realmente
+ * presente. Non possono restare metadati di un report_type rimpiazzato.
  */
 class SearchConsoleImportCoverageService
 {
@@ -47,6 +46,7 @@ class SearchConsoleImportCoverageService
      *   period_start: CarbonInterface,
      *   period_end: CarbonInterface,
      *   report_type: string,
+     *   device?: string,
      *   row_count: int,
      *   matched_count: int,
      *   unmatched_count: int,
@@ -58,24 +58,16 @@ class SearchConsoleImportCoverageService
     public function record(array $data): SearchConsoleImportCoverage
     {
         $importedAt = Carbon::now();
+        $device = $data['device'] ?? SearchConsoleQuery::DEVICE_ALL;
 
-        /*
-         * SearchConsoleCsvImporter::import() sostituisce le righe di
-         * search_console_queries per l'intero period_start/period_end,
-         * indipendentemente da property o tipo di report (nessun filtro
-         * su queste colonne nella sua query di cancellazione). Una riga
-         * di copertura già registrata per questo stesso periodo ma con
-         * una property o un tipo di report diversi descrive quindi dati
-         * che non esistono più: va rimossa, altrimenti l'admin la
-         * mostrerebbe ancora come "corrente" insieme alla nuova.
-         */
+        // SearchConsoleCsvImporter sostituisce tutte le query del segmento
+        // periodo+device. Eliminiamo la coverage omonima prima dell'upsert:
+        // property e report_type precedenti non devono descrivere righe che
+        // non esistono più. Gli altri dispositivi restano intatti.
         SearchConsoleImportCoverage::query()
             ->whereDate('period_start', $data['period_start']->toDateString())
             ->whereDate('period_end', $data['period_end']->toDateString())
-            ->where(function ($query) use ($data) {
-                $query->where('property', '!=', $data['property'])
-                    ->orWhere('report_type', '!=', $data['report_type']);
-            })
+            ->where('device', $device)
             ->delete();
 
         SearchConsoleImportCoverage::query()->upsert([
@@ -84,6 +76,7 @@ class SearchConsoleImportCoverageService
                 'period_start' => $data['period_start']->toDateString(),
                 'period_end' => $data['period_end']->toDateString(),
                 'report_type' => $data['report_type'],
+                'device' => $device,
                 'row_count' => $data['row_count'],
                 'matched_count' => $data['matched_count'],
                 'unmatched_count' => $data['unmatched_count'],
@@ -94,7 +87,7 @@ class SearchConsoleImportCoverageService
                 'created_at' => $importedAt,
                 'updated_at' => $importedAt,
             ],
-        ], ['property', 'period_start', 'period_end', 'report_type'], [
+        ], ['property', 'period_start', 'period_end', 'report_type', 'device'], [
             'row_count', 'matched_count', 'unmatched_count', 'pages_observed_count',
             'origin', 'import_batch', 'imported_at', 'updated_at',
         ]);
@@ -104,6 +97,7 @@ class SearchConsoleImportCoverageService
             ->whereDate('period_start', $data['period_start']->toDateString())
             ->whereDate('period_end', $data['period_end']->toDateString())
             ->where('report_type', $data['report_type'])
+            ->where('device', $device)
             ->firstOrFail();
     }
 

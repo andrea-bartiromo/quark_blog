@@ -33,10 +33,48 @@
     </div>
   </form>
 
+  <h2 style="font-size:1rem;margin:0 0 .6rem;">Breakdown per dispositivo</h2>
+  <p style="color:var(--admin-muted);font-size:.8rem;margin-bottom:1rem;">
+    Read-only: <strong>all</strong> è l'export aggregato; mobile, desktop e tablet non vengono mai sommati al totale. Il Paese non è misurato.
+  </p>
+  <div style="overflow-x:auto;margin-bottom:1.5rem;">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th scope="col">Dispositivo</th>
+          <th scope="col">Stato</th>
+          <th scope="col">Clic</th>
+          <th scope="col">Impression</th>
+          <th scope="col">CTR</th>
+          <th scope="col">Posizione</th>
+          <th scope="col">Righe importate</th>
+          <th scope="col">Report disponibile</th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse($report['device_breakdown'] as $device)
+          <tr>
+            <td>{{ $device['device'] === 'all' ? 'Aggregato (all)' : ucfirst($device['device']) }}</td>
+            <td>{{ $device['status'] === 'available' ? 'Disponibile' : 'Dato assente' }}</td>
+            <td>{{ number_format($device['clicks']) }}</td>
+            <td>{{ number_format($device['impressions']) }}</td>
+            <td>{{ $device['ctr'] !== null ? number_format($device['ctr'] * 100, 1).'%' : '—' }}</td>
+            <td>{{ $device['position'] !== null ? number_format($device['position'], 1) : '—' }}</td>
+            <td>{{ number_format($device['rows_imported']) }}</td>
+            <td>{{ $device['report_types'] === [] ? '—' : implode(', ', $device['report_types']) }}</td>
+          </tr>
+        @empty
+          <tr><td colspan="8">Nessun import per dispositivo in questo periodo.</td></tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
+
   @if(! $report['has_data'])
     <div class="articles-empty-state">
       <p class="articles-empty-state__icon" aria-hidden="true">🕳️</p>
-      <p>Nessun dato per questo periodo.</p>
+      <p>Totale aggregato non misurato per questo periodo.</p>
+      <p class="articles-empty-state__hint">I segmenti eventualmente disponibili sono mostrati sopra e non vengono sommati per ricostruirlo.</p>
     </div>
   @else
 
@@ -60,7 +98,7 @@
     </div>
 
     <p style="color:var(--admin-muted);font-size:.8rem;margin-bottom:1.5rem;">
-      ℹ️ Dispositivo e Paese non disponibili: gli export CSV supportati (Query, Query + Pagina) non includono queste dimensioni.
+      ℹ️ Il totale usa esclusivamente l'export aggregato <code>all</code>. Il breakdown dispositivo è read-only; il Paese resta non misurato.
     </p>
 
     <h2 style="font-size:1rem;margin-bottom:.6rem;">Top landing page organiche</h2>

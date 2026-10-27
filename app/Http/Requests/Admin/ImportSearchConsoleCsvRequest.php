@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\SearchConsoleQuery;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportSearchConsoleCsvRequest extends FormRequest
@@ -9,6 +10,15 @@ class ImportSearchConsoleCsvRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // I chiamanti precedenti al breakdown per dispositivo non inviano
+        // questo metadato: il loro comportamento resta l'import aggregato.
+        if (! $this->exists('device')) {
+            $this->merge(['device' => SearchConsoleQuery::DEVICE_ALL]);
+        }
     }
 
     public function rules(): array
@@ -22,6 +32,8 @@ class ImportSearchConsoleCsvRequest extends FormRequest
             // futuro. Se assente, l'importer risolve un default (vedi
             // SearchConsoleImportCoverageService::resolveProperty()).
             'property' => ['nullable', 'string', 'max:255'],
+            // Metadato scelto esplicitamente dall'editor: mai dedotto dal CSV.
+            'device' => ['required', 'string', 'in:'.implode(',', SearchConsoleQuery::devices())],
         ];
     }
 }

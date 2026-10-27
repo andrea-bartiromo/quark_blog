@@ -54,7 +54,9 @@ class SearchConsoleImportCoverageServiceTest extends TestCase
         $this->service()->record([...$data, 'row_count' => 20, 'import_batch' => 'batch-b']);
 
         $this->assertSame(1, SearchConsoleImportCoverage::query()->count());
-        $this->assertSame(20, SearchConsoleImportCoverage::query()->firstOrFail()->row_count);
+        $coverage = SearchConsoleImportCoverage::query()->firstOrFail();
+        $this->assertSame(20, $coverage->row_count);
+        $this->assertSame('all', $coverage->device);
     }
 
     // Nota: property/tipo di report diversi NON coesistono per lo STESSO

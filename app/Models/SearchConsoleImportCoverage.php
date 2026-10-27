@@ -20,6 +20,14 @@ class SearchConsoleImportCoverage extends Model
 
     public const ORIGIN_MANUAL_CSV = 'manual_csv';
 
+    public const DEVICE_ALL = SearchConsoleQuery::DEVICE_ALL;
+
+    /** @return list<string> */
+    public static function devices(): array
+    {
+        return SearchConsoleQuery::devices();
+    }
+
     protected $fillable = [
         'property',
         'period_start',
@@ -32,6 +40,7 @@ class SearchConsoleImportCoverage extends Model
         'origin',
         'import_batch',
         'imported_at',
+        'device',
     ];
 
     protected function casts(): array

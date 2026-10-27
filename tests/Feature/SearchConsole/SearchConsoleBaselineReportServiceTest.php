@@ -14,7 +14,7 @@ use Tests\TestCase;
  * Cantiere 1 (programma "Kairus Organic Discovery"). Il servizio riusa
  * SearchOpportunityScoringService per le opportunità già scorate — qui si
  * prova solo cio' che questo report aggiunge davvero: totali, top landing
- * page, query non-brand e il degrado esplicito per dispositivo/Paese.
+ * page, query non-brand e le dimensioni dichiarate dal report.
  */
 class SearchConsoleBaselineReportServiceTest extends TestCase
 {
@@ -110,14 +110,19 @@ class SearchConsoleBaselineReportServiceTest extends TestCase
         $this->assertCount(1, $nonBrand);
     }
 
-    public function test_device_and_country_breakdowns_are_explicitly_not_measured(): void
+    public function test_device_breakdown_reports_aggregate_rows_while_country_remains_not_measured(): void
     {
-        $this->row();
+        $this->row(['clicks' => 7, 'impressions' => 140, 'position' => 6.5]);
 
         $report = $this->service()->report(Carbon::parse('2026-08-01'), Carbon::parse('2026-08-07'));
 
-        $this->assertNull($report['device_breakdown']);
         $this->assertNull($report['country_breakdown']);
+        $this->assertSame('all', $report['device_breakdown'][0]['device']);
+        $this->assertSame('available', $report['device_breakdown'][0]['status']);
+        $this->assertSame(7, $report['device_breakdown'][0]['clicks']);
+        $this->assertSame(140, $report['device_breakdown'][0]['impressions']);
+        $this->assertEqualsWithDelta(0.05, $report['device_breakdown'][0]['ctr'], 0.0001);
+        $this->assertEqualsWithDelta(6.5, $report['device_breakdown'][0]['position'], 0.0001);
     }
 
     public function test_has_data_is_false_and_totals_are_null_when_no_rows_exist_for_the_period(): void

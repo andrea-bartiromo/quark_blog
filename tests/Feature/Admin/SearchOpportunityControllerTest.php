@@ -332,6 +332,24 @@ class SearchOpportunityControllerTest extends TestCase
 
         $response->assertRedirect(route('admin.search-opportunities'));
         $this->assertSame(1, SearchConsoleQuery::count());
+        $this->assertDatabaseHas('search_console_queries', ['device' => SearchConsoleQuery::DEVICE_ALL]);
+    }
+
+    public function test_an_invalid_device_is_rejected_for_csv_imports(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'gsc_upload_').'.csv';
+        file_put_contents($path, "query,page,clicks,impressions,ctr,position\ntest,https://kairus.it/notizie,1,50,2%,4\n");
+        $file = new UploadedFile($path, 'export.csv', 'text/csv', null, true);
+
+        $response = $this->actingAs($this->editor())->post(route('admin.search-opportunities.import'), [
+            'csv' => $file,
+            'period_start' => '2026-08-01',
+            'period_end' => '2026-08-07',
+            'device' => 'watch',
+        ]);
+
+        $response->assertSessionHasErrors('device');
+        $this->assertSame(0, SearchConsoleQuery::count());
     }
 
     public function test_a_non_csv_file_is_rejected_by_validation(): void

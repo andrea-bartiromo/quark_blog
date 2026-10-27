@@ -182,6 +182,7 @@ class SearchOpportunityController extends Controller
             Carbon::parse($request->input('period_start')),
             Carbon::parse($request->input('period_end')),
             $request->input('property'),
+            $request->input('device'),
         );
 
         if ($result->imported === 0) {

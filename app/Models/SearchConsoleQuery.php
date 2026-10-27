@@ -14,6 +14,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SearchConsoleQuery extends Model
 {
+    public const DEVICE_ALL = 'all';
+
+    public const DEVICE_MOBILE = 'mobile';
+
+    public const DEVICE_DESKTOP = 'desktop';
+
+    public const DEVICE_TABLET = 'tablet';
+
+    /** @return list<string> */
+    public static function devices(): array
+    {
+        return [self::DEVICE_ALL, self::DEVICE_MOBILE, self::DEVICE_DESKTOP, self::DEVICE_TABLET];
+    }
+
     use HasFactory;
 
     public $timestamps = false;
@@ -30,6 +44,7 @@ class SearchConsoleQuery extends Model
         'period_end',
         'import_batch',
         'imported_at',
+        'device',
     ];
 
     protected $casts = [
