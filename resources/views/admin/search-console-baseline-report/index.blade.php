@@ -13,7 +13,7 @@
       <label class="form-label" for="periodo">Periodo</label>
       <select id="periodo" name="periodo" class="form-select" onchange="this.form.submit()">
         @foreach($periods as $index => $period)
-          <option value="{{ $index }}" @selected($selectedIndex === $index)>{{ IlluminateSupportCarbon::parse($period['period_start'])->format('d/m/Y') }} – {{ IlluminateSupportCarbon::parse($period['period_end'])->format('d/m/Y') }}</option>
+          <option value="{{ $index }}" @selected($selectedIndex === $index)>{{ \Illuminate\Support\Carbon::parse($period['period_start'])->format('d/m/Y') }} – {{ IlluminateSupportCarbon::parse($period['period_end'])->format('d/m/Y') }}</option>
         @endforeach
       </select>
     </div>
