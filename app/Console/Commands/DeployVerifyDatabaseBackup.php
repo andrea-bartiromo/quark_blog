@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Deploy\MariaDbBackupHealthAudit;
+use App\Services\Deploy\PreMigrationBackupVerifier;
 use Illuminate\Console\Command;
 
 /**
@@ -27,12 +28,28 @@ use Illuminate\Console\Command;
  */
 class DeployVerifyDatabaseBackup extends Command
 {
-    protected $signature = 'deploy:verify-database-backup';
+    protected $signature = 'deploy:verify-database-backup {--pre-migration-sha= : Require a valid pre-migration Backup V2 pair for this exact release SHA}';
 
     protected $description = 'Segnala se esiste un backup MariaDB (Backup V2) valido e non troppo vecchio. Solo lettura, non crea né elimina mai alcun backup.';
 
-    public function handle(MariaDbBackupHealthAudit $audit): int
+    public function handle(MariaDbBackupHealthAudit $audit, PreMigrationBackupVerifier $preMigration): int
     {
+        $releaseSha = $this->option('pre-migration-sha');
+
+        if ($releaseSha !== null) {
+            $result = $preMigration->verify((string) $releaseSha);
+
+            if (! $result['valid']) {
+                $this->error('Pre-migration Backup V2 verification failed: '.$result['reason']);
+
+                return self::FAILURE;
+            }
+
+            $this->info('Pre-migration Backup V2 verification passed for the candidate release SHA.');
+
+            return self::SUCCESS;
+        }
+
         $report = $audit->report();
 
         if (! $report['applicable']) {
