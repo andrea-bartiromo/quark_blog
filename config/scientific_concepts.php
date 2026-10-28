@@ -50,7 +50,7 @@
 
 return [
     'concepts' => [
-        ['canonical' => 'intelligenza artificiale', 'aliases' => ['intelligenza artificiale']],
+        ['canonical' => 'intelligenza artificiale', 'aliases' => ['intelligenza artificiale'], 'requires_contextual_evidence' => true],
         ['canonical' => 'buco nero', 'aliases' => ['buco nero', 'buchi neri']],
         ['canonical' => 'rete neurale', 'aliases' => ['rete neurale', 'reti neurali']],
         ['canonical' => 'relatività generale', 'aliases' => ['relatività generale']],
