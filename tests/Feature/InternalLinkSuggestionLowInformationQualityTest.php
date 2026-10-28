@@ -95,7 +95,7 @@ class InternalLinkSuggestionLowInformationQualityTest extends TestCase
         $this->assertSame(ArticleLinkSuggestion::STATUS_PROPOSED, $suggestion->status);
     }
 
-    public function test_scientific_concept_remains_a_strong_signal_even_with_generic_terms(): void
+    public function test_specific_scientific_concept_remains_a_strong_signal_even_with_generic_terms(): void
     {
         $author = User::factory()->create(['role' => 'editor']);
         $source = $this->article($author, 'Sorgente', 'sorgente');
@@ -108,6 +108,36 @@ class InternalLinkSuggestionLowInformationQualityTest extends TestCase
         );
 
         $this->assertSame(ArticleLinkSuggestion::STATUS_PROPOSED, $suggestion->status);
+    }
+
+    public function test_broad_scientific_concept_requires_informative_contextual_terms(): void
+    {
+        $author = User::factory()->create(['role' => 'editor']);
+        $source = $this->article($author, 'Sorgente', 'sorgente');
+        $target = $this->article($author, 'Target', 'target');
+
+        $suggestion = $this->suggestion(
+            $source,
+            $target,
+            'Concetto scientifico riconosciuto: intelligenza artificiale; termini in comune: cominciasse, permettendo'
+        );
+
+        $this->assertSame(ArticleLinkSuggestion::STATUS_SUPERSEDED, $suggestion->status);
+    }
+
+    public function test_production_false_positive_terms_cannot_create_an_editorial_suggestion(): void
+    {
+        $author = User::factory()->create(['role' => 'editor']);
+        $source = $this->article($author, 'Risonanza magnetica', 'risonanza-magnetica');
+        $target = $this->article($author, 'Perché il cielo è nero', 'perche-cielo-nero');
+
+        $suggestion = $this->suggestion(
+            $source,
+            $target,
+            'Termini in comune: cominciasse, permettendo, immaginare'
+        );
+
+        $this->assertSame(ArticleLinkSuggestion::STATUS_SUPERSEDED, $suggestion->status);
     }
 
     public function test_title_match_remains_a_strong_signal_even_with_sparse_lexical_evidence(): void
