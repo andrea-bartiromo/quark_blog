@@ -356,7 +356,7 @@ class DeploymentSafetyTest extends TestCase
         $this->assertStringContainsString('php artisan deploy:verify-database-backup || true', $script);
 
         $preflightPosition = strpos($script, 'php artisan deploy:verify-persistent-storage');
-        $backupAuditPosition = strpos($script, 'php artisan deploy:verify-database-backup');
+        $backupAuditPosition = strpos($script, 'php artisan deploy:verify-database-backup || true');
         $revisionWritePosition = strpos($script, "printf '%s\\n' \"\$ACTUAL_SHA\" > REVISION");
 
         $this->assertNotFalse($preflightPosition);
