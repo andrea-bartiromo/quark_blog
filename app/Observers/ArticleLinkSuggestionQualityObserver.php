@@ -19,9 +19,12 @@ class ArticleLinkSuggestionQualityObserver
         'attraversare',
         'considerate',
         'considerati',
+        'cominciasse',
         'fondamentale',
         'fondamentali',
+        'immaginare',
         'immaginiamo',
+        'permettendo',
         'profonde',
         'profondi',
         'riferimento',
@@ -35,6 +38,7 @@ class ArticleLinkSuggestionQualityObserver
         'straordinarie',
         'straordinario',
         'straordinari',
+        'trasformare',
         'trasformarsi',
         'utilizziamo',
     ];
@@ -50,10 +54,10 @@ class ArticleLinkSuggestionQualityObserver
      * Per una proposta PURAMENTE lessicale richiediamo quindi una densita'
      * minima di evidenza: tutti e tre gli slot lessicali disponibili devono
      * contenere termini informativi. Non alziamo la soglia globale e non
-     * tocchiamo i segnali forti (titolo/concetto scientifico), cosi' un vero
-     * collegamento cross-category con tre termini specifici continua a
-     * passare mentre una categoria condivisa non puo' compensare evidenza
-     * lessicale debole.
+     * tocchiamo i segnali forti: un title match resta sempre sufficiente e
+     * un concetto specifico resta un segnale forte. I concetti esplicitamente
+     * marcati nel registro come ampi richiedono invece la stessa densita'
+     * lessicale: il loro riconoscimento non puo' aggirare il gate da solo.
      */
     private const MIN_INFORMATIVE_LEXICAL_TERMS = 3;
 
@@ -65,15 +69,19 @@ class ArticleLinkSuggestionQualityObserver
 
         $reason = mb_strtolower((string) $suggestion->reason, 'UTF-8');
 
-        if ($reason === ''
-            || str_contains($reason, 'titolo dell\'articolo collegato compare nel testo')
-            || str_contains($reason, 'concetto scientifico riconosciuto:')) {
+        if ($reason === '' || str_contains($reason, 'titolo dell\'articolo collegato compare nel testo')) {
+            return;
+        }
+
+        $conceptsRequireContext = $this->matchedConceptsRequireContext($reason);
+
+        if (! $conceptsRequireContext && $this->matchedConcepts($reason) !== []) {
             return;
         }
 
         $terms = $this->matchedTerms($reason);
 
-        if ($terms === []) {
+        if ($terms === [] && ! $conceptsRequireContext) {
             return;
         }
 
@@ -88,6 +96,36 @@ class ArticleLinkSuggestionQualityObserver
         $suggestion->updateQuietly([
             'status' => ArticleLinkSuggestion::STATUS_SUPERSEDED,
         ]);
+    }
+
+    /** @return array<int, string> */
+    private function matchedConcepts(string $reason): array
+    {
+        if (preg_match('/concetto scientifico riconosciuto:\s*([^;]+)/u', $reason, $matches) !== 1) {
+            return [];
+        }
+
+        return collect(explode(',', $matches[1]))
+            ->map(fn (string $concept) => trim($concept))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function matchedConceptsRequireContext(string $reason): bool
+    {
+        $concepts = $this->matchedConcepts($reason);
+
+        if ($concepts === []) {
+            return false;
+        }
+
+        $broadConcepts = collect(config('scientific_concepts.concepts', []))
+            ->filter(fn (array $concept) => ($concept['requires_contextual_evidence'] ?? false) === true)
+            ->mapWithKeys(fn (array $concept) => [mb_strtolower((string) $concept['canonical'], 'UTF-8') => true]);
+
+        return collect($concepts)->every(fn (string $concept) => $broadConcepts->has($concept));
     }
 
     /** @return array<int, string> */
