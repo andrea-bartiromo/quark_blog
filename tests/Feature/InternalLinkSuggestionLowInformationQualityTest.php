@@ -134,7 +134,7 @@ class InternalLinkSuggestionLowInformationQualityTest extends TestCase
         $suggestion = $this->suggestion(
             $source,
             $target,
-            'Termini in comune: cominciasse, permettendo, immaginare'
+            'Termini in comune: cominciasse, permettendo, immaginare, trasformare'
         );
 
         $this->assertSame(ArticleLinkSuggestion::STATUS_SUPERSEDED, $suggestion->status);
