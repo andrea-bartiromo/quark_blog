@@ -60,13 +60,23 @@ class DeploymentSafetyTest extends TestCase
         $this->assertStringContainsString('mariadb', $script);
     }
 
-    public function test_production_deploy_fails_closed_when_migrations_are_pending_without_backup_v2(): void
+    public function test_production_deploy_migrates_only_after_a_verified_pre_migration_backup_v2(): void
     {
         $script = $this->deployScript();
 
         $this->assertStringContainsString('php artisan migrate:status --no-ansi', $script);
-        $this->assertStringContainsString('Pending', $script);
-        $this->assertStringNotContainsString('php artisan migrate --force', $script);
+        $this->assertStringContainsString('deploy:verify-database-backup --pre-migration-sha="$EXPECTED_SHA"', $script);
+        $this->assertStringContainsString('php artisan migrate --force', $script);
+
+        $pendingPosition = strpos($script, "if printf '%s\\n' \"\$MIGRATION_STATUS\" | grep -Eq");
+        $backupPosition = strpos($script, 'deploy:verify-database-backup --pre-migration-sha="$EXPECTED_SHA"');
+        $migratePosition = strpos($script, 'php artisan migrate --force');
+
+        $this->assertNotFalse($pendingPosition);
+        $this->assertNotFalse($backupPosition);
+        $this->assertNotFalse($migratePosition);
+        $this->assertGreaterThan($pendingPosition, $backupPosition);
+        $this->assertGreaterThan($backupPosition, $migratePosition);
     }
 
     /**
