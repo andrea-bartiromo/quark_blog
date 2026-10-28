@@ -21,7 +21,11 @@
 |   - 'aliases': TUTTE le varianti riconosciute, inclusa sempre la forma
 |     canonica stessa. Confronto sempre case-insensitive, sui confini di
 |     parola (mai una sotto-stringa dentro una parola più lunga — vedi
-|     ScientificConceptMatcher::findWordBoundaryPhrase()).
+|     ScientificConceptMatcher::findWordBoundaryPhrase());
+|   - 'requires_contextual_evidence' (opzionale): per un concetto molto
+|     ampio, il quality gate richiede anche tre termini lessicali
+|     informativi. Non cambia lo scoring: impedisce soltanto che il
+|     concetto aggiri da solo il controllo editoriale finale.
 |
 | Deliberatamente ASSENTI:
 |   - equivalenze a singola parola generica ("stella" non diventa
