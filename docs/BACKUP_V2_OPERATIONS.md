@@ -111,19 +111,25 @@ A unit/feature test with a fake dump runner is not sufficient for `RESTORE_VERIF
 
 Backup V2 does not automatically restore a database. A production restore must use an approved runbook, approved credentials, a reviewed target, and an operator-controlled maintenance window. Never overwrite the live database as an automatic response to a backup or migration failure.
 
-## Deployment integration remains disabled
+## Migration-bearing deployment procedure
 
-Backup V2 must not be wired into `deploy.sh`, the scheduler, cron, or migrations by this implementation PR.
+Backup V2 remains manual-only: `deploy.sh` never creates, schedules, retains, uploads, or restores a backup. It can only verify an already atomically-published Backup V2 pair immediately before applying pending migrations.
 
-Before PR #179 may permit a migration-bearing production release, all of the following remain required:
+For a candidate release with pending migrations, an authorized operator must use this exact order:
 
-1. MariaDB compatibility CI accepted/merged;
-2. deployment safety contract accepted/merged;
-3. Backup V2 real dump-to-restore CI green on the final implementation HEAD;
-4. production facts above confirmed;
-5. backup destination and retention/off-host policy approved;
-6. target migration lock/duration reviewed;
-7. production restore runbook approved;
-8. pre-migration backup procedure tested in an approved non-production environment.
+1. Confirm the exact 40-character candidate SHA.
+2. Create the backup manually:
 
-Until those gates are satisfied, migration-bearing deploys remain fail-closed.
+   `php artisan backup:database-v2 --mode=pre-migration --release-sha=<40-character-sha>`
+
+3. Verify the exact pair, read-only:
+
+   `php artisan deploy:verify-database-backup --pre-migration-sha=<40-character-sha>`
+
+4. Run:
+
+   `bash deploy.sh <40-character-sha>`
+
+When migrations are pending, `deploy.sh` prints the SQL plan and runs the same read-only verification before `php artisan migrate --force`. It accepts only a valid Backup V2 artifact/metadata pair for the current database identity with mode `pre-migration`, matching `application_revision`, matching SHA-256 and size, and the exact candidate SHA. Periodic backups, missing metadata, altered artifacts, or a different SHA fail closed and no migration is executed.
+
+When no migrations are pending, no Backup V2 migration gate is required and the existing deployment flow is unchanged. Country, scheduler, retention, off-host policy, credentials, and restore procedures remain outside this integration.

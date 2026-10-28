@@ -73,21 +73,19 @@ esac
 echo "Revision: $ACTUAL_SHA"
 echo "Database driver: $DB_CONNECTION_VALUE"
 
-# Backup V2 for MariaDB/MySQL is intentionally outside this change. The
-# existing backup:database command is SQLite-only, so this deployment wrapper
-# must never call it. A schema-changing deployment requires a verified backup
-# before migration; until Backup V2 exists, fail closed when any migration is
-# pending rather than migrating first or pretending a SQLite copy is useful.
+# Schema changes require a Backup V2 pair that was created manually before
+# deployment. deploy.sh never creates a backup: it only verifies the
+# atomically-published artifact and metadata for this exact candidate SHA.
 MIGRATION_STATUS="$(php artisan migrate:status --no-ansi)"
 if printf '%s\n' "$MIGRATION_STATUS" | grep -Eq '[[:space:]]Pending[[:space:]]'; then
-    # Cantiere 98 (programma "100 cantieri Kairus"): mostra l'SQL che le
-    # migrazioni in sospeso eseguirebbero PRIMA del fail qui sotto, cosi'
-    # che un operatore possa rivedere il piano prima di occuparsi del
-    # backup richiesto. Solo lettura (migrate --pretend): non esegue mai
-    # una query reale, quindi resta sicuro anche se il fail sottostante
-    # interromperà comunque lo script.
+    # Show the read-only SQL plan before the backup gate so the operator can
+    # review the exact change. Failure to render the plan is not permission
+    # to migrate: the backup verification below remains mandatory.
     php artisan deploy:migration-plan || true
-    fail "Pending migrations detected. Create and verify a MariaDB/MySQL backup with the approved external procedure before running migrations; this script will not migrate without Backup V2."
+    echo "Pending migrations detected. Verifying the required pre-migration Backup V2 pair for $EXPECTED_SHA."
+    php artisan deploy:verify-database-backup --pre-migration-sha="$EXPECTED_SHA" --no-ansi         || fail "Pending migrations require a valid pre-migration Backup V2 pair for the exact candidate SHA. No migration was executed."
+    echo "Verified pre-migration Backup V2 pair. Applying pending migrations."
+    php artisan migrate --force || fail "Migration failed after Backup V2 verification."
 fi
 
 echo "No pending migrations. Refreshing application caches."
