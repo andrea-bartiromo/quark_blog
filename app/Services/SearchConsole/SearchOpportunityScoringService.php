@@ -135,7 +135,8 @@ class SearchOpportunityScoringService
         $opportunities = collect();
 
         foreach ($rows as $row) {
-            if ($row->impressions < self::MIN_IMPRESSIONS) {
+            if ($this->isBrandQuery($row->query)
+                || $row->impressions < self::MIN_IMPRESSIONS) {
                 continue;
             }
 
@@ -158,12 +159,20 @@ class SearchOpportunityScoringService
             }
         }
 
-        $opportunities = $opportunities->merge($this->noStrongLandingPage($rows));
-        $opportunities = $opportunities->merge(
-            $this->cannibalizationFindings($rows)->map(fn (SearchCannibalizationFinding $finding) => $finding->opportunity)
+        $searchConsoleRows = $rows->reject(
+            fn (SearchConsoleQuery $row) => $this->isBrandQuery($row->query)
         );
 
-        if ($previousPeriodStart && $previousPeriodEnd) {
+        $opportunities = $opportunities->merge(
+            $this->noStrongLandingPage($searchConsoleRows)
+        );
+        $opportunities = $opportunities->merge(
+            $this->cannibalizationFindings($searchConsoleRows)->map(fn (SearchCannibalizationFinding $finding) => $finding->opportunity)
+        );
+
+        if ($previousPeriodStart
+            && $previousPeriodEnd
+            && $previousPeriodEnd->lt($periodStart)) {
             $opportunities = $opportunities->merge(
                 $this->risingQueries($periodStart, $periodEnd, $previousPeriodStart, $previousPeriodEnd)
             );
@@ -543,6 +552,10 @@ class SearchOpportunityScoringService
         $opportunities = collect();
 
         foreach ($current as $query => $impressions) {
+            if ($this->isBrandQuery($query)) {
+                continue;
+            }
+
             $previousImpressions = $previous->get($query, 0);
 
             if ($impressions < self::MIN_IMPRESSIONS || $previousImpressions < self::MIN_PREVIOUS_IMPRESSIONS_FOR_TREND) {

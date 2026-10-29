@@ -533,4 +533,168 @@ class SearchOpportunityScoringServiceTest extends TestCase
 
         $this->assertTrue($findings->isEmpty());
     }
+
+    public function test_brand_query_is_excluded_from_ctr_and_landing_page_opportunities(): void
+    {
+        $brandQuery = mb_strtolower((string) config('app.name'));
+
+        $this->row([
+            'query' => $brandQuery,
+            'article_id' => null,
+            'impressions' => 200,
+            'ctr' => 0.001,
+            'position' => 2,
+        ]);
+
+        $opportunities = app(SearchOpportunityScoringService::class)->forPeriod(
+            $this->periodStart,
+            $this->periodEnd,
+        );
+
+        $this->assertTrue($opportunities->isEmpty());
+    }
+
+    public function test_brand_query_is_excluded_from_rising_query_opportunities(): void
+    {
+        $brandQuery = mb_strtolower((string) config('app.name'));
+        $previousStart = Carbon::parse('2026-07-25');
+        $previousEnd = Carbon::parse('2026-07-31');
+
+        SearchConsoleQuery::create([
+            'query' => $brandQuery,
+            'page_url' => 'https://kairus.it/',
+            'article_id' => null,
+            'clicks' => 1,
+            'impressions' => 20,
+            'ctr' => 0.05,
+            'position' => 2,
+            'period_start' => $previousStart,
+            'period_end' => $previousEnd,
+            'import_batch' => 'previous-brand-batch',
+            'imported_at' => now(),
+        ]);
+
+        $this->row([
+            'query' => $brandQuery,
+            'impressions' => 60,
+            'ctr' => 0.20,
+            'position' => 2,
+        ]);
+
+        $opportunities = app(SearchOpportunityScoringService::class)->forPeriod(
+            $this->periodStart,
+            $this->periodEnd,
+            $previousStart,
+            $previousEnd,
+        );
+
+        $this->assertNull(
+            $opportunities->firstWhere(
+                'type',
+                SearchOpportunityScoringService::TYPE_RISING_QUERY,
+            ),
+        );
+    }
+
+    public function test_non_brand_query_keeps_its_existing_ctr_opportunity(): void
+    {
+        $this->row([
+            'query' => 'orologio quantistico',
+            'impressions' => 100,
+            'ctr' => 0.03,
+            'position' => 3,
+        ]);
+
+        $opportunities = app(SearchOpportunityScoringService::class)->forPeriod(
+            $this->periodStart,
+            $this->periodEnd,
+        );
+
+        $this->assertSame(
+            SearchOpportunityScoringService::TYPE_GOOD_POSITION_LOW_CTR,
+            $opportunities->first()->type,
+        );
+    }
+
+    public function test_overlapping_periods_do_not_generate_rising_query_opportunities(): void
+    {
+        $previousStart = Carbon::parse('2026-07-30');
+        $previousEnd = Carbon::parse('2026-08-03');
+
+        SearchConsoleQuery::create([
+            'query' => 'trend sovrapposto',
+            'page_url' => 'https://kairus.it/notizie',
+            'article_id' => null,
+            'clicks' => 1,
+            'impressions' => 20,
+            'ctr' => 0.05,
+            'position' => 3,
+            'period_start' => $previousStart,
+            'period_end' => $previousEnd,
+            'import_batch' => 'overlapping-batch',
+            'imported_at' => now(),
+        ]);
+
+        $this->row([
+            'query' => 'trend sovrapposto',
+            'impressions' => 60,
+            'ctr' => 0.20,
+            'position' => 3,
+        ]);
+
+        $opportunities = app(SearchOpportunityScoringService::class)->forPeriod(
+            $this->periodStart,
+            $this->periodEnd,
+            $previousStart,
+            $previousEnd,
+        );
+
+        $this->assertNull(
+            $opportunities->firstWhere(
+                'type',
+                SearchOpportunityScoringService::TYPE_RISING_QUERY,
+            ),
+        );
+    }
+
+    public function test_adjacent_non_overlapping_periods_keep_rising_query_opportunities(): void
+    {
+        $previousStart = Carbon::parse('2026-07-25');
+        $previousEnd = Carbon::parse('2026-07-31');
+
+        SearchConsoleQuery::create([
+            'query' => 'trend consecutivo',
+            'page_url' => 'https://kairus.it/notizie',
+            'article_id' => null,
+            'clicks' => 1,
+            'impressions' => 20,
+            'ctr' => 0.05,
+            'position' => 3,
+            'period_start' => $previousStart,
+            'period_end' => $previousEnd,
+            'import_batch' => 'adjacent-batch',
+            'imported_at' => now(),
+        ]);
+
+        $this->row([
+            'query' => 'trend consecutivo',
+            'impressions' => 60,
+            'ctr' => 0.20,
+            'position' => 3,
+        ]);
+
+        $opportunities = app(SearchOpportunityScoringService::class)->forPeriod(
+            $this->periodStart,
+            $this->periodEnd,
+            $previousStart,
+            $previousEnd,
+        );
+
+        $this->assertNotNull(
+            $opportunities->firstWhere(
+                'type',
+                SearchOpportunityScoringService::TYPE_RISING_QUERY,
+            ),
+        );
+    }
 }
