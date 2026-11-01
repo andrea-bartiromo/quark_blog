@@ -172,6 +172,91 @@ class ArticleLinkInsertionService
     }
 
     /**
+     * Normalizza esclusivamente href sicuri verso la rotta esatta
+     * /articolo/{vecchio-slug}, preservando forma relativa/assoluta,
+     * query string e fragment. Non salva mai: il chiamante decide se e
+     * come persistere il body restituito.
+     *
+     * @param  array<string, string>  $redirects  old slug => current slug
+     * @return array{body:string, replacements:array<int, array{old_slug:string,current_slug:string,count:int}>}
+     */
+    public function normalizeRedirectedArticleLinks(string $bodyHtml, array $redirects): array
+    {
+        if ($redirects === [] || trim($bodyHtml) === '' || strip_tags($bodyHtml) === $bodyHtml) {
+            return ['body' => $bodyHtml, 'replacements' => []];
+        }
+
+        $previousLibxmlState = libxml_use_internal_errors(true);
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $dom->loadHTML(
+            '<?xml encoding="UTF-8"><div id="__link_normalize_root__">'.$bodyHtml.'</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousLibxmlState);
+
+        $xpath = new DOMXPath($dom);
+        $root = $xpath->query('//div[@id="__link_normalize_root__"]')->item(0);
+
+        if ($root === null) {
+            return ['body' => $bodyHtml, 'replacements' => []];
+        }
+
+        $counts = [];
+
+        foreach (iterator_to_array($dom->getElementsByTagName('a')) as $anchor) {
+            /** @var DOMElement $anchor */
+            $href = $anchor->getAttribute('href');
+            $path = $href === '' ? null : parse_url($href, PHP_URL_PATH);
+
+            if ($href === ''
+                || ! $this->isSafeInternalHref($href)
+                || $path === null
+                || ! preg_match('~^/articolo/([^/]+)/?$~', $path, $matches)
+                || ! array_key_exists($matches[1], $redirects)
+            ) {
+                continue;
+            }
+
+            $oldSlug = $matches[1];
+            $currentSlug = $redirects[$oldSlug];
+
+            if ($currentSlug === '' || $currentSlug === $oldSlug) {
+                continue;
+            }
+
+            $newPath = '/articolo/'.$currentSlug.(str_ends_with($path, '/') ? '/' : '');
+            $pathPosition = strpos($href, $path);
+
+            if ($pathPosition === false) {
+                continue;
+            }
+
+            $anchor->setAttribute('href', substr_replace($href, $newPath, $pathPosition, strlen($path)));
+
+            $key = $oldSlug."\0".$currentSlug;
+            $counts[$key] = ($counts[$key] ?? 0) + 1;
+        }
+
+        if ($counts === []) {
+            return ['body' => $bodyHtml, 'replacements' => []];
+        }
+
+        $replacements = [];
+
+        foreach ($counts as $key => $count) {
+            [$oldSlug, $currentSlug] = explode("\0", $key, 2);
+            $replacements[] = [
+                'old_slug' => $oldSlug,
+                'current_slug' => $currentSlug,
+                'count' => $count,
+            ];
+        }
+
+        return ['body' => $this->innerHtml($dom, $root), 'replacements' => $replacements];
+    }
+
+    /**
      * Slug degli ALTRI ARTICOLI Kairus collegati nel body (href verso
      * /articolo/{slug}, relativo o assoluto sullo stesso dominio) —
      * DEFINIZIONE UNICA di "collegamento ad articolo", condivisa da
