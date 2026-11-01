@@ -177,7 +177,7 @@ class ArticleLinkInsertionService
      * query string e fragment. Non salva mai: il chiamante decide se e
      * come persistere il body restituito.
      *
-     * @param  array<string, string>  $redirects old slug => current slug
+     * @param  array<string, string>  $redirects  old slug => current slug
      * @return array{body:string, replacements:array<int, array{old_slug:string,current_slug:string,count:int}>}
      */
     public function normalizeRedirectedArticleLinks(string $bodyHtml, array $redirects): array
