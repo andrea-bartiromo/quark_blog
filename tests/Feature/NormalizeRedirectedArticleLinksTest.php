@@ -76,8 +76,12 @@ class NormalizeRedirectedArticleLinksTest extends TestCase
             ->expectsOutputToContain('Href aggiornati: 1')
             ->assertExitCode(0);
 
-        $body = $source->fresh()->body;
+        $fresh = $source->fresh();
+        $body = $fresh->body;
 
+        $this->assertSame($source->title, $fresh->title);
+        $this->assertSame($source->slug, $fresh->slug);
+        $this->assertSame($source->status, $fresh->status);
         $this->assertStringContainsString('<a class="cta" data-note="x" href="/articolo/slug-corrente">Anchor invariata</a>', $body);
         $this->assertStringContainsString('<strong>Prima:</strong>', $body);
         $this->assertStringContainsString('<em>dopo</em>', $body);
