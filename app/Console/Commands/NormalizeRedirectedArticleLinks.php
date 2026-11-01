@@ -74,7 +74,9 @@ class NormalizeRedirectedArticleLinks extends Command
                         continue;
                     }
 
-                    $article->updateQuietly(['body' => $normalization['body']]);
+                    DB::table('articles')
+                        ->where('id', $article->id)
+                        ->update(['body' => $normalization['body']]);
                     $updatedHrefs += array_sum(array_column($normalization['replacements'], 'count'));
                 }
 
