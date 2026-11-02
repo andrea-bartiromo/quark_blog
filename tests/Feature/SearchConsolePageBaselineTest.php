@@ -54,6 +54,12 @@ class SearchConsolePageBaselineTest extends TestCase
         $end = Carbon::parse('2026-10-26');
 
         $this->importer()->import(
+            $this->csv("Pagine principali,Clic,Impressioni,CTR,Posizione\nhttps://kairus.test/all,4,40,10%,3\n"),
+            $start,
+            $end,
+            'https://kairus.test',
+        );
+        $this->importer()->import(
             $this->csv("Pagine principali,Clic,Impressioni,CTR,Posizione\nhttps://kairus.test/old,1,10,10%,5\n"),
             $start,
             $end,
@@ -66,6 +72,13 @@ class SearchConsolePageBaselineTest extends TestCase
             $end,
             'https://kairus.test',
             'desktop',
+        );
+        $this->importer()->import(
+            $this->csv("Pagine principali,Clic,Impressioni,CTR,Posizione\nhttps://kairus.test/tablet,2,20,10%,7\n"),
+            $start,
+            $end,
+            'https://kairus.test',
+            'tablet',
         );
         $this->importer()->import(
             $this->csv("Pagine principali,Clic,Impressioni,CTR,Posizione\nhttps://kairus.test/new,2,20,10%,4\n"),
@@ -84,8 +97,16 @@ class SearchConsolePageBaselineTest extends TestCase
             'device' => 'mobile',
         ]);
         $this->assertDatabaseHas('search_console_pages', [
+            'page_url' => 'https://kairus.test/all',
+            'device' => 'all',
+        ]);
+        $this->assertDatabaseHas('search_console_pages', [
             'page_url' => 'https://kairus.test/desktop',
             'device' => 'desktop',
+        ]);
+        $this->assertDatabaseHas('search_console_pages', [
+            'page_url' => 'https://kairus.test/tablet',
+            'device' => 'tablet',
         ]);
         $this->assertSame(1, SearchConsoleImportCoverage::where('device', 'mobile')
             ->where('report_type', 'page_only')->count());
