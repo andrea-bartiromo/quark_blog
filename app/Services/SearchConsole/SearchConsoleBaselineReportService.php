@@ -3,6 +3,7 @@
 namespace App\Services\SearchConsole;
 
 use App\Models\SearchConsoleImportCoverage;
+use App\Models\SearchConsolePage;
 use App\Models\SearchConsoleQuery;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -37,7 +38,15 @@ class SearchConsoleBaselineReportService
             ->whereDate('period_end', $periodEnd->toDateString())
             ->get();
 
+        $pageRows = SearchConsolePage::query()
+            ->where('device', SearchConsoleQuery::DEVICE_ALL)
+            ->where('report_type', SearchConsolePage::REPORT_TYPE_PAGE_ONLY)
+            ->whereDate('period_start', $periodStart->toDateString())
+            ->whereDate('period_end', $periodEnd->toDateString())
+            ->get();
+
         $deviceBreakdown = $this->deviceBreakdown($periodStart, $periodEnd);
+        $pageDeviceBreakdown = $this->pageDeviceBreakdown($periodStart, $periodEnd);
 
         $opportunities = $this->scoring->forPeriod($periodStart, $periodEnd);
 
@@ -55,6 +64,12 @@ class SearchConsoleBaselineReportService
             'no_strong_landing_page' => $opportunities
                 ->where('type', SearchOpportunityScoringService::TYPE_NO_STRONG_LANDING_PAGE)->values()->all(),
             'device_breakdown' => $deviceBreakdown,
+            'page_baseline' => [
+                'has_data' => $pageRows->isNotEmpty(),
+                'totals' => $this->totals($pageRows),
+                'top_pages' => $this->topLandingPages($pageRows),
+                'device_breakdown' => $pageDeviceBreakdown,
+            ],
             'country_breakdown' => null,
         ];
     }
@@ -76,6 +91,50 @@ class SearchConsoleBaselineReportService
         $coverageByDevice = SearchConsoleImportCoverage::query()
             ->whereDate('period_start', $periodStart->toDateString())
             ->whereDate('period_end', $periodEnd->toDateString())
+            ->whereIn('report_type', [
+                SearchConsoleImportCoverage::REPORT_TYPE_QUERY_ONLY,
+                SearchConsoleImportCoverage::REPORT_TYPE_QUERY_PAGE,
+            ])
+            ->get()
+            ->groupBy('device');
+
+        return collect(SearchConsoleQuery::devices())
+            ->filter(fn (string $device) => $rowsByDevice->has($device) || $coverageByDevice->has($device))
+            ->map(function (string $device) use ($rowsByDevice, $coverageByDevice): array {
+                $rows = $rowsByDevice->get($device, collect());
+                $coverage = $coverageByDevice->get($device, collect());
+
+                return [
+                    'device' => $device,
+                    'status' => $rows->isEmpty() ? 'data_absent' : 'available',
+                    ...$this->totals($rows),
+                    'rows_imported' => (int) $coverage->sum('row_count'),
+                    'report_types' => $coverage->pluck('report_type')->unique()->sort()->values()->all(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Page-only rimane una baseline separata: non entra nei totali Query,
+     * nelle opportunità o nella cannibalizzazione.
+     *
+     * @return list<array{device:string,status:string,clicks:int,impressions:int,ctr:?float,position:?float,rows_imported:int,report_types:list<string>}>
+     */
+    private function pageDeviceBreakdown(CarbonInterface $periodStart, CarbonInterface $periodEnd): array
+    {
+        $rowsByDevice = SearchConsolePage::query()
+            ->where('report_type', SearchConsolePage::REPORT_TYPE_PAGE_ONLY)
+            ->whereDate('period_start', $periodStart->toDateString())
+            ->whereDate('period_end', $periodEnd->toDateString())
+            ->get()
+            ->groupBy('device');
+
+        $coverageByDevice = SearchConsoleImportCoverage::query()
+            ->whereDate('period_start', $periodStart->toDateString())
+            ->whereDate('period_end', $periodEnd->toDateString())
+            ->where('report_type', SearchConsoleImportCoverage::REPORT_TYPE_PAGE_ONLY)
             ->get()
             ->groupBy('device');
 
@@ -115,7 +174,7 @@ class SearchConsoleBaselineReportService
     }
 
     /**
-     * @param  Collection<int, SearchConsoleQuery>  $rows
+     * @param  Collection<int, SearchConsoleQuery|SearchConsolePage>  $rows
      * @return list<array{page_url:string, article_id:?int, clicks:int, impressions:int, ctr:?float, position:?float}>
      */
     private function topLandingPages(Collection $rows, int $limit = 20): array
@@ -129,7 +188,7 @@ class SearchConsoleBaselineReportService
 
                 return [
                     'page_url' => $pageUrl,
-                    'article_id' => $group->first()->article_id,
+                    'article_id' => $group->first()->article_id ?? null,
                     'clicks' => $clicks,
                     'impressions' => $impressions,
                     'ctr' => $impressions > 0 ? $clicks / $impressions : null,
@@ -205,7 +264,7 @@ class SearchConsoleBaselineReportService
             return null;
         }
 
-        $weighted = $rows->sum(fn (SearchConsoleQuery $row) => $row->position * $row->impressions);
+        $weighted = $rows->sum(fn ($row) => $row->position * $row->impressions);
 
         return $weighted / $impressions;
     }
