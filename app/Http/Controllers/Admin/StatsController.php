@@ -45,6 +45,7 @@ class StatsController extends Controller
             ->where('status', 'approved')
             ->count();
         $topArticle = Article::published()
+            ->reorder()
             ->orderByDesc('views')
             ->first(['id', 'title', 'views']);
 
