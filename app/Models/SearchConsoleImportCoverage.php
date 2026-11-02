@@ -18,6 +18,8 @@ class SearchConsoleImportCoverage extends Model
 
     public const REPORT_TYPE_QUERY_PAGE = 'query_page';
 
+    public const REPORT_TYPE_PAGE_ONLY = 'page_only';
+
     public const ORIGIN_MANUAL_CSV = 'manual_csv';
 
     public const DEVICE_ALL = SearchConsoleQuery::DEVICE_ALL;
