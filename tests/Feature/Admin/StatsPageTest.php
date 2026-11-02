@@ -81,4 +81,60 @@ class StatsPageTest extends TestCase
         $response->assertSeeText('Articolo con statistiche');
         $response->assertSee(route('admin.articles.edit', $article), false);
     }
+
+    public function test_lifetime_kpis_include_published_articles_and_approved_comments_outside_limited_rankings(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        foreach (range(1, 15) as $index) {
+            Article::create([
+                'user_id' => $editor->id,
+                'title' => 'Articolo classifica '.$index,
+                'slug' => 'articolo-classifica-'.$index,
+                'excerpt' => 'Sommario',
+                'body' => 'Corpo articolo.',
+                'category' => 'energia',
+                'status' => Article::STATUS_PUBLISHED,
+                'views' => $index * 100,
+                'read_minutes' => 5,
+                'published_at' => now()->subMinutes(16 - $index),
+            ]);
+        }
+
+        $outsideRanking = Article::create([
+            'user_id' => $editor->id,
+            'title' => 'Articolo fuori classifica',
+            'slug' => 'articolo-fuori-classifica',
+            'excerpt' => 'Sommario',
+            'body' => 'Corpo articolo.',
+            'category' => 'energia',
+            'status' => Article::STATUS_PUBLISHED,
+            'views' => 42,
+            'read_minutes' => 5,
+            'published_at' => now()->subMinute(),
+        ]);
+
+        Comment::create([
+            'article_id' => $outsideRanking->id,
+            'name' => 'Lettore fuori classifica',
+            'email' => 'lettore-fuori@example.com',
+            'body' => 'Commento approvato.',
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($editor)
+            ->get(route('admin.stats'))
+            ->assertOk()
+            ->assertSeeTextInOrder([
+                'Views totali',
+                '12.042',
+                'Articoli',
+                '16',
+                'Commenti',
+                '1',
+                'Top article',
+                '1.500',
+                'Articolo classifica 15',
+            ]);
+    }
 }

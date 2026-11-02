@@ -37,8 +37,18 @@ class StatsController extends Controller
 
         $topArticlesPeriod = $analytics->topArticlesForRange($periodStart, $today, 10);
 
-        // Top articoli per views lifetime (dato storico, distinto da quello
-        // del periodo — resta qui solo per il KPI "Top article" lifetime).
+        // KPI lifetime: non dipendono dalle classifiche limitate usate
+        // dalle sezioni editoriali della pagina.
+        $totalViews = Article::published()->sum('views');
+        $totalArticles = Article::published()->count();
+        $totalComments = DB::table('comments')
+            ->where('status', 'approved')
+            ->count();
+        $topArticle = Article::published()
+            ->orderByDesc('views')
+            ->first(['id', 'title', 'views']);
+
+        // Finestra limitata solo per il breakdown editoriale per categoria.
         $articles = Article::published()
             ->orderByDesc('views')
             ->limit(15)
@@ -136,7 +146,11 @@ class StatsController extends Controller
             'viewsPeriod',
             'periodChangePercent',
             'avgViewsPerDay',
-            'topArticlesPeriod'
+            'topArticlesPeriod',
+            'totalViews',
+            'totalArticles',
+            'totalComments',
+            'topArticle'
         ));
     }
 

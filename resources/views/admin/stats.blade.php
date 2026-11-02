@@ -302,13 +302,6 @@
   }
 </style>
 
-@php
-  $totalViews = $articles->sum('views');
-  $totalArticles = $articles->count();
-  $totalComments = $topCommented->sum('comments_count');
-  $topArticle = $articles->sortByDesc('views')->first();
-@endphp
-
 <div class="stats-page">
 
   <div class="stats-header">
