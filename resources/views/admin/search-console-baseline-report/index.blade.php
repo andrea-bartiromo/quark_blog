@@ -33,7 +33,7 @@
     </div>
   </form>
 
-  <h2 style="font-size:1rem;margin:0 0 .6rem;">Breakdown per dispositivo</h2>
+  <h2 style="font-size:1rem;margin:0 0 .6rem;">Baseline Query — breakdown per dispositivo</h2>
   <p style="color:var(--admin-muted);font-size:.8rem;margin-bottom:1rem;">
     Read-only: <strong>all</strong> è l'export aggregato; mobile, desktop e tablet non vengono mai sommati al totale. Il Paese non è misurato.
   </p>
@@ -198,6 +198,62 @@
     </div>
 
   @endif
+
+  <section style="margin-top:2rem;">
+    <h2 style="font-size:1rem;margin:0 0 .6rem;">Baseline pagine da export nativo Search Console</h2>
+    <p style="color:var(--admin-muted);font-size:.8rem;margin-bottom:1rem;">
+      Fonte separata dai report Query e Query+Pagina. <strong>all</strong> è l'unico totale page-only misurato; i dispositivi non vengono sommati.
+    </p>
+    <div style="overflow-x:auto;margin-bottom:1.25rem;">
+      <table class="admin-table">
+        <thead><tr><th scope="col">Dispositivo</th><th scope="col">Stato</th><th scope="col">Clic</th><th scope="col">Impression</th><th scope="col">CTR</th><th scope="col">Posizione</th><th scope="col">Righe importate</th><th scope="col">Report disponibile</th></tr></thead>
+        <tbody>
+          @forelse($report['page_baseline']['device_breakdown'] as $device)
+            <tr>
+              <td>{{ $device['device'] === 'all' ? 'Aggregato (all)' : ucfirst($device['device']) }}</td>
+              <td>{{ $device['status'] === 'available' ? 'Disponibile' : 'Dato assente' }}</td>
+              <td>{{ number_format($device['clicks']) }}</td>
+              <td>{{ number_format($device['impressions']) }}</td>
+              <td>{{ $device['ctr'] !== null ? number_format($device['ctr'] * 100, 1).'%' : '—' }}</td>
+              <td>{{ $device['position'] !== null ? number_format($device['position'], 1) : '—' }}</td>
+              <td>{{ number_format($device['rows_imported']) }}</td>
+              <td>{{ $device['report_types'] === [] ? '—' : implode(', ', $device['report_types']) }}</td>
+            </tr>
+          @empty
+            <tr><td colspan="8">Nessun export Pagine importato per questo periodo.</td></tr>
+          @endforelse
+        </tbody>
+      </table>
+    </div>
+    @if(! $report['page_baseline']['has_data'])
+      <p style="color:var(--admin-faint);font-size:.85rem;">Totale page-only aggregato non misurato per questo periodo.</p>
+    @elseif(empty($report['page_baseline']['top_pages']))
+      <p style="color:var(--admin-faint);font-size:.85rem;">Nessuna pagina osservata nell'export aggregato.</p>
+    @else
+      <div style="overflow-x:auto;">
+        <table class="admin-table">
+          <thead><tr><th scope="col">Pagina</th><th scope="col">Clic</th><th scope="col">Impression</th><th scope="col">CTR</th><th scope="col">Posizione</th></tr></thead>
+          <tbody>
+            @foreach($report['page_baseline']['top_pages'] as $page)
+              <tr>
+                <td>
+                  @if(Str::startsWith($page['page_url'], ['http://', 'https://']))
+                    <a href="{{ $page['page_url'] }}" target="_blank" rel="noopener noreferrer">{{ Str::limit(parse_url($page['page_url'], PHP_URL_PATH) ?: $page['page_url'], 50) }}</a>
+                  @else
+                    {{ Str::limit($page['page_url'], 50) }}
+                  @endif
+                </td>
+                <td>{{ number_format($page['clicks']) }}</td>
+                <td>{{ number_format($page['impressions']) }}</td>
+                <td>{{ $page['ctr'] !== null ? number_format($page['ctr'] * 100, 1).'%' : '—' }}</td>
+                <td>{{ $page['position'] !== null ? number_format($page['position'], 1) : '—' }}</td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    @endif
+  </section>
 
 @endif
 
