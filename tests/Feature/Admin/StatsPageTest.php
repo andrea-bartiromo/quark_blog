@@ -142,7 +142,7 @@ class StatsPageTest extends TestCase
     {
         $editor = User::factory()->create(['role' => 'editor']);
 
-        Article::create([
+        $mostViewed = Article::create([
             'user_id' => $editor->id,
             'title' => 'Articolo storico con più views',
             'slug' => 'articolo-storico-piu-views',
@@ -168,18 +168,14 @@ class StatsPageTest extends TestCase
             'published_at' => now()->subMinute(),
         ]);
 
-        $this->actingAs($editor)
-            ->get(route('admin.stats'))
-            ->assertOk()
+        $response = $this->actingAs($editor)->get(route('admin.stats'));
+
+        $response->assertOk()
+            ->assertViewHas('topArticle', fn (Article $topArticle) => $topArticle->is($mostViewed))
             ->assertSeeTextInOrder([
                 'Top article',
                 '199',
                 'Articolo storico con più views',
-            ])
-            ->assertDontSeeTextInOrder([
-                'Top article',
-                '2',
-                'Articolo recente con poche views',
             ]);
     }
 }
