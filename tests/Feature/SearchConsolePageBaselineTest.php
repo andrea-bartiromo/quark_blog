@@ -145,6 +145,14 @@ class SearchConsolePageBaselineTest extends TestCase
         );
 
         $this->assertSame(0, $result->imported);
+
+        $unknownHeaders = $this->importer()->import(
+            $this->csv("URL,Clic,Impressioni,CTR,Posizione\nhttps://kairus.test/a,1,10,10%,4\n"),
+            Carbon::parse('2026-07-31'),
+            Carbon::parse('2026-10-26'),
+        );
+
+        $this->assertSame(0, $unknownHeaders->imported);
         $this->assertSame(0, SearchConsolePage::count());
     }
 
