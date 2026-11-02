@@ -137,4 +137,49 @@ class StatsPageTest extends TestCase
                 'Articolo classifica 15',
             ]);
     }
+
+    public function test_top_article_uses_views_not_the_scope_default_recent_order(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        Article::create([
+            'user_id' => $editor->id,
+            'title' => 'Articolo storico con più views',
+            'slug' => 'articolo-storico-piu-views',
+            'excerpt' => 'Sommario',
+            'body' => 'Corpo articolo.',
+            'category' => 'energia',
+            'status' => Article::STATUS_PUBLISHED,
+            'views' => 199,
+            'read_minutes' => 5,
+            'published_at' => now()->subDays(2),
+        ]);
+
+        Article::create([
+            'user_id' => $editor->id,
+            'title' => 'Articolo recente con poche views',
+            'slug' => 'articolo-recente-poche-views',
+            'excerpt' => 'Sommario',
+            'body' => 'Corpo articolo.',
+            'category' => 'energia',
+            'status' => Article::STATUS_PUBLISHED,
+            'views' => 2,
+            'read_minutes' => 5,
+            'published_at' => now()->subMinute(),
+        ]);
+
+        $this->actingAs($editor)
+            ->get(route('admin.stats'))
+            ->assertOk()
+            ->assertSeeTextInOrder([
+                'Top article',
+                '199',
+                'Articolo storico con più views',
+            ])
+            ->assertDontSeeTextInOrder([
+                'Top article',
+                '2',
+                'Articolo recente con poche views',
+            ]);
+    }
 }
