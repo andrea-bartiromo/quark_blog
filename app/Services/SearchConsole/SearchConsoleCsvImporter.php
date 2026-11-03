@@ -393,7 +393,7 @@ class SearchConsoleCsvImporter
             $lineNumber++;
 
             if (count($rows) >= self::MAX_ROWS) {
-                $errors[] = "Riga {$lineNumber}: limite di ".self::MAX_ROWS." righe per import raggiunto, resto del file ignorato.";
+                $errors[] = "Riga {$lineNumber}: limite di ".self::MAX_ROWS.' righe per import raggiunto, resto del file ignorato.';
 
                 break;
             }

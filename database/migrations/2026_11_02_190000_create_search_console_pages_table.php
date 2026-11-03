@@ -35,7 +35,7 @@ return new class extends Migration
     {
         if (Schema::hasTable('search_console_pages')
             && DB::table('search_console_pages')->exists()) {
-            throw new \LogicException(
+            throw new LogicException(
                 'Rollback bloccato: esistono dati Search Console page-only. '
                 .'Rimuoverli o migrare esplicitamente i dati prima del rollback.'
             );
