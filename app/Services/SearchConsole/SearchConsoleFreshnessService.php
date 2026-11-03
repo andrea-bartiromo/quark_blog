@@ -2,6 +2,7 @@
 
 namespace App\Services\SearchConsole;
 
+use App\Models\SearchConsolePage;
 use App\Models\SearchConsoleQuery;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -52,7 +53,14 @@ class SearchConsoleFreshnessService
     /** Periodi visibili al solo report read-only, anche se manca il totale aggregato. */
     public function availablePeriodsIncludingDevices(): Collection
     {
-        return $this->periods(SearchConsoleQuery::query());
+        // I dati page-only sono una fonte separata: aggiungono un periodo
+        // selezionabile, ma non vengono mai usati per ricostruire la
+        // baseline Query.
+        return collect($this->periods(SearchConsoleQuery::query())->all())
+            ->concat($this->periods(SearchConsolePage::query())->all())
+            ->unique(fn (array $period) => $period['period_start'].'|'.$period['period_end'])
+            ->sortByDesc('period_start')
+            ->values();
     }
 
     private function aggregateRows()

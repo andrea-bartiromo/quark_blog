@@ -9,17 +9,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Cantiere 1 (programma "Kairus Organic Discovery"). Registra la copertura
- * *effettiva* dei dati Search Console importati — property, periodo, tipo
- * di report, righe importate, query assegnate/non assegnate a un
- * articolo, pagine osservate, origine — cosi' la redazione vede subito
- * cosa e' stato importato senza dover leggere search_console_queries riga
- * per riga.
+ * Registra la copertura effettiva degli import Search Console.
  *
- * Ogni import sostituisce l'intero segmento periodo+device anche nella
- * tabella query. La coverage usa quindi la stessa semantica: prima elimina
- * tutte le coverage del segmento, poi registra il solo report realmente
- * presente. Non possono restare metadati di un report_type rimpiazzato.
+ * Per compatibilità, una chiamata storica a record() continua a sostituire
+ * tutte le coverage di periodo+device. Gli importer esplicitano invece i
+ * report type che rimpiazzano: Query e Query+Pagina si sostituiscono tra
+ * loro; page-only sostituisce soltanto page-only della stessa property.
  */
 class SearchConsoleImportCoverageService
 {
@@ -53,6 +48,8 @@ class SearchConsoleImportCoverageService
      *   pages_observed_count: int,
      *   import_batch: string,
      *   origin?: string,
+     *   superseded_report_types?: list<string>,
+     *   scope_coverage_to_property?: bool,
      * }  $data
      */
     public function record(array $data): SearchConsoleImportCoverage
@@ -60,15 +57,20 @@ class SearchConsoleImportCoverageService
         $importedAt = Carbon::now();
         $device = $data['device'] ?? SearchConsoleQuery::DEVICE_ALL;
 
-        // SearchConsoleCsvImporter sostituisce tutte le query del segmento
-        // periodo+device. Eliminiamo la coverage omonima prima dell'upsert:
-        // property e report_type precedenti non devono descrivere righe che
-        // non esistono più. Gli altri dispositivi restano intatti.
-        SearchConsoleImportCoverage::query()
+        $staleCoverage = SearchConsoleImportCoverage::query()
             ->whereDate('period_start', $data['period_start']->toDateString())
             ->whereDate('period_end', $data['period_end']->toDateString())
-            ->where('device', $device)
-            ->delete();
+            ->where('device', $device);
+
+        if (isset($data['superseded_report_types'])) {
+            $staleCoverage->whereIn('report_type', $data['superseded_report_types']);
+        }
+
+        if (($data['scope_coverage_to_property'] ?? false) === true) {
+            $staleCoverage->where('property', $data['property']);
+        }
+
+        $staleCoverage->delete();
 
         SearchConsoleImportCoverage::query()->upsert([
             [

@@ -11,10 +11,11 @@
             padding:.85rem 1.1rem;margin-bottom:1.25rem;font-size:.82rem;color:#0f766e;">
   ℹ️ Carica il file <strong>Query.csv</strong> esportato direttamente da
   Google Search Console. Sono riconosciute automaticamente anche le
-  intestazioni italiane (<code>Query più frequenti, Clic, Impressioni, CTR,
-  Posizione</code>). Resta supportato anche il precedente formato combinato
+  intestazioni italiane delle Query (<code>Query più frequenti, Clic, Impressioni, CTR,
+  Posizione</code>) e il foglio nativo Pagine (<code>Pagine principali, Clic,
+  Impressioni, CTR, Posizione</code>). Resta supportato anche il formato combinato
   <code>query, page, clicks, impressions, ctr, position</code>.
-  Un secondo import per stesso periodo e stesso dispositivo sostituisce solo quel segmento. Il dispositivo è metadato scelto qui, non è letto dal nome o dal contenuto del CSV.
+  Un secondo import per stesso periodo e stesso dispositivo sostituisce solo il proprio segmento e tipo di report. Il dispositivo è metadato scelto qui, non è letto dal nome o dal contenuto del CSV.
 </div>
 
 @if($errors->any())

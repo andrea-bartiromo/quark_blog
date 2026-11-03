@@ -210,3 +210,25 @@ read-only. Se manca `all`, il totale generale è dichiarato non misurato.
 
 Non esiste integrazione API Google, credenziale, job schedulato o automazione
 SEO/editoriale: gli import restano CSV manuali.
+
+
+## Baseline page-only da export nativo Pagine
+
+Il foglio nativo Search Console **Pagine** è importabile anche senza una
+colonna Query:
+
+```
+Pagine principali,Clic,Impressioni,CTR,Posizione
+```
+
+Le righe vengono conservate esclusivamente in `search_console_pages`, con
+`report_type=page_only`. Non viene mai inventata una relazione tra query e
+URL: page-only non entra in scoring, opportunità, cannibalizzazione, ranking
+editoriale o decisioni.
+
+Un reimport page-only sostituisce soltanto lo stesso
+`property + periodo + device + page_only`. Query e Query+Pagina continuano
+a sostituirsi tra loro, ma non cancellano page-only e non vengono sommati a
+esso. La baseline admin mostra le due fonti in blocchi distinti; anche per
+page-only il totale generale è soltanto l'export `all`, mai la somma dei
+dispositivi.
