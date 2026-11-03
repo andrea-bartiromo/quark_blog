@@ -180,7 +180,7 @@ class SearchConsoleBaselineReportService
     private function topLandingPages(Collection $rows, int $limit = 20): array
     {
         return $rows
-            ->filter(fn (SearchConsoleQuery $row) => trim((string) $row->page_url) !== '')
+            ->filter(fn ($row) => trim((string) $row->page_url) !== '')
             ->groupBy('page_url')
             ->map(function (Collection $group, string $pageUrl) {
                 $clicks = (int) $group->sum('clicks');
