@@ -56,8 +56,8 @@ class SearchConsoleFreshnessService
         // I dati page-only sono una fonte separata: aggiungono un periodo
         // selezionabile, ma non vengono mai usati per ricostruire la
         // baseline Query.
-        return $this->periods(SearchConsoleQuery::query())
-            ->concat($this->periods(SearchConsolePage::query()))
+        return collect($this->periods(SearchConsoleQuery::query())->all())
+            ->concat($this->periods(SearchConsolePage::query())->all())
             ->unique(fn (array $period) => $period['period_start'].'|'.$period['period_end'])
             ->sortByDesc('period_start')
             ->values();
