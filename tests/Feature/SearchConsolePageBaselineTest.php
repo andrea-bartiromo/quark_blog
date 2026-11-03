@@ -209,10 +209,10 @@ class SearchConsolePageBaselineTest extends TestCase
 
         $periods = app(SearchConsoleFreshnessService::class)->availablePeriodsIncludingDevices();
 
-        $this->assertTrue($periods->contains([
-            'period_start' => '2026-07-31',
-            'period_end' => '2026-10-26',
-        ]));
+        $this->assertTrue($periods->contains(
+            fn (array $period) => Carbon::parse($period['period_start'])->toDateString() === '2026-07-31'
+                && Carbon::parse($period['period_end'])->toDateString() === '2026-10-26'
+        ));
         $this->assertCount(0, app(SearchOpportunityScoringService::class)->forPeriod($start, $end));
     }
 
