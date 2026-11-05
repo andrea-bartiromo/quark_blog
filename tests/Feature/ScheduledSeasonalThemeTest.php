@@ -77,6 +77,79 @@ class ScheduledSeasonalThemeTest extends TestCase
         $this->get(route('home', ['seasonal_theme_preview' => $theme->id]))->assertDontSee('seasonal-theme--christmas', false);
     }
 
+
+    public function test_admin_posts_rome_dates_as_utc_and_public_transitions_and_stylesheet_follow_them(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($editor)->post(route('admin.seasonal-themes.store'), [
+            'theme' => 'christmas',
+            'starts_at' => '2026-12-01T00:00',
+            'ends_at' => '2027-01-07T00:00',
+            'priority' => 100,
+            'enabled' => '1',
+        ])->assertRedirect(route('admin.seasonal-themes.index'));
+
+        $theme = SeasonalTheme::query()->sole();
+        $this->assertSame('2026-11-30 23:00:00', $theme->starts_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-06 23:00:00', $theme->ends_at->utc()->format('Y-m-d H:i:s'));
+
+        Carbon::setTestNow(Carbon::parse('2026-11-30 23:59:59', 'Europe/Rome'));
+        $this->get(route('home'))->assertDontSee('seasonal-theme-christmas.css', false);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-01 00:00:00', 'Europe/Rome'));
+        $this->get(route('home'))->assertSee('seasonal-theme-christmas.css', false);
+
+        Carbon::setTestNow(Carbon::parse('2027-01-07 00:00:00', 'Europe/Rome'));
+        $this->get(route('home'))->assertDontSee('seasonal-theme-christmas.css', false);
+    }
+
+    public function test_summer_form_dates_are_converted_from_rome_to_utc(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($editor)->post(route('admin.seasonal-themes.store'), [
+            'theme' => 'christmas',
+            'starts_at' => '2027-06-01T00:00',
+            'ends_at' => '2027-06-02T00:00',
+            'enabled' => '1',
+        ]);
+
+        $theme = SeasonalTheme::query()->sole();
+        $this->assertSame('2027-05-31 22:00:00', $theme->starts_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-06-01 22:00:00', $theme->ends_at->utc()->format('Y-m-d H:i:s'));
+    }
+
+    public function test_existing_recurrence_can_be_edited_without_clearing_manual_disable(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $theme = $this->theme(['manual_disabled_at' => now(), 'manual_disabled_by' => $editor->id]);
+
+        $this->actingAs($editor)->put(route('admin.seasonal-themes.update', $theme), [
+            'theme' => 'christmas',
+            'starts_at' => '2027-06-01T00:00',
+            'ends_at' => '2027-06-02T00:00',
+            'priority' => 300,
+            'enabled' => '1',
+        ])->assertRedirect(route('admin.seasonal-themes.index'));
+
+        $fresh = $theme->fresh();
+        $this->assertTrue($fresh->enabled);
+        $this->assertSame(300, $fresh->priority);
+        $this->assertNotNull($fresh->manual_disabled_at);
+
+        $this->actingAs($editor)->put(route('admin.seasonal-themes.update', $fresh), [
+            'theme' => 'christmas',
+            'starts_at' => '2027-06-01T00:00',
+            'ends_at' => '2027-06-02T00:00',
+            'priority' => 300,
+            'enabled' => '1',
+            'clear_manual_disable' => '1',
+        ]);
+
+        $this->assertNull($fresh->fresh()->manual_disabled_at);
+    }
+
     private function theme(array $overrides = []): SeasonalTheme
     {
         return SeasonalTheme::query()->create(array_merge([
