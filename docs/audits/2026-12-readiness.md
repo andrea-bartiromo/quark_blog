@@ -150,3 +150,21 @@ Non usare le sole aperture email come indicatore di successo.
 Distinguere dati assenti da zero e non promettere aumenti di traffico.
 Valutare prosecuzione o revisione dopo la prova, considerando
 la dimensione del campione e la variabilita dei risultati.
+## Revisione delle corrispondenze editoriali
+
+Verifica del 5 novembre 2026, basata sui contenuti di quattro articoli
+e sull'output del servizio di riconciliazione. Nessun dato CMS modificato.
+
+| Voce del piano | Evidenza | Trattamento proposto |
+| --- | --- | --- |
+| 21 - PRISMA | Articolo 4: tratta PRISMA e tecnologia iperspettrale; nessun abbinamento rilevato nelle altre voci | Candidato alla riconciliazione manuale |
+| 38 - Batteria | Articolo 41: copre componenti, carica e scarica; match ancora ambiguo | Confermare editorialmente il candidato |
+| 22 - Test di Turing | Articolo 14 pertinente, ma gia abbinato alla voce 5 | Decidere accorpamento o nuovo taglio distinto |
+| 41 - Fibra ottica | Articolo 39 pertinente, ma gia abbinato alla voce 28 | Decidere accorpamento o approfondimento distinto |
+
+Non conteggiare lo stesso articolo come due uscite.
+Gli eventuali accorpamenti richiedono una revisione esplicita del piano.
+Conservare date reali di pubblicazione e storia delle decisioni.
+I conteggi automatici restano quelli rilevati fino a nuova riconciliazione.
+La revisione riguarda la corrispondenza editoriale, non certifica
+accuratezza scientifica, fonti o raggiungibilita dei collegamenti.
