@@ -24,7 +24,7 @@ class SeasonalThemeController extends Controller
     {
         SeasonalTheme::create($this->validated($request));
 
-        return redirect()->route('admin.seasonal-themes.index')->with('success', 'Tema stagionale salvato e lasciato disabilitato finché non attivato esplicitamente.');
+        return redirect()->route('admin.seasonal-themes.index')->with('success', 'Tema stagionale salvato.'.($request->boolean('enabled') ? ' È abilitato.' : ' È disabilitato.'));
     }
 
     public function update(Request $request, SeasonalTheme $seasonalTheme): RedirectResponse
@@ -56,15 +56,20 @@ class SeasonalThemeController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'theme' => ['required', 'string', 'in:'.implode(',', array_keys($this->resolver->themes()))],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'priority' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'enabled' => ['nullable', 'boolean'],
-        ]) + [
-            'enabled' => $request->boolean('enabled'),
-            'priority' => (int) $request->input('priority', 100),
-        ];
+        ]);
+
+        // I campi datetime-local sono civili Europe/Rome; la persistenza è UTC.
+        $validated['starts_at'] = Carbon::parse($validated['starts_at'], SeasonalThemeResolver::TIMEZONE)->utc();
+        $validated['ends_at'] = Carbon::parse($validated['ends_at'], SeasonalThemeResolver::TIMEZONE)->utc();
+        $validated['enabled'] = $request->boolean('enabled');
+        $validated['priority'] = (int) $request->input('priority', 100);
+
+        return $validated;
     }
 }
