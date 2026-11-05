@@ -11,7 +11,7 @@ Un editor usa `/admin/temi-stagionali` per creare o aggiornare una ricorrenza da
 - tema: `Natale sobrio`;
 - abilitare soltanto dopo revisione.
 
-L'intervallo è semiaperto: inizio incluso, fine esclusa. In caso di sovrapposizione vince priorità più alta, poi inizio più recente, poi ID. La disabilitazione manuale è persistente e prevale sulla finestra temporale; per riattivare si salva la configurazione rimuovendo il blocco manuale.
+I campi del form sono interpretati come orari civili `Europe/Rome` e convertiti in UTC prima della persistenza; il resolver confronta anch'esso in UTC. L'intervallo è semiaperto: inizio incluso, fine esclusa. In caso di sovrapposizione vince priorità più alta, poi inizio più recente, poi ID. La disabilitazione manuale è persistente e prevale sulla finestra temporale; per riattivare si salva la configurazione rimuovendo il blocco manuale.
 
 ## Cache e rollback
 
