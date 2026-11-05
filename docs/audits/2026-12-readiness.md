@@ -91,3 +91,62 @@ Nessun nuovo sistema o restyling avviato.
 
 I residui di novembre restano tracciati nei documenti consolidati
 dalla PR #707, con priorita a card autore mobile e foto originale.
+## Backlog approvato - Crescita del pubblico
+
+Approvazione: Andrea, 5 novembre 2026.
+Stato: in coda; esecuzione e calendario da pianificare.
+Nessuna pubblicazione, contatto esterno o invio newsletter eseguito.
+
+### Interventi
+
+1. Consolidare tre nuclei editoriali: Scienza e metodo, Spazio e Salute.
+   Collegare introduzioni, approfondimenti e Percorsi esistenti.
+   Verificare copertura e contenuti prima di commissionare nuovi testi.
+
+2. Selezionare cinque pagine con impression e query pertinenti in
+   Search Console. Revisionare titoli, descrizioni, introduzioni,
+   completezza delle risposte, fonti e collegamenti interni.
+   Registrare baseline e modifiche per valutare gli esiti.
+
+3. Preparare una prova di distribuzione su un solo canale social
+   principale per quattro settimane. Canale da scegliere in base
+   a pubblico, formato e capacita disponibile.
+   Ricavare dagli articoli spiegazioni visuali e risposte brevi,
+   con collegamenti tracciabili e un motivo concreto per approfondire.
+
+4. Preparare una collaborazione editoriale originale per la rubrica
+   approvata La scienza vicino a noi.
+   Valutare ricercatori, laboratori, musei e associazioni, anche
+   in Campania. Definire domanda, contributo originale, fonti,
+   accessi e diritti prima di avviare il lavoro.
+   I contatti esterni richiedono un incarico operativo esplicito.
+
+5. Definire promessa e frequenza sostenibile della newsletter.
+   Verificare consenso, flusso di iscrizione e controllo editoriale
+   degli invii. Nessun automatismo di invio attivato da questo piano.
+
+6. Migliorare la continuita di lettura: suggerimenti pertinenti,
+   collegamenti descrittivi e inviti ai Percorsi.
+   Coordinare il lavoro con il backlog UX gia approvato.
+
+### Prima prova operativa proposta
+
+Per un primo mese di esecuzione:
+- cinque articoli esistenti revisionati;
+- un nucleo editoriale consolidato;
+- una prova su un solo canale social;
+- una collaborazione originale da preparare.
+
+Avvio, responsabile e carico di lavoro da definire insieme alle
+attivita editoriali e ai residui prioritari di novembre.
+
+### Misurazione
+
+Registrare periodo, fonte, denominatore e modifiche applicate.
+Osservare clic e impression organici, pagine di ingresso,
+letture successive, iscrizioni confermate e clic newsletter.
+Escludere il traffico interno secondo la configurazione prevista.
+Non usare le sole aperture email come indicatore di successo.
+Distinguere dati assenti da zero e non promettere aumenti di traffico.
+Valutare prosecuzione o revisione dopo la prova, considerando
+la dimensione del campione e la variabilita dei risultati.
