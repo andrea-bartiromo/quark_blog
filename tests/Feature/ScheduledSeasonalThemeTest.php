@@ -73,6 +73,7 @@ class ScheduledSeasonalThemeTest extends TestCase
         $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=0', (string) $response->headers->get('Cache-Control'));
+        $this->app['auth']->forgetGuards();
         $this->get(route('home', ['seasonal_theme_preview' => $theme->id]))->assertDontSee('seasonal-theme--christmas', false);
     }
 
