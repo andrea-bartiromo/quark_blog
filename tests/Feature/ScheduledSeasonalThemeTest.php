@@ -154,8 +154,8 @@ class ScheduledSeasonalThemeTest extends TestCase
     {
         return SeasonalTheme::query()->create(array_merge([
             'theme' => 'christmas',
-            'starts_at' => Carbon::parse('2026-12-01 00:00:00', 'Europe/Rome'),
-            'ends_at' => Carbon::parse('2027-01-07 00:00:00', 'Europe/Rome'),
+            'starts_at' => Carbon::parse('2026-12-01 00:00:00', 'Europe/Rome')->utc(),
+            'ends_at' => Carbon::parse('2027-01-07 00:00:00', 'Europe/Rome')->utc(),
             'enabled' => false,
             'priority' => 100,
         ], $overrides));
