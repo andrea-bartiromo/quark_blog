@@ -136,3 +136,59 @@ Nessuna soglia di successo percentuale viene inventata prima della prova.
 - docs/TRUST_LAYER_EDITORIAL_PROTOCOL.md
 - docs/TRUST_LAYER_COSA_SAPPIAMO_DAVVERO_PILOT.md
 - docs/audits/2026-12-readiness.md
+## Revisione della fonte primaria - 5 novembre 2026
+
+Letta la copia del testo di Turing ospitata da UMBC:
+https://www.csee.umbc.edu/courses/471/papers/turing.pdf
+
+Dimensione: 91972 byte.
+SHA-256:
+3CD7C57944B7B53F18FB2A7C014FE2367F3576696A1D024C840151459DA2F24E
+
+Verifica testuale assistita sulle sezioni 1, 2 e 6(4).
+Questo aggiornamento supera la precedente nota di accesso non completato
+per i passaggi esaminati. Non equivale a collazione integrale con
+l'edizione originale o ad approvazione umana del contenuto CMS.
+
+Riferimento bibliografico: Mind, volume LIX (59), numero 236,
+1950, pagine 433-460. La copia UMBC riporta "49" nell'intestazione:
+non riprendere quel numero come volume nella citazione editoriale.
+
+### Esito della lettura
+
+- Sezione 1: Turing sostituisce la domanda iniziale sulle macchine
+  pensanti con una domanda formulata attraverso il gioco dell'imitazione.
+- Sezione 2: discute il valore del criterio e la separazione
+  tra apparenza fisica e prestazione nelle risposte.
+- Sezione 6(4): considera l'obiezione della coscienza e critica
+  la sua forma estrema, che richiederebbe accesso diretto
+  all'esperienza soggettiva dell'altro.
+- Turing difende il test: non sostiene che sia privo di valore
+  per discutere pensiero o comprensione.
+- Non ritiene necessario risolvere prima tutti i problemi
+  della coscienza per affrontare la domanda del saggio.
+
+### Consenso - formulazione revisionata proposta
+
+Nel saggio del 1950 Turing propone di affrontare la domanda sulle
+macchine pensanti attraverso il gioco dell'imitazione, basato
+su domande e risposte scritte. Il risultato osservabile riguarda
+la prestazione della macchina nelle condizioni della prova.
+Turing difende il valore di questo criterio e discute le obiezioni,
+compresa quella della coscienza. Il passaggio da una prestazione
+conversazionale a conclusioni su pensiero, comprensione o esperienza
+soggettiva richiede di esplicitare l'interpretazione adottata:
+non e una conclusione automaticamente condivisa da tutte le posizioni.
+
+Questa formulazione sostituisce il precedente testo proposto
+nella sezione Consenso ai fini della prossima revisione.
+La discussione contemporanea resta supportata dalla fonte secondaria
+Stanford, distinta dalla ricostruzione della posizione di Turing.
+
+### Stato dopo la verifica
+
+La verifica della fonte primaria e avanzata per i passaggi indicati.
+Restano aperti: revisione editoriale umana della versione finale,
+responsabile, verifica degli articoli collegati, anteprima e controlli.
+Nessuna modifica a last_checked_at, last_checked_by o contenuto CMS.
+Nessuna approvazione o decisione GO registrata.
