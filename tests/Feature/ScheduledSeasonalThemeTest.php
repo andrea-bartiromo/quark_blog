@@ -69,7 +69,10 @@ class ScheduledSeasonalThemeTest extends TestCase
         $theme = $this->theme(['enabled' => false]);
         $response = $this->actingAs($editor)->get(route('home', ['seasonal_theme_preview' => $theme->id]));
         $response->assertOk();
-        $response->assertHeader('Cache-Control', 'private, no-store, max-age=0');
+        $response->assertHeader('Cache-Control');
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=0', (string) $response->headers->get('Cache-Control'));
         $this->get(route('home', ['seasonal_theme_preview' => $theme->id]))->assertDontSee('seasonal-theme--christmas', false);
     }
 
