@@ -77,7 +77,6 @@ class ScheduledSeasonalThemeTest extends TestCase
         $this->get(route('home', ['seasonal_theme_preview' => $theme->id]))->assertDontSee('seasonal-theme--christmas', false);
     }
 
-
     public function test_admin_posts_rome_dates_as_utc_and_public_transitions_and_stylesheet_follow_them(): void
     {
         $editor = User::factory()->create(['role' => 'editor']);
