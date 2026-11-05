@@ -168,3 +168,62 @@ Conservare date reali di pubblicazione e storia delle decisioni.
 I conteggi automatici restano quelli rilevati fino a nuova riconciliazione.
 La revisione riguarda la corrispondenza editoriale, non certifica
 accuratezza scientifica, fonti o raggiungibilita dei collegamenti.
+## Priorita stagionale - Tema natalizio programmabile
+
+Approvato da Andrea il 5 novembre 2026.
+Priorita: P1 stagionale, subordinata alle urgenze P0.
+Stato: in coda; implementazione e rilascio non eseguiti.
+Intervento funzionale separato dalla PR documentale di preparazione.
+
+### Prima consegna
+
+Versione natalizia sobria, coerente con l'identita Kairus.
+Conservare leggibilita, navigazione e accesso ai contenuti.
+Decorazioni leggere; nessun audio, popup o animazione obbligatoria.
+Rispettare contrasto, focus e preferenze di movimento ridotto.
+
+### Programmazione approvata
+
+Fuso: Europe/Rome.
+Inizio incluso: 1 dicembre 2026, ore 00:00.
+Fine esclusa: 7 gennaio 2027, ore 00:00.
+Alla scadenza torna automaticamente il tema predefinito.
+
+### Requisiti
+
+- Verificare e riusare temi, token e configurazioni gia esistenti.
+- Date e orari configurabili dall'admin, con validazione dell'intervallo.
+- Anteprima prima dell'attivazione.
+- Disabilitazione manuale immediata, persistente rispetto al calendario.
+- Una sola ricorrenza attiva; precedenza esplicita nelle sovrapposizioni.
+- Tema predefinito in assenza di una configurazione valida e attiva.
+- Gestire cache e asset per rispettare inizio e fine programmati.
+- Supportare intervalli che attraversano il cambio d'anno.
+- Predisporre il riuso per altre festivita; nessun altro tema attivato
+  senza definizione e approvazione specifiche.
+
+### Calendario obiettivo
+
+- Entro 12 novembre: proposta visuale e superfici interessate.
+- Entro 22 novembre: implementazione e anteprima.
+- Entro 27 novembre: verifiche responsive, accessibilita,
+  prestazioni, cache e transizioni automatiche.
+- Entro 30 novembre: revisione completata e rilascio pronto.
+- 1 dicembre: attivazione prevista, dopo rilascio approvato.
+
+Le date intermedie sono obiettivi di lavoro, non attestazioni
+di completamento o autorizzazioni automatiche al deploy.
+
+### Criteri di accettazione
+
+Verificare prima dell'inizio, all'inizio, durante l'intervallo,
+alla scadenza e dopo la scadenza, anche con pagine in cache.
+Verificare disabilitazione manuale e sovrapposizioni.
+Controllare 390, 768 e 1440 px e il confronto con il tema normale.
+Nessuna regressione funzionale, di leggibilita o prestazionale
+attribuibile alle decorazioni.
+CI superata, revisione e procedura di rollback prima del rilascio.
+
+Il pilota Trust resta in preparazione; la pianificazione operativa
+deve dare spazio a questa scadenza stagionale senza aprire
+piu cantieri principali contemporaneamente.
