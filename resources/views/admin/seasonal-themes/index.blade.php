@@ -41,9 +41,6 @@
     </span>
   </div>
 
-  @if(session('success'))
-    <div class="seasonal-note" role="status">{{ session('success') }}</div>
-  @endif
   @if($errors->any())
     <div class="seasonal-card" role="alert" style="border-color:#fca5a5;background:#fff7f7;">
       <strong>Controlla i dati inseriti</strong>
