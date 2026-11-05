@@ -31,9 +31,9 @@ Le finding media possono sovrapporsi sullo stesso record.
 - 2026-11-visual-baseline.md: baseline precedente, da leggere insieme
   alla nuova verifica; la finding autore mobile resta aperta.
 
-## Decisioni proposte sulle finding
+## Decisioni confermate sulle finding
 
-| Voce | Decisione proposta | Condizione |
+| Voce | Decisione confermata | Condizione |
 | --- | --- | --- |
 | Autore mobile a 390 px | Correzione prioritaria separata | Verificare stato corrente e validare 390, 768 e 1440 px |
 | Media 108, foto Andrea assente | Verificare e ripristinare originale | Confermare sorgente corretta e rendering pubblico |
@@ -46,7 +46,7 @@ Le finding media possono sovrapporsi sullo stesso record.
 | Duplicati e media esclusi | Rinviare rimozioni | Verificare riferimenti prima di cancellare o convertire |
 
 Referente della revisione: Andrea.
-Le decisioni proposte devono essere confermate nella revisione del gate.
+Andrea ha confermato le decisioni il 5 novembre 2026.
 
 ## Backlog UX concordato
 
@@ -78,7 +78,7 @@ Le seguenti voci sono in coda, non implementate da questa branch.
 Pronto per revisione documentale con riserve esplicite.
 
 Per dichiarare chiusa la revisione di novembre:
-- confermare priorita, responsabilita e trattamento delle attivita residue;
+- conferma delle decisioni completata da Andrea il 5 novembre 2026;
 - decidere quali verifiche siano necessarie prima della fase successiva;
 - revisionare e consolidare la PR documentale.
 
@@ -89,3 +89,19 @@ raggiungibilita dei link esterni.
 La PR SEO 706 e separata: ultimo esito condiviso con CI superata
 e pronta per review; merge e deploy non attestati qui.
 La roadmap di dicembre non e avviata da questo documento.
+## Conferma e passaggio successivo
+
+Andrea ha approvato il trattamento delle attivita residue il
+5 novembre 2026.
+
+Priorita operativa: card autore mobile e verifica/ripristino della
+foto originale. Le altre attivita mantengono il trattamento indicato
+nella tabella e nel backlog.
+
+La conferma approva le decisioni dell'audit; non attesta che le
+correzioni o le verifiche residue siano state eseguite.
+Date di esecuzione e assegnazioni operative restano da pianificare.
+
+La chiusura documentale resta subordinata alla revisione e al
+consolidamento della PR 707. Successivamente si potranno anticipare
+le attivita preparatorie di dicembre, mantenendo tracciati i residui.
