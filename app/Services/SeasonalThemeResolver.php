@@ -34,7 +34,8 @@ class SeasonalThemeResolver
             return $this->presentation($preview);
         }
 
-        $now = ($now ?? now())->setTimezone(self::TIMEZONE);
+        // Database timestamps use UTC; only form input/output use Europe/Rome.
+        $now = ($now ?? now())->utc();
 
         $theme = SeasonalTheme::query()
             ->where('enabled', true)
