@@ -49,6 +49,7 @@ use App\Http\Controllers\Admin\PublicHealthDashboardController;
 use App\Http\Controllers\Admin\ReleaseRegistryController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ScheduledPublicationsReportController;
+use App\Http\Controllers\Admin\SeasonalThemeController;
 use App\Http\Controllers\Admin\SearchCannibalizationController;
 use App\Http\Controllers\Admin\SearchConsoleBaselineReportController;
 use App\Http\Controllers\Admin\SearchConsoleCoverageController;
