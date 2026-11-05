@@ -51,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->prepend(ForceHttpsUrlScheme::class);
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(PreventSeasonalThemePreviewCaching::class);
         $middleware->append(RecordNotFoundHits::class);
         $middleware->throttleApi();
     })
