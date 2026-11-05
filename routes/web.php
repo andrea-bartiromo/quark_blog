@@ -178,6 +178,13 @@ Route::post('/admin/operazioni-editoriali/esporta', DashboardDataExportControlle
 Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+    // Temi stagionali: configurazione editoriale esplicita, nessun job/scheduler.
+    Route::get('/temi-stagionali', [SeasonalThemeController::class, 'index'])->name('seasonal-themes.index');
+    Route::post('/temi-stagionali', [SeasonalThemeController::class, 'store'])->name('seasonal-themes.store');
+    Route::put('/temi-stagionali/{seasonalTheme}', [SeasonalThemeController::class, 'update'])->name('seasonal-themes.update');
+    Route::post('/temi-stagionali/{seasonalTheme}/disabilita', [SeasonalThemeController::class, 'disable'])->name('seasonal-themes.disable');
+    Route::get('/temi-stagionali/{seasonalTheme}/anteprima', [SeasonalThemeController::class, 'preview'])->name('seasonal-themes.preview');
+
     // Articoli
     Route::get('/articoli', [AdminArticleController::class, 'index'])->name('articles');
     Route::get('/articoli/calendario', [AdminArticleController::class, 'calendar'])->name('articles.calendar');
