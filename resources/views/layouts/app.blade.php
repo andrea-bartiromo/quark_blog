@@ -1,11 +1,12 @@
 {{-- Kairus — Blog di divulgazione scientifica --}}
+@php($seasonalTheme = app(\App\Services\SeasonalThemeResolver::class)->forRequest(request()))
 <!DOCTYPE html>
 <html lang="it">
 <head>
   @include('layouts.partials.head')
 </head>
 
-<body>
+<body @class([$seasonalTheme['class'] ?? null])>
 
 <a href="#main-content" class="skip-link">Vai al contenuto principale</a>
 
