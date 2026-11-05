@@ -16,7 +16,7 @@ Pagine:
 - Categoria: /categoria/intelligenza-artificiale
 
 I report originali sono conservati sul Desktop in kairus-cwv-novembre.
-Versione Lighthouse, Chrome e impostazioni effettive da recuperare dai JSON.
+Lighthouse 13.6.0, Chrome 156.0.0.0, Windows. Throttling: simulate.
 Il commit esatto servito in produzione non è stato attestato.
 
 ## Risultati
@@ -38,10 +38,26 @@ Non attestano il superamento dei Core Web Vitals sul campo.
 Le immagini hero delle tre pagine risultano individuabili nel documento
 iniziale, con loading eager e fetchpriority high.
 
-I breakdown restituiscono totali inferiori ai valori LCP principali.
-Prima di confrontarli occorre verificare nei JSON la distinzione tra
-metriche simulate e osservate e il metodo di throttling.
-Questa differenza non dimostra da sola un errore del sito o del report.
+La differenza tra LCP principale e breakdown e stata chiarita:
+il primo usa la simulazione Lighthouse, il secondo corrisponde
+ai tempi osservati nella traccia.
+
+| Mobile | LCP simulato | LCP osservato |
+| --- | ---: | ---: |
+| Home | 11181 ms | 2083 ms |
+| Articolo | 4416 ms | 1169 ms |
+| Categoria IA | 4629 ms | 1488 ms |
+
+Mobile: RTT 150 ms, throughput 1638,4 Kbps, CPU slowdown 4.
+Desktop: RTT 40 ms, throughput 10240 Kbps, CPU slowdown 1.
+
+La home mobile contiene un avviso: la CPU del dispositivo risulta
+piu lenta di quanto Lighthouse si aspetti. Punteggio e metriche
+simulate richiedono conferma in condizioni controllate.
+Nessun runtimeError nei sei report; gli altri cinque report
+non contengono RunWarnings.
+I valori osservati restano misure locali di laboratorio,
+non dati sul campo o sostituti dei risultati simulati.
 
 ## Candidato separato: costo e schedulazione GA4
 
@@ -78,7 +94,7 @@ Prima dell'implementazione:
 - Una sola esecuzione per combinazione: variabilità non quantificata.
 - Nessuna interazione controllata per misurare INP.
 - Dati sul campo non acquisiti in questa raccolta.
-- Differenza tra LCP principale e breakdown da interpretare.
+- Riconfermare la baseline mobile considerando il warning CPU della home.
 - Audit media e inventario visuale dettagliato ancora da consolidare.
 - Gate complessivo di novembre ancora aperto.
 
