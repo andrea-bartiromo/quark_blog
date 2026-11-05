@@ -67,3 +67,27 @@ occorre verificare tutti i riferimenti.
 
 I JSON originali sono conservati sul Desktop nella cartella
 kairus-novembre-evidenze.
+## Utilizzi verificati sul server
+
+Verifica del 5 novembre 2026 tramite MediaUsageService::usageFor:
+
+| Media | Utilizzo |
+| --- | --- |
+| 108 | Foto profilo del collaboratore Andrea Bartiromo, utente 1 |
+| 123 | Copertina categoria Fisica, attiva |
+| 148 | Copertina categoria Mente e comportamento, attiva |
+| 149 | Copertina categoria Scienza e metodo, attiva |
+
+User.photo contiene esattamente il disk_name del Media 108.
+La ricerca del relativo identificativo nelle directory public/assets/img
+e storage/app/public non ha trovato file.
+
+I template autore e scheda autore articolo usano responsive-image
+per questo valore e non passano onerrorSrc.
+Il componente aggiunge onerror soltanto quando riceve onerrorSrc.
+Il comportamento del resolver in assenza del file resta da verificare:
+non si attesta ancora il risultato visuale della pagina pubblica.
+
+Decisione: ripristino della foto originale candidato separato,
+previa verifica della sorgente corretta e del rendering pubblico.
+Nessuna sostituzione arbitraria o cancellazione effettuata.
