@@ -32,9 +32,9 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'incertezza' => 'Gli effetti a lungo termine restano dibattuti.',
         ]);
 
-        $this->assertStringContainsString('Cosa sappiamo con ragionevole certezza', $html);
+        $this->assertStringContainsString('Consenso', $html);
         $this->assertStringContainsString('Un consumo moderato è considerato sicuro.', $html);
-        $this->assertStringContainsString('Cosa resta incerto o dibattuto', $html);
+        $this->assertStringContainsString('Incertezza', $html);
         $this->assertStringContainsString('Gli effetti a lungo termine restano dibattuti.', $html);
     }
 
@@ -45,7 +45,7 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'incertezza' => 'Incertezza di prova.',
         ]);
 
-        $this->assertStringNotContainsString('Cosa manca / limiti di questa risposta', $html);
+        $this->assertStringNotContainsString('Cosa manca', $html);
     }
 
     public function test_it_shows_the_cosa_manca_section_when_provided(): void
@@ -56,7 +56,7 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'cosaManca' => 'Non copre le popolazioni pediatriche.',
         ]);
 
-        $this->assertStringContainsString('Cosa manca / limiti di questa risposta', $html);
+        $this->assertStringContainsString('Cosa manca', $html);
         $this->assertStringContainsString('Non copre le popolazioni pediatriche.', $html);
     }
 
@@ -68,10 +68,9 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'cosaManca' => "Limite uno.\nLimite due.",
         ]);
 
-        $this->assertSame(3, substr_count($html, 'white-space:pre-line'));
-        $this->assertStringContainsString("Prima riga.\nSeconda riga.", $html);
-        $this->assertStringContainsString("Punto uno.\nPunto due.", $html);
-        $this->assertStringContainsString("Limite uno.\nLimite due.", $html);
+        $this->assertStringContainsString('Prima riga.<br>Seconda riga.', $html);
+        $this->assertStringContainsString('Punto uno.<br>Punto due.', $html);
+        $this->assertStringContainsString('Limite uno.<br>Limite due.', $html);
     }
 
     public function test_it_escapes_html_in_every_prose_field(): void
