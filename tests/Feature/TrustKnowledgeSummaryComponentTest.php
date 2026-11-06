@@ -102,5 +102,4 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
         $this->assertStringContainsString('target="_blank"', $html);
         $this->assertStringContainsString('rel="noopener noreferrer"', $html);
     }
-
 }

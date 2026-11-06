@@ -601,5 +601,4 @@ class TrustKnowledgeStatementControllerTest extends TestCase
             ->assertDontSeeText('Parti dalle basi')
             ->assertSeeText('Segnala un errore');
     }
-
 }
