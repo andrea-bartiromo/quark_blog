@@ -125,5 +125,4 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
 
         $this->assertStringContainsString('Le fonti citate sono discusse nel testo:', $html);
     }
-
 }

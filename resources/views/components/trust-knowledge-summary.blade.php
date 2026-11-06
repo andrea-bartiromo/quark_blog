@@ -7,7 +7,7 @@
 ])
 
 @php
-    $presenter = AppSupportTrustKnowledgeSourcePresenter::class;
+    $presenter = \App\Support\TrustKnowledgeSourcePresenter::class;
     $sections = [
         'consenso' => $presenter::splitRecognizedSourcesSection($consenso),
         'incertezza' => $presenter::splitRecognizedSourcesSection($incertezza),

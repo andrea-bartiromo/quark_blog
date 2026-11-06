@@ -54,5 +54,4 @@ class TrustKnowledgeSourcePresenterTest extends TestCase
         $this->assertSame($text, $split['body']);
         $this->assertNull($split['source_section']);
     }
-
 }
