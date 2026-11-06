@@ -8,7 +8,9 @@ use App\Services\SeasonalThemeResolver;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ScheduledSeasonalThemeTest extends TestCase
@@ -168,6 +170,66 @@ class ScheduledSeasonalThemeTest extends TestCase
         );
 
         $this->assertCount(1, $seasonalQueries);
+    }
+
+    public function test_database_lookup_failure_falls_back_once_per_request(): void
+    {
+        $resolver = new class extends SeasonalThemeResolver
+        {
+            public int $attempts = 0;
+
+            protected function activeTheme(\Carbon\CarbonInterface $now): ?SeasonalTheme
+            {
+                $this->attempts++;
+
+                throw new QueryException(
+                    'select * from "seasonal_themes"',
+                    [],
+                    new \PDOException('SQLSTATE[HY000] [2002] Connection refused', 2002)
+                );
+            }
+        };
+
+        $request = $this->request();
+
+        $this->assertNull($resolver->forRequest($request));
+        $this->assertNull($resolver->forRequest($request));
+        $this->assertSame(1, $resolver->attempts);
+    }
+
+    public function test_missing_table_lookup_falls_back_once_per_request(): void
+    {
+        $resolver = new class extends SeasonalThemeResolver
+        {
+            public int $attempts = 0;
+
+            protected function activeTheme(\Carbon\CarbonInterface $now): ?SeasonalTheme
+            {
+                $this->attempts++;
+
+                throw new QueryException(
+                    'select * from "seasonal_themes"',
+                    [],
+                    new \PDOException('SQLSTATE[HY000]: General error: 1 no such table: seasonal_themes')
+                );
+            }
+        };
+
+        $request = $this->request();
+
+        $this->assertNull($resolver->forRequest($request));
+        $this->assertNull($resolver->forRequest($request));
+        $this->assertSame(1, $resolver->attempts);
+    }
+
+    public function test_missing_seasonal_themes_table_keeps_a_public_layout_available(): void
+    {
+        Schema::drop('seasonal_themes');
+
+        $this->assertNull(app(SeasonalThemeResolver::class)->forRequest($this->request()));
+        $this->get(route('privacy'))
+            ->assertOk()
+            ->assertDontSee('seasonal-theme--christmas', false);
     }
 
     private function theme(array $overrides = []): SeasonalTheme
