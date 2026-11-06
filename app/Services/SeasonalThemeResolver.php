@@ -33,11 +33,13 @@ class SeasonalThemeResolver
     /** @return array{theme: SeasonalTheme, class: string, stylesheet: string}|null */
     public function forRequest(Request $request, ?CarbonInterface $now = null): ?array
     {
+        $memoize = $now === null;
+
         // The layout resolves once and passes the result to head. This guard
         // keeps that invariant even if another public partial calls us: one
         // bounded lookup per HTTP request, never one lookup per component.
         // An explicit clock is intentionally not memoized for boundary tests.
-        if ($now === null && $request->attributes->get(self::REQUEST_RESOLVED_ATTRIBUTE) === true) {
+        if ($memoize && $request->attributes->get(self::REQUEST_RESOLVED_ATTRIBUTE) === true) {
             return $request->attributes->get(self::REQUEST_VALUE_ATTRIBUTE);
         }
 
@@ -60,7 +62,7 @@ class SeasonalThemeResolver
             $result = $theme ? $this->presentation($theme) : null;
         }
 
-        if ($now === null) {
+        if ($memoize) {
             $request->attributes->set(self::REQUEST_RESOLVED_ATTRIBUTE, true);
             $request->attributes->set(self::REQUEST_VALUE_ATTRIBUTE, $result);
         }
