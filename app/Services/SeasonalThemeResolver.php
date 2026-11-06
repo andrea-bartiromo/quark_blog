@@ -11,6 +11,7 @@ class SeasonalThemeResolver
     public const TIMEZONE = 'Europe/Rome';
 
     private const REQUEST_RESOLVED_ATTRIBUTE = '_kairus.seasonal_theme.resolved';
+
     private const REQUEST_VALUE_ATTRIBUTE = '_kairus.seasonal_theme.value';
 
     /** @var array<string, array{label: string, class: string, stylesheet: string}> */

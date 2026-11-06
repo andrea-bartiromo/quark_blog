@@ -150,7 +150,6 @@ class ScheduledSeasonalThemeTest extends TestCase
         $this->assertNull($fresh->fresh()->manual_disabled_at);
     }
 
-
     public function test_layout_and_head_share_one_bounded_seasonal_lookup_per_request(): void
     {
         $this->theme(['enabled' => true]);
