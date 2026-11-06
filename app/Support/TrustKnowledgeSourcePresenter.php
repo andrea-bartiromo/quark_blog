@@ -16,7 +16,7 @@ class TrustKnowledgeSourcePresenter
      * campo. Così una citazione discorsiva che contiene la parola "fonti"
      * non viene mai rimossa dalla presentazione.
      */
-    private const SOURCES_SECTION_PATTERN = '~^[\t ]*(?:#{1,6}[\t ]*)?fonti(?:[\t ]+(?:e|ed)[\t ]+(?:riferimenti|bibliografia))?[\t ]*:?[\t ]*\R(?<references>.*)\z~imu';
+    private const SOURCES_SECTION_PATTERN = '~^[\t ]*(?:#{1,6}[\t ]*)?fonti(?:[\t ]+(?:e|ed)[\t ]+(?:riferimenti|bibliografia))?[\t ]*:?[\t ]*\R(?<references>.*)\z~imus';
 
     /**
      * @param  array<int, string|null>  $texts
