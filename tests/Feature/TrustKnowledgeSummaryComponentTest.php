@@ -68,9 +68,9 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'cosaManca' => "Limite uno.\nLimite due.",
         ]);
 
-        $this->assertStringContainsString('Prima riga.<br>Seconda riga.', $html);
-        $this->assertStringContainsString('Punto uno.<br>Punto due.', $html);
-        $this->assertStringContainsString('Limite uno.<br>Limite due.', $html);
+        $this->assertMatchesRegularExpression('/Prima riga\\.<br\\s*\\/?>(?:\\s)*Seconda riga\\./', $html);
+        $this->assertMatchesRegularExpression('/Punto uno\\.<br\\s*\\/?>(?:\\s)*Punto due\\./', $html);
+        $this->assertMatchesRegularExpression('/Limite uno\\.<br\\s*\\/?>(?:\\s)*Limite due\\./', $html);
     }
 
     public function test_it_escapes_html_in_every_prose_field(): void
