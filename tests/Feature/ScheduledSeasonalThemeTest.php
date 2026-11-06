@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Mockery;
-use PDOException;
 use Tests\TestCase;
 
 class ScheduledSeasonalThemeTest extends TestCase
@@ -218,7 +217,7 @@ class ScheduledSeasonalThemeTest extends TestCase
             'sqlite',
             'select * from "seasonal_themes"',
             [],
-            new PDOException($message, $code)
+            new \PDOException($message, $code)
         );
     }
 
