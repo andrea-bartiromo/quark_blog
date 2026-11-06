@@ -53,6 +53,17 @@
       :cosa-manca="$statement->cosa_manca"
     />
 
+    @if($deepDives->isNotEmpty())
+    <section class="premium-static-section premium-copy-card" aria-labelledby="trust-deep-dives-title">
+      <h2 id="trust-deep-dives-title">Approfondimenti collegati</h2>
+      <ul>
+        @foreach($deepDives as $article)
+          <li><a href="{{ route('articolo', $article->slug) }}">Leggi l'approfondimento: {{ $article->title }}</a></li>
+        @endforeach
+      </ul>
+    </section>
+    @endif
+
     <section class="premium-static-section">
       <p>
         <strong>Ultimo controllo:</strong>
