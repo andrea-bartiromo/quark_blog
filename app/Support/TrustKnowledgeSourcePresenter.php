@@ -11,6 +11,14 @@ class TrustKnowledgeSourcePresenter
     private const URL_PATTERN = '~(https?://[^\s<>"\']+)~iu';
 
     /**
+     * Una sezione è considerata bibliografica solo se "Fonti" è una
+     * intestazione autonoma di riga (anche Markdown) e occupa il resto del
+     * campo. Così una citazione discorsiva che contiene la parola "fonti"
+     * non viene mai rimossa dalla presentazione.
+     */
+    private const SOURCES_SECTION_PATTERN = '~^[\t ]*(?:#{1,6}[\t ]*)?fonti(?:[\t ]+(?:e|ed)[\t ]+(?:riferimenti|bibliografia))?[\t ]*:?[\t ]*\R(?<references>.*)\z~imu';
+
+    /**
      * @param  array<int, string|null>  $texts
      * @return array<int, array{url: string, label: string}>
      */
@@ -40,6 +48,34 @@ class TrustKnowledgeSourcePresenter
         }
 
         return array_values($sources);
+    }
+
+    /**
+     * Separa una bibliografia chiaramente strutturata dal corpo della
+     * risposta senza modificare il valore salvato. La separazione avviene
+     * soltanto se il blocco contiene almeno una URL http/https sicura:
+     * altrimenti il testo resta interamente visibile nel suo campo.
+     *
+     * @return array{body: string, source_section: string|null}
+     */
+    public static function splitRecognizedSourcesSection(string $text): array
+    {
+        if (! preg_match(self::SOURCES_SECTION_PATTERN, $text, $matches, PREG_OFFSET_CAPTURE)) {
+            return ['body' => $text, 'source_section' => null];
+        }
+
+        $sourceSection = $matches['references'][0];
+
+        if (self::sources([$sourceSection]) === []) {
+            return ['body' => $text, 'source_section' => null];
+        }
+
+        $headingOffset = $matches[0][1];
+
+        return [
+            'body' => rtrim(substr($text, 0, $headingOffset)),
+            'source_section' => trim($sourceSection),
+        ];
     }
 
     /**

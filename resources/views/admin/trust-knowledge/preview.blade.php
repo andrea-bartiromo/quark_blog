@@ -142,14 +142,20 @@
   }
 
   .trust-knowledge-preview__hero {
-    margin-bottom: 1.75rem;
+    margin-bottom: .75rem;
+    padding-bottom: .5rem;
+    padding-top: clamp(1.25rem, 2.5vw, 2.25rem);
+  }
+
+  .trust-knowledge-preview__hero h1 {
+    margin-bottom: .5rem;
   }
 
   .trust-knowledge-preview__deck {
     color: var(--text-muted, #475569);
-    font-size: 1.1rem;
-    line-height: 1.65;
-    margin: 1rem auto 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    margin: .55rem auto 0;
     max-width: 43rem;
   }
 
@@ -169,8 +175,8 @@
     display: grid;
     gap: 1.2rem;
     grid-template-columns: minmax(12rem, .8fr) minmax(0, 1.6fr);
-    margin: 1.25rem 0;
-    padding: clamp(1.3rem, 3vw, 2.4rem);
+    margin: .75rem 0 1rem;
+    padding: clamp(1.15rem, 2.25vw, 1.85rem);
   }
 
   .trust-knowledge-preview__brief .trust-knowledge-preview__section-label {

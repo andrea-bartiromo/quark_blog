@@ -34,4 +34,25 @@ class TrustKnowledgeSourcePresenterTest extends TestCase
         $this->assertStringContainsString('href="#trust-source-1"', $html);
         $this->assertStringNotContainsString('href="https://example.org/report"', $html);
     }
+
+    public function test_it_moves_only_a_structured_sources_section_to_the_dedicated_list(): void
+    {
+        $text = "Una risposta documentata.\n\nFonti:\nTuring, 1950 — https://example.org/turing";
+
+        $split = TrustKnowledgeSourcePresenter::splitRecognizedSourcesSection($text);
+
+        $this->assertSame('Una risposta documentata.', $split['body']);
+        $this->assertSame('Turing, 1950 — https://example.org/turing', $split['source_section']);
+    }
+
+    public function test_it_keeps_unstructured_mentions_of_sources_in_the_editorial_text(): void
+    {
+        $text = 'Le fonti citate sono discusse nel testo: https://example.org/report';
+
+        $split = TrustKnowledgeSourcePresenter::splitRecognizedSourcesSection($text);
+
+        $this->assertSame($text, $split['body']);
+        $this->assertNull($split['source_section']);
+    }
+
 }

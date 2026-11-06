@@ -102,4 +102,28 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
         $this->assertStringContainsString('target="_blank"', $html);
         $this->assertStringContainsString('rel="noopener noreferrer"', $html);
     }
+
+    public function test_it_renders_a_structured_bibliography_only_in_the_dedicated_sources_card(): void
+    {
+        $html = $this->render([
+            'consenso' => "Una risposta documentata.\n\nFonti:\nTuring, 1950 — https://example.org/turing",
+            'incertezza' => 'Discussione aperta.',
+        ]);
+
+        $this->assertStringContainsString('Una risposta documentata.', $html);
+        $this->assertSame(1, substr_count($html, 'Turing, 1950'));
+        $this->assertStringContainsString('href="#trust-source-1"', $html);
+        $this->assertStringContainsString('id="trust-source-1"', $html);
+    }
+
+    public function test_it_keeps_unstructured_sources_language_inside_the_prose(): void
+    {
+        $html = $this->render([
+            'consenso' => 'Le fonti citate sono discusse nel testo: https://example.org/report',
+            'incertezza' => 'Discussione aperta.',
+        ]);
+
+        $this->assertStringContainsString('Le fonti citate sono discusse nel testo:', $html);
+    }
+
 }

@@ -7,7 +7,14 @@
 ])
 
 @php
-    $sources = \App\Support\TrustKnowledgeSourcePresenter::sources([$consenso, $incertezza, $cosaManca]);
+    $presenter = AppSupportTrustKnowledgeSourcePresenter::class;
+    $sections = [
+        'consenso' => $presenter::splitRecognizedSourcesSection($consenso),
+        'incertezza' => $presenter::splitRecognizedSourcesSection($incertezza),
+        'cosaManca' => $cosaManca ? $presenter::splitRecognizedSourcesSection($cosaManca) : null,
+    ];
+    $sourceSections = collect($sections)->pluck('source_section')->filter()->values();
+    $sources = $presenter::sources([$consenso, $incertezza, $cosaManca]);
 @endphp
 
 <div class="trust-knowledge-summary">
@@ -19,7 +26,7 @@
         <h2 id="trust-consensus-title">Cosa sappiamo</h2>
       </div>
     </div>
-    <p class="trust-knowledge-summary__prose">{!! \App\Support\TrustKnowledgeSourcePresenter::prose($consenso, $sources) !!}</p>
+    <p class="trust-knowledge-summary__prose">{!! $presenter::prose($sections['consenso']['body'], $sources) !!}</p>
   </section>
 
   <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--uncertainty" aria-labelledby="trust-uncertainty-title">
@@ -30,7 +37,7 @@
         <h2 id="trust-uncertainty-title">Cosa resta discusso</h2>
       </div>
     </div>
-    <p class="trust-knowledge-summary__prose">{!! \App\Support\TrustKnowledgeSourcePresenter::prose($incertezza, $sources) !!}</p>
+    <p class="trust-knowledge-summary__prose">{!! $presenter::prose($sections['incertezza']['body'], $sources) !!}</p>
   </section>
 
   @if($cosaManca)
@@ -42,7 +49,7 @@
         <h2 id="trust-missing-title">Cosa manca</h2>
       </div>
     </div>
-    <p class="trust-knowledge-summary__prose">{!! \App\Support\TrustKnowledgeSourcePresenter::prose($cosaManca, $sources) !!}</p>
+    <p class="trust-knowledge-summary__prose">{!! $presenter::prose($sections['cosaManca']['body'], $sources) !!}</p>
   </section>
   @endif
 
@@ -56,6 +63,13 @@
       </div>
     </div>
     <p class="trust-knowledge-summary__sources-intro">I richiami numerati nel testo portano a questa lista. Il formato attuale conserva gli URL citati, quindi il dominio è usato come fallback trasparente quando non sono disponibili titolo e autore o ente.</p>
+    @if($sourceSections->isNotEmpty())
+      <div class="trust-knowledge-summary__bibliography" aria-label="Indicazioni bibliografiche dichiarate nei campi editoriali">
+        @foreach($sourceSections as $sourceSection)
+          <p>{!! $presenter::prose($sourceSection, $sources) !!}</p>
+        @endforeach
+      </div>
+    @endif
     <ol>
       @foreach($sources as $index => $source)
       <li id="trust-source-{{ $index + 1 }}">
@@ -163,6 +177,23 @@
   .trust-knowledge-summary__sources-intro {
     color: var(--text-muted, #475569);
     line-height: 1.65;
+  }
+
+  .trust-knowledge-summary__bibliography {
+    border-top: 1px solid #dbe5ea;
+    color: var(--text-muted, #475569);
+    font-size: .95rem;
+    line-height: 1.65;
+    margin-top: 1rem;
+    padding-top: 1rem;
+  }
+
+  .trust-knowledge-summary__bibliography p {
+    margin: 0;
+  }
+
+  .trust-knowledge-summary__bibliography p + p {
+    margin-top: .75rem;
   }
 
   .trust-knowledge-summary__sources ol {

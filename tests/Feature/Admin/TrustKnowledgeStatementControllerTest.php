@@ -564,7 +564,7 @@ class TrustKnowledgeStatementControllerTest extends TestCase
 
         $statement = new TrustKnowledgeStatement([
             'domanda' => 'Il Test di Turing dimostra che una macchina pensa?',
-            'consenso' => 'Una risposta documentata.',
+            'consenso' => "Una risposta documentata.\n\nFonti:\nTuring, 1950 — https://example.org/turing",
             'incertezza' => 'Una discussione aperta.',
             'cosa_manca' => 'Un limite esplicito.',
         ]);
@@ -585,7 +585,8 @@ class TrustKnowledgeStatementControllerTest extends TestCase
             ->assertSee(route('contatti').'#contact-message', false);
 
         $this->assertStringContainsString('Equivalente testuale dello schema', $response->getContent());
-        $this->assertSame('Una risposta documentata.', $statement->fresh()->consenso);
+        $this->assertSame(1, substr_count($response->getContent(), 'Turing, 1950'));
+        $this->assertSame("Una risposta documentata.\n\nFonti:\nTuring, 1950 — https://example.org/turing", $statement->fresh()->consenso);
     }
 
     public function test_non_turing_preview_does_not_receive_turing_proposals_or_deep_dives(): void
