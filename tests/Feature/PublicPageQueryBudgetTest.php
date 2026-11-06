@@ -82,7 +82,10 @@ class PublicPageQueryBudgetTest extends TestCase
             $countAt15,
             'Il conteggio query di /notizie cresce con il numero di articoli: possibile N+1 reintrodotto (es. Category::options() dentro il loop delle card).'
         );
-        $this->assertLessThanOrEqual(8, $countAt15);
+        // +1 (tema stagionale): SeasonalThemeResolver esegue una sola query
+        // bounded per richiesta; il risultato è memoizzato negli attributi
+        // Request e condiviso da layout/head, quindi non cresce con le card.
+        $this->assertLessThanOrEqual(9, $countAt15);
     }
 
     /**
@@ -138,7 +141,9 @@ class PublicPageQueryBudgetTest extends TestCase
         // chiama ArticleRevisionTransparencyService::lastEditorialUpdate()
         // per decidere se mostrare "Aggiornato il" / dateModified — 1
         // query bounded su article_revisions per pagina, mai per-revisione.
-        $this->assertLessThanOrEqual(16, $count);
+        // +1 (tema stagionale): una sola lookup bounded per richiesta,
+        // memoizzata tra layout e head; non è una query per articolo.
+        $this->assertLessThanOrEqual(17, $count);
     }
 
     /**
@@ -174,7 +179,9 @@ class PublicPageQueryBudgetTest extends TestCase
 
         $count = $this->queryCountFor(route('categoria', 'energia'));
 
-        $this->assertLessThanOrEqual(11, $count);
+        // +1 (tema stagionale): una sola lookup bounded per richiesta,
+        // memoizzata tra layout e head; non è una query per categoria/card.
+        $this->assertLessThanOrEqual(12, $count);
     }
 
     public function test_notizie_page_still_shows_the_correct_category_label_per_article(): void
