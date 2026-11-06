@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\SeasonalTheme;
 use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Throwable;
 
 class SeasonalThemeResolver
 {
@@ -44,25 +46,30 @@ class SeasonalThemeResolver
             return $request->attributes->get(self::REQUEST_VALUE_ATTRIBUTE);
         }
 
-        if ($preview = $this->preview($request)) {
-            $result = $this->presentation($preview);
-        } else {
-            // Database timestamps use UTC; only form input/output use Europe/Rome.
-            $now = ($now ?? now())->utc();
+        try {
+            if ($preview = $this->preview($request)) {
+                $result = $this->presentation($preview);
+            } else {
+                // Database timestamps use UTC; only form input/output use Europe/Rome.
+                $result = ($theme = $this->activeTheme(($now ?? now())->utc()))
+                    ? $this->presentation($theme)
+                    : null;
+            }
+        } catch (QueryException $exception) {
+            // A missing migration or a temporarily unavailable database must
+            // never make otherwise static public/error pages unavailable.
+            // Do not catch arbitrary failures: syntax, model, view and
+            // presentation errors still surface normally.
+            if (! $this->canFallbackFrom($exception)) {
+                throw $exception;
+            }
 
-            $theme = SeasonalTheme::query()
-                ->where('enabled', true)
-                ->whereNull('manual_disabled_at')
-                ->where('starts_at', '<=', $now)
-                ->where('ends_at', '>', $now)
-                ->orderByDesc('priority')
-                ->orderByDesc('starts_at')
-                ->orderBy('id')
-                ->first();
-
-            $result = $theme ? $this->presentation($theme) : null;
+            $result = null;
         }
 
+        // The fallback is deliberately memoized too: head and layout share a
+        // single failed attempt for this request, with no persistent cache
+        // that could outlive a manual disable or a scheduled boundary.
         if ($memoize) {
             $request->attributes->set(self::REQUEST_RESOLVED_ATTRIBUTE, true);
             $request->attributes->set(self::REQUEST_VALUE_ATTRIBUTE, $result);
@@ -83,6 +90,19 @@ class SeasonalThemeResolver
         ];
     }
 
+    protected function activeTheme(CarbonInterface $now): ?SeasonalTheme
+    {
+        return SeasonalTheme::query()
+            ->where('enabled', true)
+            ->whereNull('manual_disabled_at')
+            ->where('starts_at', '<=', $now)
+            ->where('ends_at', '>', $now)
+            ->orderByDesc('priority')
+            ->orderByDesc('starts_at')
+            ->orderBy('id')
+            ->first();
+    }
+
     private function preview(Request $request): ?SeasonalTheme
     {
         $id = $request->query('seasonal_theme_preview');
@@ -96,5 +116,48 @@ class SeasonalThemeResolver
             ->whereKey($id)
             ->whereIn('theme', array_keys(self::CATALOG))
             ->first();
+    }
+
+    private function canFallbackFrom(QueryException $exception): bool
+    {
+        $message = strtolower($exception->getMessage());
+
+        if (
+            str_contains($message, 'seasonal_themes')
+            && (
+                str_contains($message, 'no such table')
+                || str_contains($message, "doesn't exist")
+            )
+        ) {
+            return true;
+        }
+
+        foreach ($this->exceptionChain($exception) as $throwable) {
+            $code = (int) $throwable->getCode();
+            $message = strtolower($throwable->getMessage());
+
+            if (in_array($code, [1049, 2002, 2003, 2006, 2013], true)) {
+                return true;
+            }
+
+            if (
+                str_contains($message, 'connection refused')
+                || str_contains($message, 'server has gone away')
+                || str_contains($message, 'lost connection')
+                || str_contains($message, 'could not find driver')
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return iterable<int, Throwable> */
+    private function exceptionChain(Throwable $exception): iterable
+    {
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            yield $current;
+        }
     }
 }
