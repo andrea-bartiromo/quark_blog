@@ -33,8 +33,10 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
         ]);
 
         $this->assertStringContainsString('Consenso', $html);
+        $this->assertStringContainsString('Cosa sappiamo', $html);
         $this->assertStringContainsString('Un consumo moderato è considerato sicuro.', $html);
         $this->assertStringContainsString('Incertezza', $html);
+        $this->assertStringContainsString('Cosa resta discusso', $html);
         $this->assertStringContainsString('Gli effetti a lungo termine restano dibattuti.', $html);
     }
 
@@ -56,6 +58,7 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'cosaManca' => 'Non copre le popolazioni pediatriche.',
         ]);
 
+        $this->assertStringContainsString('Limiti', $html);
         $this->assertStringContainsString('Cosa manca', $html);
         $this->assertStringContainsString('Non copre le popolazioni pediatriche.', $html);
     }
@@ -85,4 +88,19 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
         $this->assertStringNotContainsString('<img src=x', $html);
         $this->assertStringNotContainsString('<b>non innocuo</b>', $html);
     }
+
+    public function test_it_keeps_the_source_list_separate_and_explains_the_metadata_fallback(): void
+    {
+        $html = $this->render([
+            'consenso' => 'Vedi https://example.org/report.',
+            'incertezza' => 'Discussione aperta.',
+        ]);
+
+        $this->assertStringContainsString('Fonti e riferimenti', $html);
+        $this->assertStringContainsString('dominio è usato come fallback trasparente', $html);
+        $this->assertStringContainsString('Fonte esterna: example.org', $html);
+        $this->assertStringContainsString('target="_blank"', $html);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $html);
+    }
+
 }

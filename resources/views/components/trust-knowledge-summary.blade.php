@@ -11,31 +11,55 @@
 @endphp
 
 <div class="trust-knowledge-summary">
-  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--consenso">
-    <h2>Consenso</h2>
-    <p>{!! \App\Support\TrustKnowledgeSourcePresenter::prose($consenso, $sources) !!}</p>
+  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--consenso" aria-labelledby="trust-consensus-title">
+    <div class="trust-knowledge-summary__heading">
+      <span class="trust-knowledge-summary__icon" aria-hidden="true">✓</span>
+      <div>
+        <p class="trust-knowledge-summary__eyebrow">Consenso</p>
+        <h2 id="trust-consensus-title">Cosa sappiamo</h2>
+      </div>
+    </div>
+    <p class="trust-knowledge-summary__prose">{!! \App\Support\TrustKnowledgeSourcePresenter::prose($consenso, $sources) !!}</p>
   </section>
 
-  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--uncertainty">
-    <h2>Incertezza</h2>
-    <p>{!! \App\Support\TrustKnowledgeSourcePresenter::prose($incertezza, $sources) !!}</p>
+  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--uncertainty" aria-labelledby="trust-uncertainty-title">
+    <div class="trust-knowledge-summary__heading">
+      <span class="trust-knowledge-summary__icon" aria-hidden="true">?</span>
+      <div>
+        <p class="trust-knowledge-summary__eyebrow">Incertezza</p>
+        <h2 id="trust-uncertainty-title">Cosa resta discusso</h2>
+      </div>
+    </div>
+    <p class="trust-knowledge-summary__prose">{!! \App\Support\TrustKnowledgeSourcePresenter::prose($incertezza, $sources) !!}</p>
   </section>
 
   @if($cosaManca)
-  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--missing">
-    <h2>Cosa manca</h2>
-    <p>{!! \App\Support\TrustKnowledgeSourcePresenter::prose($cosaManca, $sources) !!}</p>
+  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--missing" aria-labelledby="trust-missing-title">
+    <div class="trust-knowledge-summary__heading">
+      <span class="trust-knowledge-summary__icon" aria-hidden="true">→</span>
+      <div>
+        <p class="trust-knowledge-summary__eyebrow">Limiti</p>
+        <h2 id="trust-missing-title">Cosa manca</h2>
+      </div>
+    </div>
+    <p class="trust-knowledge-summary__prose">{!! \App\Support\TrustKnowledgeSourcePresenter::prose($cosaManca, $sources) !!}</p>
   </section>
   @endif
 
   @if($sources)
   <section class="premium-static-section premium-copy-card trust-knowledge-summary__sources" aria-labelledby="trust-sources-title">
-    <h2 id="trust-sources-title">Fonti e riferimenti</h2>
-    <p class="trust-knowledge-summary__sources-intro">I richiami nel testo portano a questa lista. I collegamenti esterni si aprono in una nuova scheda.</p>
+    <div class="trust-knowledge-summary__heading">
+      <span class="trust-knowledge-summary__icon" aria-hidden="true">↗</span>
+      <div>
+        <p class="trust-knowledge-summary__eyebrow">Riferimenti</p>
+        <h2 id="trust-sources-title">Fonti e riferimenti</h2>
+      </div>
+    </div>
+    <p class="trust-knowledge-summary__sources-intro">I richiami numerati nel testo portano a questa lista. Il formato attuale conserva gli URL citati, quindi il dominio è usato come fallback trasparente quando non sono disponibili titolo e autore o ente.</p>
     <ol>
       @foreach($sources as $index => $source)
       <li id="trust-source-{{ $index + 1 }}">
-        <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer">{{ $source['label'] }}</a>
+        <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer">{{ $source['label'] }} <span class="sr-only">(si apre in una nuova scheda)</span></a>
         <span>{{ $source['url'] }}</span>
       </li>
       @endforeach
@@ -45,8 +69,15 @@
 </div>
 
 <style>
-  .trust-knowledge-summary__card {
+  .trust-knowledge-summary {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .trust-knowledge-summary__card,
+  .trust-knowledge-summary__sources {
     border-left: 4px solid var(--color-primary, #0f766e);
+    box-shadow: 0 12px 28px rgb(15 23 42 / .06);
   }
 
   .trust-knowledge-summary__card--uncertainty {
@@ -55,6 +86,64 @@
 
   .trust-knowledge-summary__card--missing {
     border-left-color: #7c3aed;
+  }
+
+  .trust-knowledge-summary__sources {
+    border-left-color: #0f3d5e;
+  }
+
+  .trust-knowledge-summary__heading {
+    display: flex;
+    align-items: flex-start;
+    gap: .85rem;
+    margin-bottom: .85rem;
+  }
+
+  .trust-knowledge-summary__icon {
+    align-items: center;
+    background: color-mix(in srgb, var(--color-primary, #0f766e) 12%, white);
+    border-radius: 999px;
+    color: var(--color-primary, #0f766e);
+    display: inline-flex;
+    flex: 0 0 2rem;
+    font-weight: 800;
+    height: 2rem;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .trust-knowledge-summary__card--uncertainty .trust-knowledge-summary__icon {
+    background: #fff7ed;
+    color: #9a3412;
+  }
+
+  .trust-knowledge-summary__card--missing .trust-knowledge-summary__icon {
+    background: #f5f3ff;
+    color: #6d28d9;
+  }
+
+  .trust-knowledge-summary__sources .trust-knowledge-summary__icon {
+    background: #eff6ff;
+    color: #0f3d5e;
+  }
+
+  .trust-knowledge-summary__eyebrow {
+    color: var(--text-muted, #475569);
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .09em;
+    line-height: 1.2;
+    margin: .15rem 0 .25rem;
+    text-transform: uppercase;
+  }
+
+  .trust-knowledge-summary__heading h2 {
+    margin: 0;
+  }
+
+  .trust-knowledge-summary__prose {
+    line-height: 1.75;
+    margin-bottom: 0;
   }
 
   .trust-knowledge-summary__reference,
@@ -73,6 +162,7 @@
 
   .trust-knowledge-summary__sources-intro {
     color: var(--text-muted, #475569);
+    line-height: 1.65;
   }
 
   .trust-knowledge-summary__sources ol {
@@ -84,7 +174,7 @@
     margin-top: .85rem;
   }
 
-  .trust-knowledge-summary__sources span {
+  .trust-knowledge-summary__sources li > span {
     display: block;
     color: var(--text-muted, #475569);
     font-size: .9em;

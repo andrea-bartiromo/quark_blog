@@ -141,21 +141,49 @@ class TrustKnowledgeStatementController extends Controller
         $trustKnowledgeStatement->loadMissing(['concept:id,name', 'contentCluster:id,name']);
         $this->previewMetrics->recordView($trustKnowledgeStatement);
 
-        // Approfondimenti esplicitamente richiesti per la preview interna:
-        // non inventiamo relazioni nel CMS, né esponiamo bozze/programmate.
-        // La preview li mostra solo quando i due articoli già pubblici
-        // esistono; il titolo reale resta l'etichetta accessibile del link.
-        $deepDives = Article::query()
-            ->published()
-            ->whereIn('id', [13, 14])
-            ->reorder()
-            ->orderByRaw('CASE id WHEN 13 THEN 0 WHEN 14 THEN 1 ELSE 2 END')
-            ->get(['id', 'title', 'slug']);
+        $turingContext = $this->turingPreviewContext($trustKnowledgeStatement);
+        $deepDives = collect();
+
+        // Gli approfondimenti 13 e 14 non sono una relazione CMS generica:
+        // fanno parte esclusivamente della proposta editoriale per la voce
+        // Turing #3 e vengono mostrati solo se già pubblicati.
+        if ($turingContext !== null) {
+            $deepDives = Article::query()
+                ->published()
+                ->whereIn('id', [13, 14])
+                ->reorder()
+                ->orderByRaw('CASE id WHEN 13 THEN 0 WHEN 14 THEN 1 ELSE 2 END')
+                ->get(['id', 'title', 'slug'])
+                ->map(fn (Article $article) => [
+                    'article' => $article,
+                    'label' => $article->id === 13 ? 'Parti dalle basi' : 'Esplora il dibattito',
+                ]);
+        }
 
         return view('admin.trust-knowledge.preview', [
             'statement' => $trustKnowledgeStatement,
+            'turingContext' => $turingContext,
             'deepDives' => $deepDives,
         ]);
+    }
+
+    /**
+     * Proposta di impaginazione, non contenuto persistito: il contesto
+     * aggiuntivo è volutamente limitato alla voce editoriale reale #3.
+     * Nessun testo viene scritto o inferito per le altre schede.
+     *
+     * @return array{answer_brief: string, misconception: string}|null
+     */
+    private function turingPreviewContext(TrustKnowledgeStatement $statement): ?array
+    {
+        if ($statement->id !== 3 || $statement->domanda !== 'Il Test di Turing dimostra che una macchina pensa?') {
+            return null;
+        }
+
+        return [
+            'answer_brief' => 'Proposta editoriale da revisionare: no, il Test di Turing non dimostra da solo che una macchina pensi. Valuta se, in uno scambio scritto, una prestazione linguistica renda difficile distinguere una macchina da una persona; non decide da sé se esistano comprensione o coscienza.',
+            'misconception' => 'Fraintendimento da evitare: superare un confronto conversazionale non equivale a provare pensiero, comprensione o coscienza. Sono questioni diverse, da discutere esplicitamente.',
+        ];
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Article;
 use App\Models\Concept;
 use App\Models\ContentCluster;
 use App\Models\TrustKnowledgeStatement;
@@ -526,4 +527,79 @@ class TrustKnowledgeStatementControllerTest extends TestCase
 
         $this->assertSame(1, substr_count($response->getContent(), 'id="trust-source-1"'));
     }
+
+    public function test_turing_preview_adds_the_scoped_editorial_structure_and_only_published_deep_dives(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $basics = new Article([
+            'user_id' => $editor->id,
+            'title' => 'Le basi del Test di Turing',
+            'slug' => 'basi-test-turing',
+            'excerpt' => 'Sommario',
+            'body' => 'Corpo articolo.',
+            'category' => 'tecnologia',
+            'status' => Article::STATUS_PUBLISHED,
+            'views' => 0,
+            'read_minutes' => 4,
+            'published_at' => now()->subDay(),
+        ]);
+        $basics->id = 13;
+        $basics->save();
+
+        $debate = new Article([
+            'user_id' => $editor->id,
+            'title' => 'Il dibattito sul pensiero delle macchine',
+            'slug' => 'dibattito-pensiero-macchine',
+            'excerpt' => 'Sommario',
+            'body' => 'Corpo articolo.',
+            'category' => 'tecnologia',
+            'status' => Article::STATUS_PUBLISHED,
+            'views' => 0,
+            'read_minutes' => 4,
+            'published_at' => now()->subDay(),
+        ]);
+        $debate->id = 14;
+        $debate->save();
+
+        $statement = new TrustKnowledgeStatement([
+            'domanda' => 'Il Test di Turing dimostra che una macchina pensa?',
+            'consenso' => 'Una risposta documentata.',
+            'incertezza' => 'Una discussione aperta.',
+            'cosa_manca' => 'Un limite esplicito.',
+        ]);
+        $statement->id = 3;
+        $statement->save();
+
+        $response = $this->actingAs($editor)
+            ->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertSeeText('La risposta in breve')
+            ->assertSeeText('Fraintendimento da evitare')
+            ->assertSeeText('Uno scambio scritto, interlocutori nascosti')
+            ->assertSeeText('Rappresentazione concettuale contemporanea')
+            ->assertSeeText('Parti dalle basi')
+            ->assertSeeText('Esplora il dibattito')
+            ->assertSee(route('articolo', $basics->slug), false)
+            ->assertSee(route('articolo', $debate->slug), false)
+            ->assertSee(route('contatti').'#contact-message', false);
+
+        $this->assertStringContainsString('Equivalente testuale dello schema', $response->getContent());
+        $this->assertSame('Una risposta documentata.', $statement->fresh()->consenso);
+    }
+
+    public function test_non_turing_preview_does_not_receive_turing_proposals_or_deep_dives(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $statement = $this->statement();
+
+        $this->actingAs($editor)
+            ->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertDontSeeText('La risposta in breve')
+            ->assertDontSeeText('Fraintendimento da evitare')
+            ->assertDontSeeText('Parti dalle basi')
+            ->assertSeeText('Segnala un errore');
+    }
+
 }
