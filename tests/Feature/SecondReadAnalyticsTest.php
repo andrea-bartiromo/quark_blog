@@ -296,7 +296,9 @@ class SecondReadAnalyticsTest extends TestCase
         // trasparenza revisione pubblica, +1 query bounded per
         // ArticleRevisionTransparencyService::lastEditorialUpdate());
         // l'impression aggiunge esattamente 1 INSERT bounded, mai un N+1.
-        $this->assertLessThanOrEqual(17, $queryCount);
+        // +1 tema stagionale: lookup singola bounded per richiesta,
+        // condivisa tra layout e head via attributi Request, mai un N+1.
+        $this->assertLessThanOrEqual(18, $queryCount);
     }
 
     public function test_second_read_rate_is_zero_with_no_impressions_rather_than_a_division_error(): void

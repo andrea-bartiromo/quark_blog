@@ -1,0 +1,18 @@
+/* Seasonal presentation only: deliberately scoped to the public layout. */
+.seasonal-theme--christmas {
+  --kairus-seasonal-green: #14532d;
+  --kairus-seasonal-red: #991b1b;
+}
+
+.seasonal-theme--christmas .site-header,
+.seasonal-theme--christmas footer {
+  border-top: 3px solid var(--kairus-seasonal-green);
+  border-bottom: 3px solid var(--kairus-seasonal-red);
+  background-image: radial-gradient(circle at 1rem 50%, rgba(190, 24, 93, .16) 0 2px, transparent 2.5px);
+  background-size: 28px 28px;
+}
+
+.seasonal-theme--christmas .site-header a:focus-visible,
+.seasonal-theme--christmas footer a:focus-visible {
+  outline-color: var(--kairus-seasonal-red);
+}

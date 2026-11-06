@@ -5,6 +5,7 @@ use App\Http\Middleware\EditorMiddleware;
 use App\Http\Middleware\ForceHttpsUrlScheme;
 use App\Http\Middleware\LoginRateLimiter;
 use App\Http\Middleware\LogLoginAttempts;
+use App\Http\Middleware\PreventSeasonalThemePreviewCaching;
 use App\Http\Middleware\RecordNotFoundHits;
 use App\Http\Middleware\RedazioneMiddleware;
 use App\Http\Middleware\SecurityHeaders;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->prepend(ForceHttpsUrlScheme::class);
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(PreventSeasonalThemePreviewCaching::class);
         $middleware->append(RecordNotFoundHits::class);
         $middleware->throttleApi();
     })

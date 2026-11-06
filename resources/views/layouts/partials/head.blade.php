@@ -185,6 +185,9 @@ gtag('config', '{{ config('analytics.measurement_id') }}', {
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/public-base.css') }}">
 @yield('home_css')
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/public-surface.css') }}">
+@if($seasonalTheme)
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url($seasonalTheme['stylesheet']) }}">
+@endif
 
 {{--
     Kairus Editorial Foundations V1 — fondamenta condivise (token + componenti
