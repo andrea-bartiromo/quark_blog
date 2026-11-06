@@ -1,53 +1,93 @@
-{{--
-    Cantiere 41 (programma "100 cantieri Kairus", dipende dal Cantiere 39).
-
-    Estrae in un componente riusabile e testabile il markup
-    consenso/incertezza/cosa_manca finora duplicato inline in
-    resources/views/admin/trust-knowledge/preview.blade.php (Cantiere 40) e
-    nel prototipo statico originale (missione B-42,
-    resources/views/prototypes/cosa-sappiamo-davvero.blade.php).
-
-    Puramente di presentazione, come x-article.primary-sources e
-    x-kairus.trust-panel: accetta stringhe già pronte, non un intero
-    TrustKnowledgeStatement — resta quindi testabile senza dover costruire
-    un modello Eloquent, e riusabile da qualunque chiamante futuro (incluso
-    un eventuale componente pubblico, quando/se il gate B-45 verrà
-    soddisfatto — si legga il docblock di TrustKnowledgeStatement) senza
-    che questo componente stesso apra nulla di pubblico: nessuna query,
-    nessuna rotta, nessun dato reale qui dentro.
-
-    NON dentro components/kairus/: quella directory è il sistema editoriale
-    isolato "Kairus Editorial Foundations V1", con un contratto rigido
-    verificato da KairusEditorialFoundationsIsolationTest — ogni classe
-    letterale lì dentro deve avere prefisso kairus-. Questo componente
-    riusa invece le classi premium-static-section/premium-copy-card già
-    usate da preview.blade.php (sistema public-premium.css preesistente),
-    quindi resta un componente "flat" come x-topic-chips, non x-kairus.*.
-
-    white-space:pre-line preserva gli a capo che l'editor inserisce nelle
-    textarea multi-riga di consenso/incertezza/cosa_manca (fix Codex,
-    Cantiere 40, PR #598) — mantenuto identico qui per non perdere quella
-    correzione nell'estrazione.
---}}
+{{-- Internal, editor-only trust preview: editorial prose remains escaped; only safe
+     http/https references are listed separately and receive local keyboard links. --}}
 @props([
     'consenso',
     'incertezza',
     'cosaManca' => null,
 ])
 
-<section class="premium-static-section premium-copy-card">
-  <h2>Cosa sappiamo con ragionevole certezza</h2>
-  <p style="white-space:pre-line">{{ $consenso }}</p>
-</section>
+@php
+    $sources = \App\Support\TrustKnowledgeSourcePresenter::sources([$consenso, $incertezza, $cosaManca]);
+@endphp
 
-<section class="premium-static-section premium-copy-card">
-  <h2>Cosa resta incerto o dibattuto</h2>
-  <p style="white-space:pre-line">{{ $incertezza }}</p>
-</section>
+<div class="trust-knowledge-summary">
+  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--consenso">
+    <h2>Consenso</h2>
+    <p>{!! \App\Support\TrustKnowledgeSourcePresenter::prose($consenso, $sources) !!}</p>
+  </section>
 
-@if($cosaManca)
-<section class="premium-static-section premium-copy-card">
-  <h2>Cosa manca / limiti di questa risposta</h2>
-  <p style="white-space:pre-line">{{ $cosaManca }}</p>
-</section>
-@endif
+  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--uncertainty">
+    <h2>Incertezza</h2>
+    <p>{!! \App\Support\TrustKnowledgeSourcePresenter::prose($incertezza, $sources) !!}</p>
+  </section>
+
+  @if($cosaManca)
+  <section class="premium-static-section premium-copy-card trust-knowledge-summary__card trust-knowledge-summary__card--missing">
+    <h2>Cosa manca</h2>
+    <p>{!! \App\Support\TrustKnowledgeSourcePresenter::prose($cosaManca, $sources) !!}</p>
+  </section>
+  @endif
+
+  @if($sources)
+  <section class="premium-static-section premium-copy-card trust-knowledge-summary__sources" aria-labelledby="trust-sources-title">
+    <h2 id="trust-sources-title">Fonti e riferimenti</h2>
+    <p class="trust-knowledge-summary__sources-intro">I richiami nel testo portano a questa lista. I collegamenti esterni si aprono in una nuova scheda.</p>
+    <ol>
+      @foreach($sources as $index => $source)
+      <li id="trust-source-{{ $index + 1 }}">
+        <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer">{{ $source['label'] }}</a>
+        <span>{{ $source['url'] }}</span>
+      </li>
+      @endforeach
+    </ol>
+  </section>
+  @endif
+</div>
+
+<style>
+  .trust-knowledge-summary__card {
+    border-left: 4px solid var(--color-primary, #0f766e);
+  }
+
+  .trust-knowledge-summary__card--uncertainty {
+    border-left-color: #b45309;
+  }
+
+  .trust-knowledge-summary__card--missing {
+    border-left-color: #7c3aed;
+  }
+
+  .trust-knowledge-summary__reference,
+  .trust-knowledge-summary__sources a {
+    color: var(--color-primary, #0f766e);
+    font-weight: 700;
+    text-decoration-thickness: .12em;
+    text-underline-offset: .16em;
+  }
+
+  .trust-knowledge-summary__reference:focus-visible,
+  .trust-knowledge-summary__sources a:focus-visible {
+    outline: 3px solid #f59e0b;
+    outline-offset: 3px;
+  }
+
+  .trust-knowledge-summary__sources-intro {
+    color: var(--text-muted, #475569);
+  }
+
+  .trust-knowledge-summary__sources ol {
+    margin: 1rem 0 0;
+    padding-left: 1.5rem;
+  }
+
+  .trust-knowledge-summary__sources li + li {
+    margin-top: .85rem;
+  }
+
+  .trust-knowledge-summary__sources span {
+    display: block;
+    color: var(--text-muted, #475569);
+    font-size: .9em;
+    overflow-wrap: anywhere;
+  }
+</style>
