@@ -6,12 +6,12 @@ use App\Models\SeasonalTheme;
 use App\Models\User;
 use App\Services\SeasonalThemeResolver;
 use Carbon\Carbon;
-use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Mockery;
 use PDOException;
 use Tests\TestCase;
 
@@ -176,52 +176,30 @@ class ScheduledSeasonalThemeTest extends TestCase
 
     public function test_database_lookup_failure_falls_back_once_per_request(): void
     {
-        $resolver = new class extends SeasonalThemeResolver {
-            public int $attempts = 0;
-
-            protected function activeTheme(\Carbon\CarbonInterface $now): ?SeasonalTheme
-            {
-                $this->attempts++;
-
-                throw new QueryException(
-                    'sqlite',
-                    'select * from "seasonal_themes"',
-                    [],
-                    new PDOException('SQLSTATE[HY000] [2002] Connection refused', 2002)
-                );
-            }
-        };
+        $resolver = Mockery::mock(SeasonalThemeResolver::class)->makePartial();
+        $resolver->shouldAllowMockingProtectedMethods()
+            ->shouldReceive('activeTheme')
+            ->once()
+            ->andThrow($this->lookupException('SQLSTATE[HY000] [2002] Connection refused', 2002));
 
         $request = $this->request();
 
         $this->assertNull($resolver->forRequest($request));
         $this->assertNull($resolver->forRequest($request));
-        $this->assertSame(1, $resolver->attempts);
     }
 
     public function test_missing_table_lookup_falls_back_once_per_request(): void
     {
-        $resolver = new class extends SeasonalThemeResolver {
-            public int $attempts = 0;
-
-            protected function activeTheme(\Carbon\CarbonInterface $now): ?SeasonalTheme
-            {
-                $this->attempts++;
-
-                throw new QueryException(
-                    'sqlite',
-                    'select * from "seasonal_themes"',
-                    [],
-                    new PDOException('SQLSTATE[HY000]: General error: 1 no such table: seasonal_themes')
-                );
-            }
-        };
+        $resolver = Mockery::mock(SeasonalThemeResolver::class)->makePartial();
+        $resolver->shouldAllowMockingProtectedMethods()
+            ->shouldReceive('activeTheme')
+            ->once()
+            ->andThrow($this->lookupException('SQLSTATE[HY000]: General error: 1 no such table: seasonal_themes'));
 
         $request = $this->request();
 
         $this->assertNull($resolver->forRequest($request));
         $this->assertNull($resolver->forRequest($request));
-        $this->assertSame(1, $resolver->attempts);
     }
 
     public function test_missing_seasonal_themes_table_keeps_a_public_layout_available(): void
@@ -232,6 +210,16 @@ class ScheduledSeasonalThemeTest extends TestCase
         $this->get(route('privacy'))
             ->assertOk()
             ->assertDontSee('seasonal-theme--christmas', false);
+    }
+
+    private function lookupException(string $message, int $code = 0): QueryException
+    {
+        return new QueryException(
+            'sqlite',
+            'select * from "seasonal_themes"',
+            [],
+            new PDOException($message, $code)
+        );
     }
 
     private function theme(array $overrides = []): SeasonalTheme
