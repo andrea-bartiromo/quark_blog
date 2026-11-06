@@ -8,6 +8,7 @@ use App\Services\SeasonalThemeResolver;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ScheduledSeasonalThemeTest extends TestCase
@@ -147,6 +148,27 @@ class ScheduledSeasonalThemeTest extends TestCase
         ]);
 
         $this->assertNull($fresh->fresh()->manual_disabled_at);
+    }
+
+
+    public function test_layout_and_head_share_one_bounded_seasonal_lookup_per_request(): void
+    {
+        $this->theme(['enabled' => true]);
+        Carbon::setTestNow(Carbon::parse('2026-12-25 12:00:00', 'Europe/Rome'));
+        $request = $this->request();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        app(SeasonalThemeResolver::class)->forRequest($request);
+        app(SeasonalThemeResolver::class)->forRequest($request);
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $seasonalQueries = collect($queries)->filter(
+            fn (array $query) => str_contains($query['query'], 'seasonal_themes')
+        );
+
+        $this->assertCount(1, $seasonalQueries);
     }
 
     private function theme(array $overrides = []): SeasonalTheme
