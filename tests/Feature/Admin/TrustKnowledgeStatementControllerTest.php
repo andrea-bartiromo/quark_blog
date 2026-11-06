@@ -495,10 +495,10 @@ class TrustKnowledgeStatementControllerTest extends TestCase
 
         $this->actingAs($editor)->get(route('admin.trust-knowledge.preview', $statement))
             ->assertOk()
-            ->assertSee('Prima riga.<br />', false)
+            ->assertSee('Prima riga.<br>', false)
             ->assertSee('Seconda riga.')
-            ->assertSee('Punto uno.<br />', false)
-            ->assertSee('Limite uno.<br />', false);
+            ->assertSee('Punto uno.<br>', false)
+            ->assertSee('Limite uno.<br>', false);
     }
 
     public function test_the_preview_renders_safe_sources_as_keyboard_accessible_links_without_trusting_editorial_html(): void
