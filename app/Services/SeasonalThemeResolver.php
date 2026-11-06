@@ -10,6 +10,9 @@ class SeasonalThemeResolver
 {
     public const TIMEZONE = 'Europe/Rome';
 
+    private const REQUEST_RESOLVED_ATTRIBUTE = '_kairus.seasonal_theme.resolved';
+    private const REQUEST_VALUE_ATTRIBUTE = '_kairus.seasonal_theme.value';
+
     /** @var array<string, array{label: string, class: string, stylesheet: string}> */
     private const CATALOG = [
         'christmas' => [
@@ -30,24 +33,39 @@ class SeasonalThemeResolver
     /** @return array{theme: SeasonalTheme, class: string, stylesheet: string}|null */
     public function forRequest(Request $request, ?CarbonInterface $now = null): ?array
     {
-        if ($preview = $this->preview($request)) {
-            return $this->presentation($preview);
+        // The layout resolves once and passes the result to head. This guard
+        // keeps that invariant even if another public partial calls us: one
+        // bounded lookup per HTTP request, never one lookup per component.
+        // An explicit clock is intentionally not memoized for boundary tests.
+        if ($now === null && $request->attributes->get(self::REQUEST_RESOLVED_ATTRIBUTE) === true) {
+            return $request->attributes->get(self::REQUEST_VALUE_ATTRIBUTE);
         }
 
-        // Database timestamps use UTC; only form input/output use Europe/Rome.
-        $now = ($now ?? now())->utc();
+        if ($preview = $this->preview($request)) {
+            $result = $this->presentation($preview);
+        } else {
+            // Database timestamps use UTC; only form input/output use Europe/Rome.
+            $now = ($now ?? now())->utc();
 
-        $theme = SeasonalTheme::query()
-            ->where('enabled', true)
-            ->whereNull('manual_disabled_at')
-            ->where('starts_at', '<=', $now)
-            ->where('ends_at', '>', $now)
-            ->orderByDesc('priority')
-            ->orderByDesc('starts_at')
-            ->orderBy('id')
-            ->first();
+            $theme = SeasonalTheme::query()
+                ->where('enabled', true)
+                ->whereNull('manual_disabled_at')
+                ->where('starts_at', '<=', $now)
+                ->where('ends_at', '>', $now)
+                ->orderByDesc('priority')
+                ->orderByDesc('starts_at')
+                ->orderBy('id')
+                ->first();
 
-        return $theme ? $this->presentation($theme) : null;
+            $result = $theme ? $this->presentation($theme) : null;
+        }
+
+        if ($now === null) {
+            $request->attributes->set(self::REQUEST_RESOLVED_ATTRIBUTE, true);
+            $request->attributes->set(self::REQUEST_VALUE_ATTRIBUTE, $result);
+        }
+
+        return $result;
     }
 
     /** @return array{theme: SeasonalTheme, class: string, stylesheet: string} */
