@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PDOException;
 use Tests\TestCase;
 
 class ScheduledSeasonalThemeTest extends TestCase
@@ -174,8 +175,7 @@ class ScheduledSeasonalThemeTest extends TestCase
 
     public function test_database_lookup_failure_falls_back_once_per_request(): void
     {
-        $resolver = new class extends SeasonalThemeResolver
-        {
+        $resolver = new class extends SeasonalThemeResolver {
             public int $attempts = 0;
 
             protected function activeTheme(\Carbon\CarbonInterface $now): ?SeasonalTheme
@@ -183,9 +183,10 @@ class ScheduledSeasonalThemeTest extends TestCase
                 $this->attempts++;
 
                 throw new QueryException(
+                    'sqlite',
                     'select * from "seasonal_themes"',
                     [],
-                    new \PDOException('SQLSTATE[HY000] [2002] Connection refused', 2002)
+                    new PDOException('SQLSTATE[HY000] [2002] Connection refused', 2002)
                 );
             }
         };
@@ -199,8 +200,7 @@ class ScheduledSeasonalThemeTest extends TestCase
 
     public function test_missing_table_lookup_falls_back_once_per_request(): void
     {
-        $resolver = new class extends SeasonalThemeResolver
-        {
+        $resolver = new class extends SeasonalThemeResolver {
             public int $attempts = 0;
 
             protected function activeTheme(\Carbon\CarbonInterface $now): ?SeasonalTheme
@@ -208,9 +208,10 @@ class ScheduledSeasonalThemeTest extends TestCase
                 $this->attempts++;
 
                 throw new QueryException(
+                    'sqlite',
                     'select * from "seasonal_themes"',
                     [],
-                    new \PDOException('SQLSTATE[HY000]: General error: 1 no such table: seasonal_themes')
+                    new PDOException('SQLSTATE[HY000]: General error: 1 no such table: seasonal_themes')
                 );
             }
         };
