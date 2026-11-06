@@ -290,7 +290,9 @@ class GrowthS2E2ECertificationTest extends TestCase
         // aggiunge 1 query bounded su article_revisions per decidere
         // "Aggiornato il"/dateModified). Un solo numero qui,
         // sull'integrazione reale dei componenti.
-        $this->assertLessThanOrEqual(17, $withAnalytics);
+        // +1 tema stagionale: lookup singola bounded per richiesta,
+        // condivisa tra layout e head via attributi Request, mai un N+1.
+        $this->assertLessThanOrEqual(18, $withAnalytics);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────
