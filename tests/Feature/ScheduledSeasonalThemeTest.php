@@ -6,6 +6,7 @@ use App\Models\SeasonalTheme;
 use App\Models\User;
 use App\Services\SeasonalThemeResolver;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
