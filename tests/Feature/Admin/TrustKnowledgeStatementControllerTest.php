@@ -493,13 +493,37 @@ class TrustKnowledgeStatementControllerTest extends TestCase
             'cosa_manca' => "Limite uno.\nLimite due.",
         ]);
 
-        $response = $this->actingAs($editor)->get(route('admin.trust-knowledge.preview', $statement))
-            ->assertOk();
+        $this->actingAs($editor)->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertSee('Prima riga.<br />', false)
+            ->assertSee('Seconda riga.')
+            ->assertSee('Punto uno.<br />', false)
+            ->assertSee('Limite uno.<br />', false);
+    }
 
-        $content = $response->getContent();
-        $this->assertSame(3, substr_count($content, 'white-space:pre-line'));
-        $response->assertSee("Prima riga.\nSeconda riga.", false);
-        $response->assertSee("Punto uno.\nPunto due.", false);
-        $response->assertSee("Limite uno.\nLimite due.", false);
+    public function test_the_preview_renders_safe_sources_as_keyboard_accessible_links_without_trusting_editorial_html(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $source = 'https://evidence.example.org/studio?campione=42&anno=2026';
+        $statement = $this->statement([
+            'consenso' => 'Il consenso cita '.$source.' e <strong>non HTML</strong>.',
+            'incertezza' => 'javascript:alert(1) e data:text/html,non sono fonti.',
+            'cosa_manca' => 'Un limite rimanda ancora a '.$source.'.',
+        ]);
+
+        $response = $this->actingAs($editor)->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertSee('href="#trust-source-1"', false)
+            ->assertSee('id="trust-source-1"', false)
+            ->assertSee('target="_blank"', false)
+            ->assertSee('rel="noopener noreferrer"', false)
+            ->assertSee('Fonte esterna: evidence.example.org')
+            ->assertSee('https://evidence.example.org/studio?campione=42&amp;anno=2026', false)
+            ->assertDontSee('<strong>non HTML</strong>', false)
+            ->assertSee('&lt;strong&gt;non HTML&lt;/strong&gt;', false)
+            ->assertDontSee('href="javascript:', false)
+            ->assertDontSee('href="data:', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'id="trust-source-1"'));
     }
 }
