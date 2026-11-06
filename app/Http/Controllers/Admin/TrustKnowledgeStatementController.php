@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTrustKnowledgeStatementRequest;
 use App\Http\Requests\Admin\UpdateTrustKnowledgeStatementRequest;
+use App\Models\Article;
 use App\Models\Concept;
 use App\Models\ContentCluster;
 use App\Models\TrustKnowledgeStatement;
@@ -140,7 +141,21 @@ class TrustKnowledgeStatementController extends Controller
         $trustKnowledgeStatement->loadMissing(['concept:id,name', 'contentCluster:id,name']);
         $this->previewMetrics->recordView($trustKnowledgeStatement);
 
-        return view('admin.trust-knowledge.preview', ['statement' => $trustKnowledgeStatement]);
+        // Approfondimenti esplicitamente richiesti per la preview interna:
+        // non inventiamo relazioni nel CMS, né esponiamo bozze/programmate.
+        // La preview li mostra solo quando i due articoli già pubblici
+        // esistono; il titolo reale resta l'etichetta accessibile del link.
+        $deepDives = Article::query()
+            ->published()
+            ->whereIn('id', [13, 14])
+            ->reorder()
+            ->orderByRaw('CASE id WHEN 13 THEN 0 WHEN 14 THEN 1 ELSE 2 END')
+            ->get(['id', 'title', 'slug']);
+
+        return view('admin.trust-knowledge.preview', [
+            'statement' => $trustKnowledgeStatement,
+            'deepDives' => $deepDives,
+        ]);
     }
 
     /**
