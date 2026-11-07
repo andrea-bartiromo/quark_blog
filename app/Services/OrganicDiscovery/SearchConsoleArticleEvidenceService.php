@@ -33,8 +33,8 @@ class SearchConsoleArticleEvidenceService
                     SearchConsoleImportCoverage::REPORT_TYPE_QUERY_ONLY,
                     SearchConsoleImportCoverage::REPORT_TYPE_QUERY_PAGE,
                 ])
-                ->whereColumn('search_console_import_coverage.period_start', 'search_console_queries.period_start')
-                ->whereColumn('search_console_import_coverage.period_end', 'search_console_queries.period_end'));
+                ->whereRaw('DATE(search_console_import_coverage.period_start) = DATE(search_console_queries.period_start)')
+                ->whereRaw('DATE(search_console_import_coverage.period_end) = DATE(search_console_queries.period_end)'));
         $pages = SearchConsolePage::query()
             ->where('device', SearchConsoleQuery::DEVICE_ALL)
             ->where('report_type', SearchConsolePage::REPORT_TYPE_PAGE_ONLY)
