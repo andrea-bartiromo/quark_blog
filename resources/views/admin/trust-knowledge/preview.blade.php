@@ -29,29 +29,30 @@
         </section>
 
         <section class="trust-knowledge-preview__why" aria-labelledby="trust-why-title">
-          <div>
-            <p class="trust-knowledge-preview__section-label">Perché questa domanda conta</p>
-            <h2 id="trust-why-title">Un buon dialogo non risolve tutte le domande</h2>
+          <div class="trust-knowledge-preview__why-text">
+            <div>
+              <p class="trust-knowledge-preview__section-label">Perché questa domanda conta</p>
+              <h2 id="trust-why-title">Un buon dialogo non risolve tutte le domande</h2>
+            </div>
+            <div class="trust-knowledge-preview__why-copy">
+              <p class="trust-knowledge-preview__proposal-label">Proposta editoriale da revisionare</p>
+              @foreach($turingContext['why_this_matters'] as $paragraph)
+                <p>{{ $paragraph }}</p>
+              @endforeach
+            </div>
           </div>
-          <div class="trust-knowledge-preview__why-copy">
-            <p class="trust-knowledge-preview__proposal-label">Proposta editoriale da revisionare</p>
-            @foreach($turingContext['why_this_matters'] as $paragraph)
-              <p>{{ $paragraph }}</p>
-            @endforeach
-          </div>
+          <figure class="trust-knowledge-preview__editorial-visual">
+            <img
+              src="{{ asset('assets/img/turing/turing-test.webp') }}"
+              alt="Illustrazione editoriale Kairus dedicata al Test di Turing"
+              width="1200"
+              height="675"
+              loading="lazy"
+              decoding="async"
+            >
+            <figcaption>Illustrazione editoriale Kairus sul Test di Turing. Non è una fotografia storica né una ricostruzione documentaria.</figcaption>
+          </figure>
         </section>
-
-        <figure class="trust-knowledge-preview__editorial-visual">
-          <img
-            src="{{ asset('assets/img/turing/turing-test.webp') }}"
-            alt="Illustrazione editoriale Kairus dedicata al Test di Turing"
-            width="1200"
-            height="675"
-            loading="lazy"
-            decoding="async"
-          >
-          <figcaption>Illustrazione editoriale Kairus sul Test di Turing. Non è una fotografia storica né una ricostruzione documentaria.</figcaption>
-        </figure>
 
         <figure class="trust-knowledge-preview__imitation-game" aria-labelledby="imitation-game-title">
           <div class="trust-knowledge-preview__figure-heading">
@@ -242,10 +243,16 @@
   }
 
   .trust-knowledge-preview__why {
+    align-items: center;
     display: grid;
-    gap: clamp(1rem, 3vw, 2.5rem);
-    grid-template-columns: minmax(14rem, .8fr) minmax(0, 1.2fr);
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, .85fr);
     padding: clamp(1.15rem, 2.5vw, 1.75rem) 0;
+  }
+
+  .trust-knowledge-preview__why-text {
+    display: grid;
+    gap: 1rem;
   }
 
   .trust-knowledge-preview__why h2 {
@@ -275,9 +282,7 @@
   }
 
   .trust-knowledge-preview__editorial-visual {
-    margin-left: auto;
-    margin-right: auto;
-    max-width: 58rem;
+    margin: 0;
   }
 
   .trust-knowledge-preview__editorial-visual img {
@@ -552,6 +557,10 @@
 
     .trust-knowledge-preview__why-copy {
       padding-left: .85rem;
+    }
+
+    .trust-knowledge-preview__editorial-visual {
+      max-width: 34rem;
     }
 
     .trust-knowledge-preview__diagram-messages {
