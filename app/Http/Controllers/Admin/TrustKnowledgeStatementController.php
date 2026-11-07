@@ -172,7 +172,12 @@ class TrustKnowledgeStatementController extends Controller
      * aggiuntivo è volutamente limitato alla voce editoriale reale #3.
      * Nessun testo viene scritto o inferito per le altre schede.
      *
-     * @return array{answer_brief: string, misconception: string}|null
+     * @return array{
+     *     answer_brief: string,
+     *     why_this_matters: array<int, string>,
+     *     misconception: string,
+     *     section_notes: array{consenso: string, incertezza: string, cosaManca: string}
+     * }|null
      */
     private function turingPreviewContext(TrustKnowledgeStatement $statement): ?array
     {
@@ -182,7 +187,16 @@ class TrustKnowledgeStatementController extends Controller
 
         return [
             'answer_brief' => 'Proposta editoriale da revisionare: no, il Test di Turing non dimostra da solo che una macchina pensi. Valuta se, in uno scambio scritto, una prestazione linguistica renda difficile distinguere una macchina da una persona; non decide da sé se esistano comprensione o coscienza.',
+            'why_this_matters' => [
+                'La domanda continua a contare perché separa una prestazione che possiamo osservare da proprietà più difficili da definire e verificare. Un dialogo convincente può essere un dato interessante senza chiudere tutte le domande filosofiche e scientifiche che lo circondano.',
+                'Questa distinzione aiuta a leggere con più precisione le affermazioni sull’intelligenza artificiale: prima di concludere che un sistema “pensa”, occorre chiarire quale capacità si sta davvero valutando e con quali criteri.',
+            ],
             'misconception' => 'Fraintendimento da evitare: superare un confronto conversazionale non equivale a provare pensiero, comprensione o coscienza. Sono questioni diverse, da discutere esplicitamente.',
+            'section_notes' => [
+                'consenso' => 'Il punto condiviso riguarda ciò che il test rende osservabile: una prestazione nello scambio scritto.',
+                'incertezza' => 'Il dibattito non si risolve cambiando etichetta a una prestazione: dipende dai criteri scelti per parlare di comprensione o coscienza.',
+                'cosaManca' => 'Questa pagina non propone un criterio definitivo: rende esplicito quale passaggio resta da giustificare.',
+            ],
         ];
     }
 
