@@ -151,7 +151,33 @@ bash scripts/staging-rollback-drill.sh
 
 `scripts/git-release-manifest.sh --from <sha> --to <sha> --repo <dir>` generates the exact TSV manifest format `scripts/selective-deploy-backup.sh` consumes (`app`/`public`-scoped relative paths), from a real `git diff --no-renames --name-status -z` between two known commits. `--no-renames` is deliberate: without it, a rename can collapse an old-path-removed + new-path-added pair into a single `R` line, silently dropping the old path from the generated manifest (and from backup coverage — a rollback could never restore what used to be there). `-z` is equally deliberate: plain `--name-status` C-quotes a path containing a tab, newline or non-ASCII byte (e.g. a literal `"odd\tname.txt"` spelling), and that quoted spelling does not exist on disk — `-z` emits raw, NUL-delimited records instead, with no quoting to get wrong (found by an external review of PR #535). Any change class other than `A`/`M`/`D` (copies, type changes, unmerged paths) is refused rather than guessed at.
 
-Every changed path under `public/` produces **both** an `app` and a `public` manifest entry (with the `public/` prefix stripped from the relative path in each), not just one: after a real deploy, that file exists as two physically separate copies — the application root's own copy (`app`-scoped) and the served webroot's copy (`public`-scoped) — and a manifest that only records one leaves the other root out of backup/rollback entirely, reproducing the exact two-root divergence this whole mechanism exists to prevent (found by the same PR #535 review; the reference scenario is `SelectiveDeployBackupScriptTest::test_rollback_restores_public_premium_css_on_both_roots_and_the_revision_token_together`). Paths outside `public/` still produce a single `app`-scoped entry, unchanged.
+Every changed path under `public/` produces **two intentionally different relative paths**, because the two roots have different bases:
+
+| Manifest entry | Physical target |
+| --- | --- |
+| `app<TAB>public/css/example.css` | `~/kairus_app/public/css/example.css` |
+| `public<TAB>css/example.css` | `~/public_html/css/example.css` |
+
+The `app` scope is relative to the complete Laravel checkout, so it **keeps** the `public/` prefix. The `public` scope is relative to Apache's document root, so it strips that prefix. A former implementation stripped it in both rows, creating an invalid app-root entry such as `app<TAB>css/example.css`.
+
+Changes under `docs/` and `tests/` are emitted as `# excluded<TAB>...` audit comments. They remain visible in the release manifest but are ignored by `selective-deploy-backup.sh`; those directories are intentionally forbidden from the runtime backup scope. Paths outside `public/`, `docs/` and `tests/` produce a single `app`-scoped entry unchanged.
+
+### Required installation/copy phase
+
+The manifest and `scripts/selective-deploy-backup.sh` create a targeted backup and make rollback deterministic; they do **not** install a Git revision or synchronize `~/public_html`. This is an explicit operational gap, not an implicit behavior of `deploy.sh`.
+
+Until a dedicated installer exists, an authorized operator must perform the following reviewed sequence manually, against the exact manifest and only after the backup succeeds:
+
+1. Generate the manifest between the recorded deployed SHA and target SHA.
+2. Run `selective-deploy-backup.sh backup` with `--app-root ~/kairus_app` and `--public-root ~/public_html`.
+3. Advance the Laravel checkout to the target revision. This installs the app-scope paths, including `~/kairus_app/public/...`.
+4. For every non-comment `public<TAB>relative/path` row:
+   - copy `~/kairus_app/public/relative/path` to `~/public_html/relative/path` when it exists in the target checkout;
+   - remove only `~/public_html/relative/path` when that source path was deleted by the target revision.
+5. Do not recursively synchronize or delete `assets/img`: the Media Library owns non-tracked files there. The manifest is deliberately path-specific and the rollback test verifies that untracked media is preserved.
+6. Run `php artisan deploy:asset-drift` with `DEPLOY_SERVED_PUBLIC_ROOT=~/public_html` configured. Only then run `deploy.sh <target-sha>`.
+
+This document intentionally does not provide a production copy command: copying files is an authorized production operation, while this repository currently provides only the mapping, backup/rollback evidence and post-copy drift gate.
 
 ## Known limits — what this tooling deliberately does not cover
 

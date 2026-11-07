@@ -64,21 +64,25 @@ while IFS= read -r -d '' status && IFS= read -r -d '' rel; do
 
     [[ -n "${rel:-}" ]] || fail "empty path for status $status"
 
+    # Mirror forbidden_any() in selective-deploy-backup.sh, including
+    # environment files below public/. Example templates remain deployable.
     case "$rel" in
+        .env.example|.env.*.example|*/.env.example|*/.env.*.example) ;;
+        .env|.env.*|.env/*|*/.env|*/.env.*|*/.env/*)
+            entries+=("# excluded"$'\t'"$rel")
+            continue
+            ;;
+    esac
+
+    case "$rel" in
+        vendor|vendor/*|storage|storage/*|tests|tests/*|docs|docs/*|.git|.git/*|.github|.github/*)
+            # Consumer-forbidden trees are audit comments, never payload.
+            entries+=("# excluded"$'\t'"$rel")
+            ;;
         public/*)
-            # Un percorso Git sotto public/ corrisponde, dopo un deploy
-            # reale, a DUE copie fisiche: quella dell'albero applicativo
-            # (da cui public_path()/asset() leggono, scope "app" nel
-            # formato manifest consumato da selective-deploy-backup.sh) e
-            # quella della radice realmente servita da Apache (scope
-            # "public"). Emettere solo una delle due righe lascerebbe
-            # l'altra radice fuori da backup/rollback — esattamente la
-            # divergenza a due alberi che questo strumento esiste per
-            # prevenire (vedi
-            # SelectiveDeployBackupScriptTest::test_rollback_restores_public_premium_css_on_both_roots_and_the_revision_token_together
-            # per lo scenario di riferimento).
+            # app-root is the Laravel checkout; public-root is Apache's webroot.
             stripped="${rel#public/}"
-            entries+=("app"$'\t'"$stripped")
+            entries+=("app"$'\t'"$rel")
             entries+=("public"$'\t'"$stripped")
             ;;
         *) entries+=("app"$'\t'"$rel") ;;

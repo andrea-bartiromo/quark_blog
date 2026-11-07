@@ -168,20 +168,27 @@ solo il rollback dei file statici pubblici; per quello serve il rollback
 completo (§1).
 
 `scripts/git-release-manifest.sh` genera, per ogni percorso sotto
-`public/`, **due** entry con lo stesso percorso relativo (prefisso
-`public/` tolto da entrambe): una `app`-scoped e una `public`-scoped
-(`docs/DEPLOYMENT.md`, "Deterministic release manifests"). Perché
-`--app-root` risolva quella entry `app`-scoped nel punto corretto (finding
-Codex, PR #616), va quindi puntato alla directory `public/`
-dell'applicazione, **non** alla radice del repository — un file Git
-`public/css/site.css` diventa l'entry `css/site.css`, che deve risolvere
-in `~/kairus_app/public/css/site.css`, non in `~/kairus_app/css/site.css`.
-Un manifest che includesse anche percorsi fuori da `public/` (possibile se
-`--from`/`--to` copre un intervallo con altri cambi applicativi) avrebbe
-entry `app`-scoped con il percorso relativo COMPLETO invece — incompatibili
-con questa stessa radice; generare qui il manifest solo per l'intervallo
-di commit che tocca `public/`, o filtrare manualmente il TSV alle sole
-righe rilevanti, prima di usarlo con questo comando.
+`public/`, due entry con basi diverse:
+
+| Entry | Destinazione |
+| --- | --- |
+| `app<TAB>public/css/site.css` | `~/kairus_app/public/css/site.css` |
+| `public<TAB>css/site.css` | `~/public_html/css/site.css` |
+
+Lo scope `app` e' sempre relativo al checkout Laravel completo
+(`~/kairus_app`), quindi conserva il prefisso `public/`; lo scope
+`public` e' relativo alla document root Apache e lo rimuove. Questo
+permette allo stesso manifest di coprire anche i file applicativi fuori da
+`public/`, senza cambiare `--app-root` o filtrare il TSV. Le righe
+`# excluded<TAB>docs/...` e `# excluded<TAB>tests/...` sono annotazioni
+di audit ignorate dal consumer: documentazione e test non appartengono al
+payload runtime e restano vietati nello scope `app`.
+
+Il backup/rollback conserva e ripristina solo gli entry espliciti: non
+tocca upload e media non tracciati sotto `public/assets/img`. Il passaggio
+di installazione/copia verso `~/public_html` e' esterno a questi script;
+la sequenza manuale verificata e' documentata in
+`docs/DEPLOYMENT.md`, “Required installation/copy phase”.
 
 **Prerequisito**: un backup deve essere stato preso *prima* del rilascio
 che si vuole annullare:
@@ -190,7 +197,7 @@ che si vuole annullare:
 scripts/git-release-manifest.sh --from <sha-precedente> --to <sha-nuovo> --repo <checkout> > manifest.tsv
 scripts/selective-deploy-backup.sh backup \
   --manifest manifest.tsv \
-  --app-root ~/kairus_app/public --public-root ~/public_html \
+  --app-root ~/kairus_app --public-root ~/public_html \
   --backup-root <directory-di-backup> \
   --previous-sha <sha-precedente> --target-sha <sha-nuovo>
 ```
@@ -200,7 +207,7 @@ Per annullare, dato quel backup:
 ```bash
 scripts/selective-deploy-backup.sh rollback \
   --backup-dir <directory-di-backup-dal-passo-precedente> \
-  --app-root ~/kairus_app/public --public-root ~/public_html
+  --app-root ~/kairus_app --public-root ~/public_html
 ```
 
 Cosa copre: ogni file `app`-scoped (dentro `~/kairus_app/public`) e
