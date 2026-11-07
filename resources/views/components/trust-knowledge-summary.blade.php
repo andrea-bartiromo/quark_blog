@@ -14,7 +14,13 @@
         'cosaManca' => $cosaManca ? $presenter::splitRecognizedSourcesSection($cosaManca) : null,
     ];
     $sourceSections = collect($sections)->pluck('source_section')->filter()->values();
-    $sources = $presenter::sources([$consenso, $incertezza, $cosaManca]);
+    $sourceLabels = $presenter::labelsFromStructuredSources($sourceSections->all());
+    $sources = collect($presenter::sources([$consenso, $incertezza, $cosaManca]))
+        ->map(fn (array $source) => [
+            ...$source,
+            'label' => $sourceLabels[$source['url']] ?? $source['label'],
+        ])
+        ->all();
 @endphp
 
 <div class="trust-knowledge-summary">
@@ -63,13 +69,6 @@
       </div>
     </div>
     <p class="trust-knowledge-summary__sources-intro">I richiami numerati nel testo portano a questa lista. Il formato attuale conserva gli URL citati, quindi il dominio è usato come fallback trasparente quando non sono disponibili titolo e autore o ente.</p>
-    @if($sourceSections->isNotEmpty())
-      <div class="trust-knowledge-summary__bibliography" aria-label="Indicazioni bibliografiche dichiarate nei campi editoriali">
-        @foreach($sourceSections as $sourceSection)
-          <p>{!! $presenter::prose($sourceSection, $sources) !!}</p>
-        @endforeach
-      </div>
-    @endif
     <ol>
       @foreach($sources as $index => $source)
       <li id="trust-source-{{ $index + 1 }}">
@@ -177,23 +176,6 @@
   .trust-knowledge-summary__sources-intro {
     color: var(--text-muted, #475569);
     line-height: 1.65;
-  }
-
-  .trust-knowledge-summary__bibliography {
-    border-top: 1px solid #dbe5ea;
-    color: var(--text-muted, #475569);
-    font-size: .95rem;
-    line-height: 1.65;
-    margin-top: 1rem;
-    padding-top: 1rem;
-  }
-
-  .trust-knowledge-summary__bibliography p {
-    margin: 0;
-  }
-
-  .trust-knowledge-summary__bibliography p + p {
-    margin-top: .75rem;
   }
 
   .trust-knowledge-summary__sources ol {
