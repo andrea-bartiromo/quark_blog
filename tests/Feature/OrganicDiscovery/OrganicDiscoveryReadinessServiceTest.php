@@ -353,6 +353,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
     public function test_page_only_evidence_makes_a_ready_article_measured_without_creating_queries(): void
     {
         config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://kairus.test');
         $article = $this->readyArticle('page-evidence');
         $this->withCompleteSearchProfile($article);
         $this->wireFullInternalDiscovery($article);
@@ -360,6 +361,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
 
         $row = $this->service()->forArticle($article);
 
+        $this->assertSame([], $row['findings']);
         $this->assertSame('measured', $row['state']);
         $this->assertSame(['page_only'], $row['search_console_sources']);
         $this->assertSame('2026-08-07', $row['search_console_period']['period_end']);
@@ -370,6 +372,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
     public function test_page_evidence_does_not_remove_editorial_findings(): void
     {
         config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://kairus.test');
         $article = $this->readyArticle('page-evidence-needs-work');
         $this->withCompleteSearchProfile($article, ['last_editorial_review_at' => null]);
         $this->wireFullInternalDiscovery($article);
@@ -385,6 +388,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
     public function test_page_matching_accepts_recorded_old_slugs_but_rejects_external_and_non_article_urls(): void
     {
         config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://kairus.test');
         $article = $this->readyArticle('current-evidence-slug');
         \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-evidence-slug', 'article_id' => $article->id]);
         $this->pageEvidence($article, ['page_url' => 'https://kairus.test/articolo/old-evidence-slug']);
@@ -409,6 +413,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
     public function test_device_and_other_property_exports_never_supply_aggregate_evidence(): void
     {
         config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://kairus.test');
         $article = $this->readyArticle('device-evidence');
         $this->pageEvidence($article, ['device' => 'mobile']);
         $this->pageEvidence($article, ['property' => 'https://other.test']);
@@ -421,6 +426,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
     public function test_newer_page_period_does_not_reuse_older_query_evidence(): void
     {
         config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://kairus.test');
         $article = $this->readyArticle('older-query-evidence');
         SearchConsoleQuery::create([
             'query' => 'observed', 'page_url' => '', 'article_id' => $article->id,
@@ -439,6 +445,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
     public function test_page_evidence_queries_are_bounded_and_read_only_for_large_batches(): void
     {
         config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://kairus.test');
         $articles = collect([$this->readyArticle('evidence-batch-first')]);
         $this->pageEvidence($articles->first());
         $resolver = app(SearchConsoleArticleEvidenceService::class);
@@ -464,4 +471,3 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
     }
 
 }
-
