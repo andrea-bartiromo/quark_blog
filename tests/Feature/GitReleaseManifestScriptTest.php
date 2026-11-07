@@ -497,7 +497,7 @@ class GitReleaseManifestScriptTest extends TestCase
         $rollback->mustRun();
 
         $this->assertSame("old app css\n", File::get($appRoot.'/public/css/seasonal-theme-christmas.css'));
-        $this->assertSame("old served css\n", File::get($publicRoot.'/css/seasonal-theme-christmas.css));
+        $this->assertSame("old served css\n", File::get($publicRoot.'/css/seasonal-theme-christmas.css'));
         $this->assertSame(
             "untracked media\n",
             File::get($publicRoot.'/assets/img/uploaded-media.webp'),
