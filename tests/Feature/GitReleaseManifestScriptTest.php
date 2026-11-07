@@ -390,7 +390,18 @@ class GitReleaseManifestScriptTest extends TestCase
             'public/css/seasonal-theme-christmas.css',
             'docs/SEASONAL_THEMES.md',
             'docs/audits/2026-11-cwv-baseline.md',
+            'docs/audits/2026-11-media-audit.md',
+            'docs/audits/2026-11-review-gate.md',
+            'docs/audits/2026-11-visual-inventory.md',
+            'docs/audits/2026-12-readiness.md',
+            'docs/audits/2026-12-trust-pilot-proposal.md',
+            'tests/Feature/Admin/TrustKnowledgeStatementControllerTest.php',
+            'tests/Feature/GrowthS2E2ECertificationTest.php',
+            'tests/Feature/PublicPageQueryBudgetTest.php',
             'tests/Feature/ScheduledSeasonalThemeTest.php',
+            'tests/Feature/SecondReadAnalyticsTest.php',
+            'tests/Feature/TrustKnowledgeSummaryComponentTest.php',
+            'tests/Unit/TrustKnowledgeSourcePresenterTest.php',
         ] as $path) {
             File::ensureDirectoryExists(dirname($this->repo.'/'.$path));
             File::put($this->repo.'/'.$path, "before\n");
@@ -415,7 +426,18 @@ class GitReleaseManifestScriptTest extends TestCase
             'public/css/seasonal-theme-christmas.css',
             'docs/SEASONAL_THEMES.md',
             'docs/audits/2026-11-cwv-baseline.md',
+            'docs/audits/2026-11-media-audit.md',
+            'docs/audits/2026-11-review-gate.md',
+            'docs/audits/2026-11-visual-inventory.md',
+            'docs/audits/2026-12-readiness.md',
+            'docs/audits/2026-12-trust-pilot-proposal.md',
+            'tests/Feature/Admin/TrustKnowledgeStatementControllerTest.php',
+            'tests/Feature/GrowthS2E2ECertificationTest.php',
+            'tests/Feature/PublicPageQueryBudgetTest.php',
             'tests/Feature/ScheduledSeasonalThemeTest.php',
+            'tests/Feature/SecondReadAnalyticsTest.php',
+            'tests/Feature/TrustKnowledgeSummaryComponentTest.php',
+            'tests/Unit/TrustKnowledgeSourcePresenterTest.php',
         ] as $path) {
             File::put($this->repo.'/'.$path, "after\n");
         }
