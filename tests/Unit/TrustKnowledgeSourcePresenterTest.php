@@ -45,6 +45,17 @@ class TrustKnowledgeSourcePresenterTest extends TestCase
         $this->assertSame("Turing, 1950 — https://example.org/turing\nDiscussione successiva — https://example.org/commento", $split['source_section']);
     }
 
+    public function test_it_uses_a_structured_bibliography_label_for_its_unique_source(): void
+    {
+        $labels = TrustKnowledgeSourcePresenter::labelsFromStructuredSources([
+            "Turing, 1950 — https://example.org/turing\nhttps://example.org/without-label",
+        ]);
+
+        $this->assertSame([
+            'https://example.org/turing' => 'Turing, 1950',
+        ], $labels);
+    }
+
     public function test_it_keeps_unstructured_mentions_of_sources_in_the_editorial_text(): void
     {
         $text = 'Le fonti citate sono discusse nel testo: https://example.org/report';
