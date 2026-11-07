@@ -79,6 +79,42 @@ class TrustKnowledgeSourcePresenter
     }
 
     /**
+     * Ricava un'etichetta editoriale per ogni URL da una bibliografia
+     * strutturata. L'etichetta resta una stringa da escaped rendering:
+     * l'eventuale markup nei campi non diventa mai HTML.
+     *
+     * @param  iterable<int, string>  $sourceSections
+     * @return array<string, string>
+     */
+    public static function labelsFromStructuredSources(iterable $sourceSections): array
+    {
+        $labels = [];
+
+        foreach ($sourceSections as $sourceSection) {
+            foreach (preg_split('/\\R/u', $sourceSection) ?: [] as $line) {
+                preg_match_all(self::URL_PATTERN, $line, $matches);
+
+                foreach ($matches[1] as $candidate) {
+                    $url = self::safeUrl($candidate);
+
+                    if ($url === null || isset($labels[$url])) {
+                        continue;
+                    }
+
+                    $position = strpos($line, $candidate);
+                    $label = $position === false ? '' : rtrim(substr($line, 0, $position), " \\t—–-:;");
+
+                    if ($label !== '') {
+                        $labels[$url] = $label;
+                    }
+                }
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
      * Rende il testo editoriale escaped. Le sole URL già ammesse nella lista
      * fonti diventano rimandi locali, mai HTML o link arbitrari.
      *
