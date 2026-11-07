@@ -3,13 +3,11 @@
 namespace App\Services\OrganicDiscovery;
 
 use App\Models\Article;
-use App\Models\SearchConsoleQuery;
 use App\Services\ArticleRevisionTransparencyService;
 use App\Services\Discovery\ArticleDiscoveryAuditService;
 use App\Services\EditorialQuality\EditorialQualityChecker;
 use App\Services\EditorialQuality\EditorialQualityReport;
 use App\Services\EditorialQuality\SeoMetadataQualityAuditService;
-use App\Services\SearchConsole\SearchConsoleFreshnessService;
 use Illuminate\Support\Collection;
 
 /**
@@ -49,7 +47,7 @@ class OrganicDiscoveryReadinessService
         private readonly SeoMetadataQualityAuditService $seoAudit,
         private readonly EditorialQualityChecker $qualityChecker,
         private readonly ArticleRevisionTransparencyService $revisionTransparency,
-        private readonly SearchConsoleFreshnessService $searchConsoleFreshness,
+        private readonly SearchConsoleArticleEvidenceService $searchConsoleEvidence,
     ) {}
 
     /** @return Collection<int, array<string, mixed>> */
@@ -79,7 +77,8 @@ class OrganicDiscoveryReadinessService
             ->countBy()
             ->all();
 
-        $articleIdsWithSearchConsoleData = $this->articleIdsWithLatestSearchConsoleData();
+        $evidence = $this->searchConsoleEvidence->forArticles($articles);
+        $articleIdsWithSearchConsoleData = $evidence['by_article'];
 
         // Una sola query per l'intero corpus (mai una per articolo): vedi
         // il docblock di ArticleRevisionTransparencyService::lastEditorialUpdates().
@@ -91,6 +90,7 @@ class OrganicDiscoveryReadinessService
             $duplicateTitleIndex,
             $articleIdsWithSearchConsoleData,
             $articleIdsWithFreshnessUpdate,
+            $evidence,
         ): array {
             $discoveryRow = $discoveryRows->get($article->id);
             $seoRow = $seoRows->get($article->id);
@@ -114,6 +114,8 @@ class OrganicDiscoveryReadinessService
                     ...self::describeFinding($code),
                 ], $findings),
                 'has_search_console_data' => $hasSearchConsoleData,
+                'search_console_sources' => $articleIdsWithSearchConsoleData->get($article->id, []),
+                'search_console_period' => $evidence['period'],
                 'discovery_class' => $discoveryRow['discovery_class'] ?? null,
                 'quality_level' => $qualityReport->levelLabel(),
                 // Nessun controllo programmatico affidabile per la presenza
@@ -258,24 +260,6 @@ class OrganicDiscoveryReadinessService
         }
 
         return self::STATE_NEEDS_WORK;
-    }
-
-    /** @return Collection<int, int> chiavi = article_id, per un controllo O(1) con has() */
-    private function articleIdsWithLatestSearchConsoleData(): Collection
-    {
-        $latestPeriod = $this->searchConsoleFreshness->availablePeriods()->first();
-
-        if ($latestPeriod === null) {
-            return collect();
-        }
-
-        return SearchConsoleQuery::query()
-            ->whereDate('period_start', $latestPeriod['period_start'])
-            ->whereDate('period_end', $latestPeriod['period_end'])
-            ->whereNotNull('article_id')
-            ->distinct()
-            ->pluck('article_id')
-            ->flip();
     }
 
     public static function stateLabel(string $state): string

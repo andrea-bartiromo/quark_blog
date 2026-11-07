@@ -59,6 +59,20 @@ class TopicalAuthorityGapServiceTest extends TestCase
             'import_batch' => 'fixture',
             'imported_at' => now(),
         ]);
+
+        $coverage = app(\App\Services\SearchConsole\SearchConsoleImportCoverageService::class);
+        $coverage->record([
+            'property' => $coverage->resolveProperty(null),
+            'period_start' => \Illuminate\Support\Carbon::parse('2026-09-01'),
+            'period_end' => \Illuminate\Support\Carbon::parse('2026-09-07'),
+            'report_type' => 'query_page',
+            'row_count' => SearchConsoleQuery::where('import_batch', 'fixture')->count(),
+            'matched_count' => SearchConsoleQuery::where('import_batch', 'fixture')->count(),
+            'unmatched_count' => 0,
+            'pages_observed_count' => 0,
+            'import_batch' => 'fixture',
+            'device' => 'all',
+        ]);
     }
 
     private function cluster(array $articleIds): ContentCluster
