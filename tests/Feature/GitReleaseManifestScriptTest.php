@@ -462,6 +462,7 @@ class GitReleaseManifestScriptTest extends TestCase
 
         File::ensureDirectoryExists($appRoot.'/public/css');
         File::ensureDirectoryExists($publicRoot.'/css');
+        File::ensureDirectoryExists($publicRoot.'/assets/img');
         File::ensureDirectoryExists($backupRoot);
         File::put($appRoot.'/public/css/seasonal-theme-christmas.css', "old app css\n");
         File::put($publicRoot.'/css/seasonal-theme-christmas.css', "old served css\n");
@@ -501,7 +502,7 @@ class GitReleaseManifestScriptTest extends TestCase
         $this->assertSame(
             "untracked media\n",
             File::get($publicRoot.'/assets/img/uploaded-media.webp'),
-            'The release manifest must never delete or overwrite untracked media outside its explicit entries.'
+            'The release manifest must never delete or overwrite untracked media outside its explicit entries.',
         );
     }
 
