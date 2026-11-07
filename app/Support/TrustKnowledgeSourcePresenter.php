@@ -102,7 +102,7 @@ class TrustKnowledgeSourcePresenter
                     }
 
                     $position = strpos($line, $candidate);
-                    $label = $position === false ? '' : rtrim(substr($line, 0, $position), " \\t—–-:;");
+                    $label = $position === false ? '' : rtrim(substr($line, 0, $position), ' \\t—–-:;');
 
                     if ($label !== '') {
                         $labels[$url] = $label;
