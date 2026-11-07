@@ -506,6 +506,68 @@ class GitReleaseManifestScriptTest extends TestCase
         );
     }
 
+    public function test_all_consumer_forbidden_trees_and_environment_files_are_excluded_from_payload(): void
+    {
+        $excluded = [
+            '.github/workflows/content-clusters-mariadb.yml',
+            'vendor/package/file.php',
+            'storage/runtime/file.txt',
+            'docs/guide.md',
+            'tests/ExampleTest.php',
+            '.env',
+            '.env.production',
+            'nested/.env.local',
+            'public/.env',
+            'public/nested/.env.production',
+        ];
+        $templates = ['.env.example', '.env.production.example', 'public/.env.example'];
+        foreach ([...$excluded, ...$templates, 'app/Runtime.php'] as $path) {
+            File::ensureDirectoryExists(dirname($this->repo.'/'.$path));
+            File::put($this->repo.'/'.$path, "before\n");
+        }
+        $from = $this->commit('base with forbidden trees');
+        foreach ([...$excluded, ...$templates, 'app/Runtime.php'] as $path) {
+            File::put($this->repo.'/'.$path, "after\n");
+        }
+        $to = $this->commit('changes to forbidden trees and runtime');
+        $process = $this->runManifest($from, $to);
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
+        $lines = explode("\n", trim($process->getOutput()));
+        foreach ($excluded as $path) {
+            $this->assertContains("# excluded\t".$path, $lines);
+            $this->assertNotContains("app\t".$path, $lines);
+            $this->assertNotContains("public\t".preg_replace('#^public/#', '', $path), $lines);
+        }
+        $this->assertContains("app\t.env.example", $lines);
+        $this->assertContains("app\t.env.production.example", $lines);
+        $this->assertContains("app\tpublic/.env.example", $lines);
+        $this->assertContains("public\t.env.example", $lines);
+
+        $publicRoot = $this->repo.'-public-root';
+        $backupRoot = $this->repo.'-backup-root';
+        $manifestPath = $this->repo.'-manifest.tsv';
+        $this->extraPaths = [...$this->extraPaths, $publicRoot, $backupRoot, $manifestPath];
+        File::ensureDirectoryExists($publicRoot);
+        File::ensureDirectoryExists($backupRoot);
+        File::put($manifestPath, $process->getOutput());
+        $this->git(['checkout', '--quiet', $from]);
+        $backup = new Process([
+            'bash', base_path('scripts/selective-deploy-backup.sh'), 'backup',
+            '--manifest', $manifestPath,
+            '--app-root', $this->repo,
+            '--public-root', $publicRoot,
+            '--backup-root', $backupRoot,
+            '--previous-sha', $from,
+            '--target-sha', $to,
+        ]);
+        $backup->mustRun();
+        $backupDir = trim($backup->getOutput());
+        $this->assertFileExists($backupDir.'/.complete');
+        $this->assertSame("before\n", File::get($backupDir.'/files/app/app/Runtime.php'));
+        $this->assertDirectoryDoesNotExist($backupDir.'/files/app/.github');
+        $this->assertFileDoesNotExist($backupDir.'/files/app/.env');
+    }
+
     private function ensureSymlinkSupported(): void
     {
         $probeTarget = $this->repo.'/symlink-capability-probe-target';

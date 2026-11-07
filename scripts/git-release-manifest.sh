@@ -64,16 +64,26 @@ while IFS= read -r -d '' status && IFS= read -r -d '' rel; do
 
     [[ -n "${rel:-}" ]] || fail "empty path for status $status"
 
+    # Mirror forbidden_any() in selective-deploy-backup.sh, including
+    # environment files below public/. Example templates remain deployable.
     case "$rel" in
+        .env.example|.env.*.example|*/.env.example|*/.env.*.example) ;;
+        .env|.env.*|.env/*|*/.env|*/.env.*|*/.env/*)
+            entries+=("# excluded"$'\t'"$rel")
+            continue
+            ;;
+    esac
+
+    case "$rel" in
+        vendor|vendor/*|storage|storage/*|tests|tests/*|docs|docs/*|.git|.git/*|.github|.github/*)
+            # Consumer-forbidden trees are audit comments, never payload.
+            entries+=("# excluded"$'\t'"$rel")
+            ;;
         public/*)
             # app-root is the Laravel checkout; public-root is Apache's webroot.
             stripped="${rel#public/}"
             entries+=("app"$'\t'"$rel")
             entries+=("public"$'\t'"$stripped")
-            ;;
-        docs/*|tests/*)
-            # Keep non-runtime changes auditable without passing them to backup.
-            entries+=("# excluded"$'\t'"$rel")
             ;;
         *) entries+=("app"$'\t'"$rel") ;;
     esac
