@@ -41,6 +41,18 @@
           </div>
         </section>
 
+        <figure class="trust-knowledge-preview__editorial-visual">
+          <img
+            src="{{ asset('assets/img/turing/turing-test.webp') }}"
+            alt="Illustrazione editoriale Kairus dedicata al Test di Turing"
+            width="1200"
+            height="675"
+            loading="lazy"
+            decoding="async"
+          >
+          <figcaption>Illustrazione editoriale Kairus sul Test di Turing. Non è una fotografia storica né una ricostruzione documentaria.</figcaption>
+        </figure>
+
         <figure class="trust-knowledge-preview__imitation-game" aria-labelledby="imitation-game-title">
           <div class="trust-knowledge-preview__figure-heading">
             <p class="trust-knowledge-preview__section-label">Schema esplicativo</p>
@@ -221,6 +233,7 @@
   }
 
   .trust-knowledge-preview__why,
+  .trust-knowledge-preview__editorial-visual,
   .trust-knowledge-preview__imitation-game,
   .trust-knowledge-preview__misconception,
   .trust-knowledge-preview__deep-dives,
@@ -259,6 +272,27 @@
     font-weight: 800;
     letter-spacing: .08em;
     text-transform: uppercase;
+  }
+
+  .trust-knowledge-preview__editorial-visual {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 58rem;
+  }
+
+  .trust-knowledge-preview__editorial-visual img {
+    aspect-ratio: 16 / 9;
+    border-radius: 1rem;
+    display: block;
+    height: auto;
+    width: 100%;
+  }
+
+  .trust-knowledge-preview__editorial-visual figcaption {
+    color: var(--text-muted, #475569);
+    font-size: .9rem;
+    line-height: 1.55;
+    margin-top: .6rem;
   }
 
   .trust-knowledge-preview__imitation-game {
