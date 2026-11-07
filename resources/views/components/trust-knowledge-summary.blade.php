@@ -68,7 +68,7 @@
         <h2 id="trust-sources-title">Fonti e riferimenti</h2>
       </div>
     </div>
-    <p class="trust-knowledge-summary__sources-intro">I richiami numerati nel testo portano a questa lista. Il formato attuale conserva gli URL citati, quindi il dominio è usato come fallback trasparente quando non sono disponibili titolo e autore o ente.</p>
+    <p class="trust-knowledge-summary__sources-intro">Quando presenti, i richiami numerati nel testo portano a questa lista. Il formato attuale conserva gli URL citati, quindi il dominio è usato come fallback trasparente quando non sono disponibili titolo e autore o ente.</p>
     <ol>
       @foreach($sources as $index => $source)
       <li id="trust-source-{{ $index + 1 }}">
