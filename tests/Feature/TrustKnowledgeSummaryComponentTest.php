@@ -20,7 +20,7 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
     private function render(array $props): string
     {
         return Blade::render(
-            '<x-trust-knowledge-summary :consenso="$consenso" :incertezza="$incertezza" :cosa-manca="$cosaManca ?? null" />',
+            '<x-trust-knowledge-summary :consenso="$consenso" :incertezza="$incertezza" :cosa-manca="$cosaManca ?? null" :editorial-notes="$editorialNotes ?? []" />',
             $props
         );
     }
@@ -87,6 +87,21 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringNotContainsString('<img src=x', $html);
         $this->assertStringNotContainsString('<b>non innocuo</b>', $html);
+    }
+
+    public function test_it_renders_optional_editorial_notes_as_escaped_preview_copy(): void
+    {
+        $html = $this->render([
+            'consenso' => 'Consenso di prova.',
+            'incertezza' => 'Incertezza di prova.',
+            'editorialNotes' => [
+                'consenso' => '<strong>Nota proposta</strong>',
+            ],
+        ]);
+
+        $this->assertStringContainsString('Proposta editoriale da revisionare', $html);
+        $this->assertStringContainsString('&lt;strong&gt;Nota proposta&lt;/strong&gt;', $html);
+        $this->assertStringNotContainsString('<strong>Nota proposta</strong>', $html);
     }
 
     public function test_it_keeps_the_source_list_separate_and_explains_the_metadata_fallback(): void
