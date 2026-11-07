@@ -66,53 +66,16 @@ while IFS= read -r -d '' status && IFS= read -r -d '' rel; do
 
     case "$rel" in
         public/*)
-            # Una modifica sotto public/ ha due destinazioni fisiche:
-            #
-            #   app<TAB>public/...  -> ~/kairus_app/public/...
-            #   public<TAB>...      -> ~/public_html/...
-            #
-            # Il prefisso public/ NON va tolto dalla riga app: app-root e'
-            # il checkout Laravel, non la sua directory public/. La riga
-            # public e' invece relativa alla vera document root. Questo
-            # rende il manifest direttamente consumabile da
-            # selective-deploy-backup.sh e permette al runbook di copiare
-            # i soli asset della release nella seconda root.
+            # app-root is the Laravel checkout; public-root is Apache's webroot.
             stripped="${rel#public/}"
-            entries+=("app"
-done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
-
-if [[ "${#entries[@]}" -gt 0 ]]; then
-    printf '%s\n' "${entries[@]}" | sort -u
-fi
-\t'"$rel")
-            entries+=("public"
-done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
-
-if [[ "${#entries[@]}" -gt 0 ]]; then
-    printf '%s\n' "${entries[@]}" | sort -u
-fi
-\t'"$stripped")
+            entries+=("app"$'\t'"$rel")
+            entries+=("public"$'\t'"$stripped")
             ;;
         docs/*|tests/*)
-            # Documentazione e test non sono payload runtime e il consumer
-            # li rifiuta intenzionalmente nello scope app. Annotarli come
-            # commenti conserva la completezza dell'audit della release
-            # senza produrre un manifest non consumabile.
-            entries+=("# excluded"
-done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
-
-if [[ "${#entries[@]}" -gt 0 ]]; then
-    printf '%s\n' "${entries[@]}" | sort -u
-fi
-\t'"$rel")
+            # Keep non-runtime changes auditable without passing them to backup.
+            entries+=("# excluded"$'\t'"$rel")
             ;;
-        *) entries+=("app"
-done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
-
-if [[ "${#entries[@]}" -gt 0 ]]; then
-    printf '%s\n' "${entries[@]}" | sort -u
-fi
-\t'"$rel") ;;
+        *) entries+=("app"$'\t'"$rel") ;;
     esac
 done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
 
