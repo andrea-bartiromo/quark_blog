@@ -66,22 +66,53 @@ while IFS= read -r -d '' status && IFS= read -r -d '' rel; do
 
     case "$rel" in
         public/*)
-            # Un percorso Git sotto public/ corrisponde, dopo un deploy
-            # reale, a DUE copie fisiche: quella dell'albero applicativo
-            # (da cui public_path()/asset() leggono, scope "app" nel
-            # formato manifest consumato da selective-deploy-backup.sh) e
-            # quella della radice realmente servita da Apache (scope
-            # "public"). Emettere solo una delle due righe lascerebbe
-            # l'altra radice fuori da backup/rollback — esattamente la
-            # divergenza a due alberi che questo strumento esiste per
-            # prevenire (vedi
-            # SelectiveDeployBackupScriptTest::test_rollback_restores_public_premium_css_on_both_roots_and_the_revision_token_together
-            # per lo scenario di riferimento).
+            # Una modifica sotto public/ ha due destinazioni fisiche:
+            #
+            #   app<TAB>public/...  -> ~/kairus_app/public/...
+            #   public<TAB>...      -> ~/public_html/...
+            #
+            # Il prefisso public/ NON va tolto dalla riga app: app-root e'
+            # il checkout Laravel, non la sua directory public/. La riga
+            # public e' invece relativa alla vera document root. Questo
+            # rende il manifest direttamente consumabile da
+            # selective-deploy-backup.sh e permette al runbook di copiare
+            # i soli asset della release nella seconda root.
             stripped="${rel#public/}"
-            entries+=("app"$'\t'"$stripped")
-            entries+=("public"$'\t'"$stripped")
+            entries+=("app"
+done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
+
+if [[ "${#entries[@]}" -gt 0 ]]; then
+    printf '%s\n' "${entries[@]}" | sort -u
+fi
+\t'"$rel")
+            entries+=("public"
+done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
+
+if [[ "${#entries[@]}" -gt 0 ]]; then
+    printf '%s\n' "${entries[@]}" | sort -u
+fi
+\t'"$stripped")
             ;;
-        *) entries+=("app"$'\t'"$rel") ;;
+        docs/*|tests/*)
+            # Documentazione e test non sono payload runtime e il consumer
+            # li rifiuta intenzionalmente nello scope app. Annotarli come
+            # commenti conserva la completezza dell'audit della release
+            # senza produrre un manifest non consumabile.
+            entries+=("# excluded"
+done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
+
+if [[ "${#entries[@]}" -gt 0 ]]; then
+    printf '%s\n' "${entries[@]}" | sort -u
+fi
+\t'"$rel")
+            ;;
+        *) entries+=("app"
+done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
+
+if [[ "${#entries[@]}" -gt 0 ]]; then
+    printf '%s\n' "${entries[@]}" | sort -u
+fi
+\t'"$rel") ;;
     esac
 done < <(git -C "$repo" diff --no-renames --name-status -z "$from" "$to")
 
