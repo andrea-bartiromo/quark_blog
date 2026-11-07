@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Article;
 use App\Models\Concept;
 use App\Models\ContentCluster;
 use App\Models\TrustKnowledgeStatement;
@@ -493,13 +494,123 @@ class TrustKnowledgeStatementControllerTest extends TestCase
             'cosa_manca' => "Limite uno.\nLimite due.",
         ]);
 
-        $response = $this->actingAs($editor)->get(route('admin.trust-knowledge.preview', $statement))
-            ->assertOk();
+        $this->actingAs($editor)->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertSee('Prima riga.<br>', false)
+            ->assertSee('Seconda riga.')
+            ->assertSee('Punto uno.<br>', false)
+            ->assertSee('Limite uno.<br>', false);
+    }
 
-        $content = $response->getContent();
-        $this->assertSame(3, substr_count($content, 'white-space:pre-line'));
-        $response->assertSee("Prima riga.\nSeconda riga.", false);
-        $response->assertSee("Punto uno.\nPunto due.", false);
-        $response->assertSee("Limite uno.\nLimite due.", false);
+    public function test_the_preview_renders_safe_sources_as_keyboard_accessible_links_without_trusting_editorial_html(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $source = 'https://evidence.example.org/studio?campione=42&anno=2026';
+        $statement = $this->statement([
+            'consenso' => 'Il consenso cita '.$source.' e <strong>non HTML</strong>.',
+            'incertezza' => 'javascript:alert(1) e data:text/html,non sono fonti.',
+            'cosa_manca' => 'Un limite rimanda ancora a '.$source.'.',
+        ]);
+
+        $response = $this->actingAs($editor)->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertSee('href="#trust-source-1"', false)
+            ->assertSee('id="trust-source-1"', false)
+            ->assertSee('target="_blank"', false)
+            ->assertSee('rel="noopener noreferrer"', false)
+            ->assertSee('Fonte esterna: evidence.example.org')
+            ->assertSee('https://evidence.example.org/studio?campione=42&amp;anno=2026', false)
+            ->assertDontSee('<strong>non HTML</strong>', false)
+            ->assertSee('&lt;strong&gt;non HTML&lt;/strong&gt;', false)
+            ->assertDontSee('href="javascript:', false)
+            ->assertDontSee('href="data:', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'id="trust-source-1"'));
+    }
+
+    public function test_turing_preview_adds_the_scoped_editorial_structure_and_only_published_deep_dives(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $basics = new Article([
+            'user_id' => $editor->id,
+            'title' => 'Le basi del Test di Turing',
+            'slug' => 'basi-test-turing',
+            'excerpt' => 'Sommario',
+            'body' => 'Corpo articolo.',
+            'category' => 'tecnologia',
+            'status' => Article::STATUS_PUBLISHED,
+            'views' => 0,
+            'read_minutes' => 4,
+            'published_at' => now()->subDay(),
+        ]);
+        $basics->id = 13;
+        $basics->save();
+
+        $debate = new Article([
+            'user_id' => $editor->id,
+            'title' => 'Il dibattito sul pensiero delle macchine',
+            'slug' => 'dibattito-pensiero-macchine',
+            'excerpt' => 'Sommario',
+            'body' => 'Corpo articolo.',
+            'category' => 'tecnologia',
+            'status' => Article::STATUS_PUBLISHED,
+            'views' => 0,
+            'read_minutes' => 4,
+            'published_at' => now()->subDay(),
+        ]);
+        $debate->id = 14;
+        $debate->save();
+
+        $statement = new TrustKnowledgeStatement([
+            'domanda' => 'Il Test di Turing dimostra che una macchina pensa?',
+            'consenso' => "Una risposta documentata.\n\nFonti:\nTuring, 1950 — https://example.org/turing",
+            'incertezza' => 'Una discussione aperta.',
+            'cosa_manca' => 'Un limite esplicito.',
+        ]);
+        $statement->id = 3;
+        $statement->save();
+
+        $response = $this->actingAs($editor)
+            ->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertSeeText('La risposta in breve')
+            ->assertSeeText('Perché questa domanda conta')
+            ->assertSeeText('Un buon dialogo non risolve tutte le domande')
+            ->assertSee('assets/img/turing/turing-test.webp', false)
+            ->assertSeeText('Illustrazione editoriale Kairus sul Test di Turing')
+            ->assertSeeText('Non è una fotografia storica né una ricostruzione documentaria.')
+            ->assertSeeText('Fraintendimento da evitare')
+            ->assertSeeText('Uno scambio scritto, interlocutori nascosti')
+            ->assertSeeText('Come leggere lo schema')
+            ->assertSeeText('Non decide da solo')
+            ->assertSeeText('Rappresentazione concettuale contemporanea')
+            ->assertSeeText('Proposta editoriale da revisionare')
+            ->assertSeeText('Parti dalle basi')
+            ->assertSeeText('Esplora il dibattito')
+            ->assertSee(route('articolo', $basics->slug), false)
+            ->assertSee(route('articolo', $debate->slug), false)
+            ->assertSee(route('contatti').'#contact-message', false);
+
+        $this->assertStringContainsString('Equivalente testuale dello schema', $response->getContent());
+        $this->assertSame(1, substr_count($response->getContent(), 'Turing, 1950'));
+        $this->assertSame("Una risposta documentata.\n\nFonti:\nTuring, 1950 — https://example.org/turing", $statement->fresh()->consenso);
+    }
+
+    public function test_non_turing_preview_does_not_receive_turing_proposals_or_deep_dives(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $statement = $this->statement();
+
+        $this->actingAs($editor)
+            ->get(route('admin.trust-knowledge.preview', $statement))
+            ->assertOk()
+            ->assertDontSeeText('La risposta in breve')
+            ->assertDontSeeText('Perché questa domanda conta')
+            ->assertDontSee('assets/img/turing/turing-test.webp', false)
+            ->assertDontSeeText('Fraintendimento da evitare')
+            ->assertDontSeeText('Parti dalle basi')
+            ->assertDontSeeText('Proposta editoriale da revisionare')
+            ->assertSeeText('Segnala un errore');
     }
 }

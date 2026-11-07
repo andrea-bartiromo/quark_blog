@@ -20,7 +20,7 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
     private function render(array $props): string
     {
         return Blade::render(
-            '<x-trust-knowledge-summary :consenso="$consenso" :incertezza="$incertezza" :cosa-manca="$cosaManca ?? null" />',
+            '<x-trust-knowledge-summary :consenso="$consenso" :incertezza="$incertezza" :cosa-manca="$cosaManca ?? null" :editorial-notes="$editorialNotes ?? []" />',
             $props
         );
     }
@@ -32,9 +32,11 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'incertezza' => 'Gli effetti a lungo termine restano dibattuti.',
         ]);
 
-        $this->assertStringContainsString('Cosa sappiamo con ragionevole certezza', $html);
+        $this->assertStringContainsString('Consenso', $html);
+        $this->assertStringContainsString('Cosa sappiamo', $html);
         $this->assertStringContainsString('Un consumo moderato è considerato sicuro.', $html);
-        $this->assertStringContainsString('Cosa resta incerto o dibattuto', $html);
+        $this->assertStringContainsString('Incertezza', $html);
+        $this->assertStringContainsString('Cosa resta discusso', $html);
         $this->assertStringContainsString('Gli effetti a lungo termine restano dibattuti.', $html);
     }
 
@@ -45,7 +47,7 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'incertezza' => 'Incertezza di prova.',
         ]);
 
-        $this->assertStringNotContainsString('Cosa manca / limiti di questa risposta', $html);
+        $this->assertStringNotContainsString('Cosa manca', $html);
     }
 
     public function test_it_shows_the_cosa_manca_section_when_provided(): void
@@ -56,7 +58,8 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'cosaManca' => 'Non copre le popolazioni pediatriche.',
         ]);
 
-        $this->assertStringContainsString('Cosa manca / limiti di questa risposta', $html);
+        $this->assertStringContainsString('Limiti', $html);
+        $this->assertStringContainsString('Cosa manca', $html);
         $this->assertStringContainsString('Non copre le popolazioni pediatriche.', $html);
     }
 
@@ -68,10 +71,9 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
             'cosaManca' => "Limite uno.\nLimite due.",
         ]);
 
-        $this->assertSame(3, substr_count($html, 'white-space:pre-line'));
-        $this->assertStringContainsString("Prima riga.\nSeconda riga.", $html);
-        $this->assertStringContainsString("Punto uno.\nPunto due.", $html);
-        $this->assertStringContainsString("Limite uno.\nLimite due.", $html);
+        $this->assertMatchesRegularExpression('/Prima riga\\.<br\\s*\\/?>(?:\\s)*Seconda riga\\./', $html);
+        $this->assertMatchesRegularExpression('/Punto uno\\.<br\\s*\\/?>(?:\\s)*Punto due\\./', $html);
+        $this->assertMatchesRegularExpression('/Limite uno\\.<br\\s*\\/?>(?:\\s)*Limite due\\./', $html);
     }
 
     public function test_it_escapes_html_in_every_prose_field(): void
@@ -85,5 +87,58 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringNotContainsString('<img src=x', $html);
         $this->assertStringNotContainsString('<b>non innocuo</b>', $html);
+    }
+
+    public function test_it_renders_optional_editorial_notes_as_escaped_preview_copy(): void
+    {
+        $html = $this->render([
+            'consenso' => 'Consenso di prova.',
+            'incertezza' => 'Incertezza di prova.',
+            'editorialNotes' => [
+                'consenso' => '<strong>Nota proposta</strong>',
+            ],
+        ]);
+
+        $this->assertStringContainsString('Proposta editoriale da revisionare', $html);
+        $this->assertStringContainsString('&lt;strong&gt;Nota proposta&lt;/strong&gt;', $html);
+        $this->assertStringNotContainsString('<strong>Nota proposta</strong>', $html);
+    }
+
+    public function test_it_keeps_the_source_list_separate_and_explains_the_metadata_fallback(): void
+    {
+        $html = $this->render([
+            'consenso' => 'Vedi https://example.org/report.',
+            'incertezza' => 'Discussione aperta.',
+        ]);
+
+        $this->assertStringContainsString('Fonti e riferimenti', $html);
+        $this->assertStringContainsString('dominio è usato come fallback trasparente', $html);
+        $this->assertStringContainsString('Fonte esterna: example.org', $html);
+        $this->assertStringContainsString('target="_blank"', $html);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $html);
+    }
+
+    public function test_it_renders_a_structured_bibliography_only_in_the_dedicated_sources_card(): void
+    {
+        $html = $this->render([
+            'consenso' => "Una risposta documentata.\n\nFonti:\nTuring, 1950 — https://example.org/turing",
+            'incertezza' => 'Discussione aperta.',
+        ]);
+
+        $this->assertStringContainsString('Una risposta documentata.', $html);
+        $this->assertSame(1, substr_count($html, 'Turing, 1950'));
+        $this->assertStringContainsString('id="trust-source-1"', $html);
+        $this->assertStringContainsString('href="https://example.org/turing"', $html);
+        $this->assertStringNotContainsString('href="#trust-source-1"', $html);
+    }
+
+    public function test_it_keeps_unstructured_sources_language_inside_the_prose(): void
+    {
+        $html = $this->render([
+            'consenso' => 'Le fonti citate sono discusse nel testo: https://example.org/report',
+            'incertezza' => 'Discussione aperta.',
+        ]);
+
+        $this->assertStringContainsString('Le fonti citate sono discusse nel testo:', $html);
     }
 }
