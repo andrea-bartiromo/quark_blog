@@ -575,9 +575,14 @@ class TrustKnowledgeStatementControllerTest extends TestCase
             ->get(route('admin.trust-knowledge.preview', $statement))
             ->assertOk()
             ->assertSeeText('La risposta in breve')
+            ->assertSeeText('Perché questa domanda conta')
+            ->assertSeeText('Un buon dialogo non risolve tutte le domande')
             ->assertSeeText('Fraintendimento da evitare')
             ->assertSeeText('Uno scambio scritto, interlocutori nascosti')
+            ->assertSeeText('Come leggere lo schema')
+            ->assertSeeText('Non decide da solo')
             ->assertSeeText('Rappresentazione concettuale contemporanea')
+            ->assertSeeText('Proposta editoriale da revisionare')
             ->assertSeeText('Parti dalle basi')
             ->assertSeeText('Esplora il dibattito')
             ->assertSee(route('articolo', $basics->slug), false)
@@ -598,8 +603,10 @@ class TrustKnowledgeStatementControllerTest extends TestCase
             ->get(route('admin.trust-knowledge.preview', $statement))
             ->assertOk()
             ->assertDontSeeText('La risposta in breve')
+            ->assertDontSeeText('Perché questa domanda conta')
             ->assertDontSeeText('Fraintendimento da evitare')
             ->assertDontSeeText('Parti dalle basi')
+            ->assertDontSeeText('Proposta editoriale da revisionare')
             ->assertSeeText('Segnala un errore');
     }
 }
