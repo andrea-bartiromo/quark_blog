@@ -25,6 +25,14 @@
     · Qualità editoriale: {{ $report['quality_level'] }}
     · Dati Search Console: {{ $report['has_search_console_data'] ? 'disponibili nell\'ultimo periodo importato' : 'non disponibili' }}
   </p>
+  @if($report['search_console_period'])
+    <p>Periodo osservato: {{ $report['search_console_period']['period_start'] }} – {{ $report['search_console_period']['period_end'] }}.
+      @foreach($report['search_console_sources'] as $source)
+        <span>{{ $source === 'page_only' ? 'Pagine' : 'Query associate' }}</span>
+      @endforeach
+      Gli export Pagine non attribuiscono query all'articolo. I segmenti dispositivo restano separati.
+    </p>
+  @endif
 </div>
 
 @if($report['findings_detail'] === [])
@@ -74,3 +82,4 @@
 </div>
 
 @endsection
+

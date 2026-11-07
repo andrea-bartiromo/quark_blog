@@ -20,7 +20,8 @@
   qualità editoriale, SEO/canonical, profilo di ricerca (Cantiere 2), scoperta interna e —
   quando disponibili — dati Search Console osservati (Cantiere 1). Mai un punteggio opaco:
   ogni segnalazione mostra causa e azione suggerita. L'audit viene eseguito soltanto
-  aprendo questa pagina.
+  aprendo questa pagina. Sono considerati gli export aggregati Query associate e Pagine,
+  nello stesso periodo più recente disponibile; i segmenti dispositivo non vengono sommati.
 </p>
 
 <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem;">
@@ -59,7 +60,15 @@
             <td><a href="{{ route('admin.organic-discovery-readiness.show', $row['article_id']) }}">{{ Str::limit($row['title'], 55) }}</a></td>
             <td><strong style="color:{{ $stateColors[$row['state']] ?? '#6b7280' }};">{{ $row['state_label'] }}</strong></td>
             <td>{{ $row['findings'] === [] ? '—' : implode(', ', $row['findings']) }}</td>
-            <td>{{ $row['has_search_console_data'] ? 'Sì' : 'No' }}</td>
+            <td>
+              {{ $row['has_search_console_data'] ? 'Sì' : 'No' }}
+              @foreach($row['search_console_sources'] as $source)
+                <span>{{ $source === 'page_only' ? 'Pagine' : 'Query associate' }}</span>
+              @endforeach
+              @if($row['search_console_period'])
+                <small>{{ $row['search_console_period']['period_start'] }} – {{ $row['search_console_period']['period_end'] }}</small>
+              @endif
+            </td>
           </tr>
         @endforeach
       </tbody>
@@ -74,3 +83,4 @@
 @endif
 
 @endsection
+

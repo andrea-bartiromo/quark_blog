@@ -10,7 +10,9 @@ use App\Models\SearchConsoleQuery;
 use App\Models\User;
 use App\Services\EditorialQuality\EditorialQualityChecker;
 use App\Services\OrganicDiscovery\OrganicDiscoveryReadinessService;
+use App\Services\OrganicDiscovery\SearchConsoleArticleEvidenceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -330,4 +332,136 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
             $this->withCompleteSearchProfile($article);
         }
     }
+    private function pageEvidence(Article $article, array $overrides = []): void
+    {
+        \App\Models\SearchConsolePage::create(array_merge([
+            'property' => 'https://kairus.test',
+            'page_url' => 'https://kairus.test/articolo/'.$article->slug,
+            'clicks' => 0,
+            'impressions' => 10,
+            'ctr' => 0,
+            'position' => 12,
+            'period_start' => '2026-08-01',
+            'period_end' => '2026-08-07',
+            'device' => 'all',
+            'report_type' => 'page_only',
+            'import_batch' => 'page-batch',
+            'imported_at' => now(),
+        ], $overrides));
+    }
+
+    public function test_page_only_evidence_makes_a_ready_article_measured_without_creating_queries(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $article = $this->readyArticle('page-evidence');
+        $this->withCompleteSearchProfile($article);
+        $this->wireFullInternalDiscovery($article);
+        $this->pageEvidence($article);
+
+        $row = $this->service()->forArticle($article);
+
+        $this->assertSame('measured', $row['state']);
+        $this->assertSame(['page_only'], $row['search_console_sources']);
+        $this->assertSame('2026-08-07', $row['search_console_period']['period_end']);
+        $this->assertDatabaseCount('search_console_queries', 0);
+        $this->assertDatabaseCount('search_console_pages', 1);
+    }
+
+    public function test_page_evidence_does_not_remove_editorial_findings(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $article = $this->readyArticle('page-evidence-needs-work');
+        $this->withCompleteSearchProfile($article, ['last_editorial_review_at' => null]);
+        $this->wireFullInternalDiscovery($article);
+        $this->pageEvidence($article);
+
+        $row = $this->service()->forArticle($article);
+
+        $this->assertTrue($row['has_search_console_data']);
+        $this->assertSame('needs_work', $row['state']);
+        $this->assertContains('FRESHNESS_NOT_TRACKED', $row['findings']);
+    }
+
+    public function test_page_matching_accepts_recorded_old_slugs_but_rejects_external_and_non_article_urls(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $article = $this->readyArticle('current-evidence-slug');
+        \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-evidence-slug', 'article_id' => $article->id]);
+        $this->pageEvidence($article, ['page_url' => 'https://kairus.test/articolo/old-evidence-slug']);
+        $resolver = app(SearchConsoleArticleEvidenceService::class);
+        $this->assertSame(['page_only'], $resolver->forArticles(collect([$article]))['by_article']->get($article->id));
+
+        \App\Models\SearchConsolePage::query()->delete();
+        foreach ([
+            'https://outside.test/articolo/current-evidence-slug',
+            'https://kairus.test/',
+            'https://kairus.test/other/articolo/current-evidence-slug',
+            'https://kairus.test/articolo/current-evidence-slug?filter=1',
+            'https://kairus.test/articolo/current-evidence-slug#part',
+            'https://user:password@kairus.test/articolo/current-evidence-slug',
+            'https://kairus.test/articolo/unknown',
+        ] as $url) {
+            $this->pageEvidence($article, ['page_url' => $url]);
+        }
+        $this->assertTrue($resolver->forArticles(collect([$article]))['by_article']->isEmpty());
+    }
+
+    public function test_device_and_other_property_exports_never_supply_aggregate_evidence(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $article = $this->readyArticle('device-evidence');
+        $this->pageEvidence($article, ['device' => 'mobile']);
+        $this->pageEvidence($article, ['property' => 'https://other.test']);
+        $result = app(SearchConsoleArticleEvidenceService::class)->forArticles(collect([$article]));
+
+        $this->assertNull($result['period']);
+        $this->assertTrue($result['by_article']->isEmpty());
+    }
+
+    public function test_newer_page_period_does_not_reuse_older_query_evidence(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $article = $this->readyArticle('older-query-evidence');
+        SearchConsoleQuery::create([
+            'query' => 'observed', 'page_url' => '', 'article_id' => $article->id,
+            'clicks' => 1, 'impressions' => 2, 'ctr' => 0.5, 'position' => 1,
+            'period_start' => '2026-07-01', 'period_end' => '2026-07-31',
+            'device' => 'all', 'import_batch' => 'old-query', 'imported_at' => now(),
+        ]);
+        $this->pageEvidence($article, ['page_url' => 'https://kairus.test/']);
+
+        $result = app(SearchConsoleArticleEvidenceService::class)->forArticles(collect([$article]));
+
+        $this->assertSame('2026-08-07', $result['period']['period_end']);
+        $this->assertTrue($result['by_article']->isEmpty());
+    }
+
+    public function test_page_evidence_queries_are_bounded_and_read_only_for_large_batches(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $articles = collect([$this->readyArticle('evidence-batch-first')]);
+        $this->pageEvidence($articles->first());
+        $resolver = app(SearchConsoleArticleEvidenceService::class);
+        $count = function (Collection $batch) use ($resolver): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $resolver->forArticles($batch);
+            $log = DB::getQueryLog();
+            DB::disableQueryLog();
+            foreach ($log as $query) {
+                $this->assertMatchesRegularExpression('/^select\b/i', $query['query']);
+            }
+
+            return count($log);
+        };
+        $small = $count($articles);
+        for ($i = 0; $i < 20; $i++) {
+            $article = $this->readyArticle('evidence-batch-'.$i);
+            $articles->push($article);
+            $this->pageEvidence($article);
+        }
+        $this->assertSame($small, $count($articles));
+    }
+
 }
+
