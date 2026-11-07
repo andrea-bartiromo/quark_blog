@@ -112,8 +112,9 @@ class TrustKnowledgeSummaryComponentTest extends TestCase
 
         $this->assertStringContainsString('Una risposta documentata.', $html);
         $this->assertSame(1, substr_count($html, 'Turing, 1950'));
-        $this->assertStringContainsString('href="#trust-source-1"', $html);
         $this->assertStringContainsString('id="trust-source-1"', $html);
+        $this->assertStringContainsString('href="https://example.org/turing"', $html);
+        $this->assertStringNotContainsString('href="#trust-source-1"', $html);
     }
 
     public function test_it_keeps_unstructured_sources_language_inside_the_prose(): void
