@@ -28,6 +28,19 @@
           <p>{{ $turingContext['answer_brief'] }}</p>
         </section>
 
+        <section class="trust-knowledge-preview__why" aria-labelledby="trust-why-title">
+          <div>
+            <p class="trust-knowledge-preview__section-label">Perché questa domanda conta</p>
+            <h2 id="trust-why-title">Un buon dialogo non risolve tutte le domande</h2>
+          </div>
+          <div class="trust-knowledge-preview__why-copy">
+            <p class="trust-knowledge-preview__proposal-label">Proposta editoriale da revisionare</p>
+            @foreach($turingContext['why_this_matters'] as $paragraph)
+              <p>{{ $paragraph }}</p>
+            @endforeach
+          </div>
+        </section>
+
         <figure class="trust-knowledge-preview__imitation-game" aria-labelledby="imitation-game-title">
           <div class="trust-knowledge-preview__figure-heading">
             <p class="trust-knowledge-preview__section-label">Schema esplicativo</p>
@@ -49,6 +62,19 @@
               <div><strong>Interlocutore B</strong><small>nascosto</small></div>
             </div>
           </div>
+          <div class="trust-knowledge-preview__reading-guide" aria-labelledby="trust-reading-guide-title">
+            <h3 id="trust-reading-guide-title">Come leggere lo schema</h3>
+            <div>
+              <section>
+                <p class="trust-knowledge-preview__reading-guide-label">Osserva</p>
+                <p>La qualità con cui uno scambio scritto può rendere difficile distinguere i partecipanti.</p>
+              </section>
+              <section>
+                <p class="trust-knowledge-preview__reading-guide-label">Non decide da solo</p>
+                <p>Se quella prestazione equivalga a pensiero, comprensione o coscienza.</p>
+              </section>
+            </div>
+          </div>
           <figcaption>Rappresentazione concettuale contemporanea: il valutatore riceve soltanto messaggi scritti e non vede gli interlocutori. Non è una fotografia né una ricostruzione storica del gioco dell’imitazione di Turing.</figcaption>
           <p class="sr-only">Equivalente testuale dello schema: un valutatore pone domande per iscritto a due interlocutori nascosti e riceve soltanto risposte scritte; il diagramma non afferma che questa procedura misuri pensiero, comprensione o coscienza.</p>
         </figure>
@@ -67,6 +93,7 @@
         :consenso="$statement->consenso"
         :incertezza="$statement->incertezza"
         :cosa-manca="$statement->cosa_manca"
+        :editorial-notes="$turingContext['section_notes'] ?? []"
       />
 
       @if($turingContext && $deepDives->isNotEmpty())
@@ -193,11 +220,45 @@
     line-height: 1.75;
   }
 
+  .trust-knowledge-preview__why,
   .trust-knowledge-preview__imitation-game,
   .trust-knowledge-preview__misconception,
   .trust-knowledge-preview__deep-dives,
   .trust-knowledge-preview__transparency {
     margin: 1.25rem 0;
+  }
+
+  .trust-knowledge-preview__why {
+    display: grid;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    grid-template-columns: minmax(14rem, .8fr) minmax(0, 1.2fr);
+    padding: clamp(1.15rem, 2.5vw, 1.75rem) 0;
+  }
+
+  .trust-knowledge-preview__why h2 {
+    margin: 0;
+  }
+
+  .trust-knowledge-preview__why-copy {
+    border-left: 2px solid #99f6e4;
+    padding-left: 1rem;
+  }
+
+  .trust-knowledge-preview__why-copy p {
+    line-height: 1.72;
+    margin: 0 0 .8rem;
+  }
+
+  .trust-knowledge-preview__why-copy p:last-child {
+    margin-bottom: 0;
+  }
+
+  .trust-knowledge-preview__proposal-label {
+    color: var(--color-primary, #0f766e);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
   }
 
   .trust-knowledge-preview__imitation-game {
@@ -287,6 +348,51 @@
     display: grid;
     gap: .75rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trust-knowledge-preview__reading-guide {
+    border-top: 1px solid #dbe5ea;
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+  }
+
+  .trust-knowledge-preview__reading-guide h3 {
+    font-size: 1rem;
+    margin: 0 0 .75rem;
+  }
+
+  .trust-knowledge-preview__reading-guide > div {
+    display: grid;
+    gap: .75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trust-knowledge-preview__reading-guide section {
+    background: #fff;
+    border-radius: .65rem;
+    padding: .85rem;
+  }
+
+  .trust-knowledge-preview__reading-guide section:last-child {
+    background: #fff7ed;
+  }
+
+  .trust-knowledge-preview__reading-guide p {
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  .trust-knowledge-preview__reading-guide-label {
+    color: #0f766e;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .07em;
+    margin-bottom: .25rem !important;
+    text-transform: uppercase;
+  }
+
+  .trust-knowledge-preview__reading-guide section:last-child .trust-knowledge-preview__reading-guide-label {
+    color: #9a3412;
   }
 
   .trust-knowledge-preview__diagram-hidden > div {
@@ -403,9 +509,15 @@
 
   @media (max-width: 700px) {
     .trust-knowledge-preview__brief,
+    .trust-knowledge-preview__why,
     .trust-knowledge-preview__imitation-diagram,
-    .trust-knowledge-preview__deep-dive-grid {
+    .trust-knowledge-preview__deep-dive-grid,
+    .trust-knowledge-preview__reading-guide > div {
       grid-template-columns: 1fr;
+    }
+
+    .trust-knowledge-preview__why-copy {
+      padding-left: .85rem;
     }
 
     .trust-knowledge-preview__diagram-messages {
