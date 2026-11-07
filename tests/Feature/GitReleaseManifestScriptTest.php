@@ -132,8 +132,8 @@ class GitReleaseManifestScriptTest extends TestCase
 
         $this->assertSame([
             "app\tapp/Config.php",
-            "app\tcss/new-feature.css",
-            "app\tcss/site.css",
+            "app\tpublic/css/new-feature.css",
+            "app\tpublic/css/site.css",
             "public\tcss/new-feature.css",
             "public\tcss/site.css",
         ], $lines);
@@ -169,9 +169,9 @@ class GitReleaseManifestScriptTest extends TestCase
         sort($lines);
 
         $this->assertSame([
-            "app\tcss/added.css",
-            "app\tcss/deleted.css",
-            "app\tcss/modified.css",
+            "app\tpublic/css/added.css",
+            "app\tpublic/css/deleted.css",
+            "app\tpublic/css/modified.css",
             "public\tcss/added.css",
             "public\tcss/deleted.css",
             "public\tcss/modified.css",
@@ -203,7 +203,7 @@ class GitReleaseManifestScriptTest extends TestCase
         $output = $process->getOutput();
 
         $this->assertStringNotContainsString('"', $output, 'Git must never be allowed to C-quote a path into the manifest — the quoted spelling does not exist on disk.');
-        $this->assertStringContainsString("app\tcss/caff\xc3\xa8.css", $output);
+        $this->assertStringContainsString("app\tpublic/css/caff\xc3\xa8.css", $output);
         $this->assertStringContainsString("public\tcss/caff\xc3\xa8.css", $output);
     }
 
@@ -361,6 +361,126 @@ class GitReleaseManifestScriptTest extends TestCase
         $this->assertSame("old-config\n", File::get($this->repo.'/app/Config.php'));
         $this->assertSame("old-css\n", File::get($publicRoot.'/css/site.css'));
         $this->assertFileDoesNotExist($publicRoot.'/css/new-feature.css', 'A file added by the release must be removed on rollback, not left behind.');
+    }
+
+    /**
+     * This fixture mirrors the complete runtime classification of the
+     * 07359096 -> 9a4f09e6 release. It deliberately includes docs/ and
+     * tests/ changes because a release audit must see them, while the
+     * executable TSV passed to selective-deploy-backup.sh must not contain
+     * entries that the backup policy correctly rejects.
+     */
+    public function test_the_07359096_to_9a4f09e6_release_fixture_is_consumable_and_maps_all_three_roots(): void
+    {
+        foreach ([
+            'app/Http/Controllers/Admin/SeasonalThemeController.php',
+            'app/Http/Controllers/Admin/TrustKnowledgeStatementController.php',
+            'app/Http/Middleware/PreventSeasonalThemePreviewCaching.php',
+            'app/Models/SeasonalTheme.php',
+            'app/Services/SeasonalThemeResolver.php',
+            'app/Support/TrustKnowledgeSourcePresenter.php',
+            'bootstrap/app.php',
+            'database/migrations/2026_11_05_120000_create_seasonal_themes_table.php',
+            'resources/views/admin/seasonal-themes/index.blade.php',
+            'resources/views/admin/trust-knowledge/preview.blade.php',
+            'resources/views/components/trust-knowledge-summary.blade.php',
+            'resources/views/layouts/app.blade.php',
+            'resources/views/layouts/partials/head.blade.php',
+            'routes/web.php',
+            'public/css/seasonal-theme-christmas.css',
+            'docs/SEASONAL_THEMES.md',
+            'docs/audits/2026-11-cwv-baseline.md',
+            'tests/Feature/ScheduledSeasonalThemeTest.php',
+        ] as $path) {
+            File::ensureDirectoryExists(dirname($this->repo.'/'.$path));
+            File::put($this->repo.'/'.$path, "before\n");
+        }
+        $from = $this->commit('07359096 fixture');
+
+        foreach ([
+            'app/Http/Controllers/Admin/SeasonalThemeController.php',
+            'app/Http/Controllers/Admin/TrustKnowledgeStatementController.php',
+            'app/Http/Middleware/PreventSeasonalThemePreviewCaching.php',
+            'app/Models/SeasonalTheme.php',
+            'app/Services/SeasonalThemeResolver.php',
+            'app/Support/TrustKnowledgeSourcePresenter.php',
+            'bootstrap/app.php',
+            'database/migrations/2026_11_05_120000_create_seasonal_themes_table.php',
+            'resources/views/admin/seasonal-themes/index.blade.php',
+            'resources/views/admin/trust-knowledge/preview.blade.php',
+            'resources/views/components/trust-knowledge-summary.blade.php',
+            'resources/views/layouts/app.blade.php',
+            'resources/views/layouts/partials/head.blade.php',
+            'routes/web.php',
+            'public/css/seasonal-theme-christmas.css',
+            'docs/SEASONAL_THEMES.md',
+            'docs/audits/2026-11-cwv-baseline.md',
+            'tests/Feature/ScheduledSeasonalThemeTest.php',
+        ] as $path) {
+            File::put($this->repo.'/'.$path, "after\n");
+        }
+        $to = $this->commit('9a4f09e6 fixture');
+
+        $process = $this->runManifest($from, $to);
+
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
+        $output = $process->getOutput();
+
+        $this->assertStringContainsString("app\tapp/Services/SeasonalThemeResolver.php", $output);
+        $this->assertStringContainsString("app\tpublic/css/seasonal-theme-christmas.css", $output);
+        $this->assertStringContainsString("public\tcss/seasonal-theme-christmas.css", $output);
+        $this->assertStringContainsString("# excluded\tdocs/SEASONAL_THEMES.md", $output);
+        $this->assertStringContainsString("# excluded\ttests/Feature/ScheduledSeasonalThemeTest.php", $output);
+
+        $manifestPath = $this->repo.'-release-manifest.tsv';
+        $appRoot = $this->repo.'-app-root';
+        $publicRoot = $this->repo.'-public-root';
+        $backupRoot = $this->repo.'-backup-root';
+        $this->extraPaths = [...$this->extraPaths, $manifestPath, $appRoot, $publicRoot, $backupRoot];
+
+        File::ensureDirectoryExists($appRoot.'/public/css');
+        File::ensureDirectoryExists($publicRoot.'/css');
+        File::ensureDirectoryExists($backupRoot);
+        File::put($appRoot.'/public/css/seasonal-theme-christmas.css', "old app css\n");
+        File::put($publicRoot.'/css/seasonal-theme-christmas.css', "old served css\n");
+        File::put($publicRoot.'/assets/img/uploaded-media.webp', "untracked media\n");
+        File::put($manifestPath, $output);
+
+        $backup = new Process([
+            'bash', base_path('scripts/selective-deploy-backup.sh'), 'backup',
+            '--manifest', $manifestPath,
+            '--app-root', $appRoot,
+            '--public-root', $publicRoot,
+            '--backup-root', $backupRoot,
+            '--previous-sha', $from,
+            '--target-sha', $to,
+        ]);
+        $backup->mustRun();
+        $backupDir = trim($backup->getOutput());
+
+        $this->assertFileExists($backupDir.'/files/app/public/css/seasonal-theme-christmas.css');
+        $this->assertFileExists($backupDir.'/files/public/css/seasonal-theme-christmas.css');
+        $this->assertFileDoesNotExist($backupDir.'/files/app/docs/SEASONAL_THEMES.md');
+        $this->assertFileDoesNotExist($backupDir.'/files/app/tests/Feature/ScheduledSeasonalThemeTest.php');
+
+        File::put($appRoot.'/public/css/seasonal-theme-christmas.css', "target app css\n");
+        File::put($publicRoot.'/css/seasonal-theme-christmas.css', "target served css\n");
+
+        $rollback = new Process([
+            'bash', base_path('scripts/selective-deploy-backup.sh'), 'rollback',
+            '--backup-dir', $backupDir,
+            '--app-root', $appRoot,
+            '--public-root', $publicRoot,
+        ]);
+        $rollback->mustRun();
+
+        $this->assertSame("old app css\n", File::get($appRoot.'/public/css/seasonal-theme-christmas.css'));
+        $this->assertSame("old served css\n", File::get($publicRoot.'/css/seasonal-theme-christmas.css));
+        $this->assertSame(
+            "untracked media\n",
+            File::get($publicRoot.'/assets/img/uploaded-media.webp'),
+            'The release manifest must never delete or overwrite untracked media outside its explicit entries.'
+        );
     }
 
     private function ensureSymlinkSupported(): void
