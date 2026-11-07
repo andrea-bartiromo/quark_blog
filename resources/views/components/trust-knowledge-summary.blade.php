@@ -4,6 +4,7 @@
     'consenso',
     'incertezza',
     'cosaManca' => null,
+    'editorialNotes' => [],
 ])
 
 @php
@@ -32,6 +33,9 @@
         <h2 id="trust-consensus-title">Cosa sappiamo</h2>
       </div>
     </div>
+    @if(filled($editorialNotes['consenso'] ?? null))
+      <p class="trust-knowledge-summary__editorial-note"><span>Proposta editoriale da revisionare</span>{{ $editorialNotes['consenso'] }}</p>
+    @endif
     <p class="trust-knowledge-summary__prose">{!! $presenter::prose($sections['consenso']['body'], $sources) !!}</p>
   </section>
 
@@ -43,6 +47,9 @@
         <h2 id="trust-uncertainty-title">Cosa resta discusso</h2>
       </div>
     </div>
+    @if(filled($editorialNotes['incertezza'] ?? null))
+      <p class="trust-knowledge-summary__editorial-note"><span>Proposta editoriale da revisionare</span>{{ $editorialNotes['incertezza'] }}</p>
+    @endif
     <p class="trust-knowledge-summary__prose">{!! $presenter::prose($sections['incertezza']['body'], $sources) !!}</p>
   </section>
 
@@ -55,6 +62,9 @@
         <h2 id="trust-missing-title">Cosa manca</h2>
       </div>
     </div>
+    @if(filled($editorialNotes['cosaManca'] ?? null))
+      <p class="trust-knowledge-summary__editorial-note"><span>Proposta editoriale da revisionare</span>{{ $editorialNotes['cosaManca'] }}</p>
+    @endif
     <p class="trust-knowledge-summary__prose">{!! $presenter::prose($sections['cosaManca']['body'], $sources) !!}</p>
   </section>
   @endif
@@ -152,6 +162,26 @@
 
   .trust-knowledge-summary__heading h2 {
     margin: 0;
+  }
+
+  .trust-knowledge-summary__editorial-note {
+    background: #f8fafc;
+    border-left: 2px solid #cbd5e1;
+    color: var(--text-muted, #475569);
+    font-size: .94rem;
+    line-height: 1.65;
+    margin: 0 0 .9rem;
+    padding: .65rem .8rem;
+  }
+
+  .trust-knowledge-summary__editorial-note span {
+    color: var(--color-primary, #0f766e);
+    display: block;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    margin-bottom: .25rem;
+    text-transform: uppercase;
   }
 
   .trust-knowledge-summary__prose {
