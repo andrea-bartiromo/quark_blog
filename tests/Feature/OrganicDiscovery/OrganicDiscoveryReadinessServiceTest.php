@@ -135,6 +135,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
             'import_batch' => 'batch-1',
             'imported_at' => now(),
         ]);
+        $this->recordQueryCoverage('batch-1');
 
         $row = $this->service()->forArticle($article);
 
@@ -434,6 +435,7 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
             'period_start' => '2026-07-01', 'period_end' => '2026-07-31',
             'device' => 'all', 'import_batch' => 'old-query', 'imported_at' => now(),
         ]);
+        $this->recordQueryCoverage('old-query');
         $this->pageEvidence($article, ['page_url' => 'https://kairus.test/']);
 
         $result = app(SearchConsoleArticleEvidenceService::class)->forArticles(collect([$article]));
@@ -468,6 +470,67 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
             $this->pageEvidence($article);
         }
         $this->assertSame($small, $count($articles));
+    }
+
+    private function recordQueryCoverage(string $batch, ?string $property = null): void
+    {
+        $row = SearchConsoleQuery::where('import_batch', $batch)->firstOrFail();
+        app(\App\Services\SearchConsole\SearchConsoleImportCoverageService::class)->record([
+            'property' => $property ?? app(\App\Services\SearchConsole\SearchConsoleImportCoverageService::class)->resolveProperty(null),
+            'period_start' => $row->period_start,
+            'period_end' => $row->period_end,
+            'report_type' => 'query_page',
+            'row_count' => 1,
+            'matched_count' => 1,
+            'unmatched_count' => 0,
+            'pages_observed_count' => 1,
+            'import_batch' => $batch,
+            'device' => $row->device,
+        ]);
+    }
+
+    public function test_foreign_query_batch_cannot_displace_current_property_page_period(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $article = $this->readyArticle('property-period-evidence');
+        $this->pageEvidence($article);
+        SearchConsoleQuery::create([
+            'query' => 'foreign query', 'page_url' => '', 'article_id' => $article->id,
+            'clicks' => 1, 'impressions' => 2, 'ctr' => 0.5, 'position' => 1,
+            'period_start' => '2026-09-01', 'period_end' => '2026-09-30',
+            'device' => 'all', 'import_batch' => 'foreign-query', 'imported_at' => now(),
+        ]);
+        $this->recordQueryCoverage('foreign-query', 'https://other.test');
+
+        $result = app(SearchConsoleArticleEvidenceService::class)->forArticles(collect([$article]));
+
+        $this->assertSame('2026-08-07', $result['period']['period_end']);
+        $this->assertSame(['page_only'], $result['by_article']->get($article->id));
+    }
+
+    public function test_query_evidence_requires_matching_property_batch_period_and_device_coverage(): void
+    {
+        config(['app.url' => 'https://kairus.test', 'search-console.default_property' => null]);
+        $article = $this->readyArticle('property-batch-evidence');
+        SearchConsoleQuery::create([
+            'query' => 'observed query', 'page_url' => '', 'article_id' => $article->id,
+            'clicks' => 1, 'impressions' => 2, 'ctr' => 0.5, 'position' => 1,
+            'period_start' => '2026-08-01', 'period_end' => '2026-08-07',
+            'device' => 'all', 'import_batch' => 'scoped-query', 'imported_at' => now(),
+        ]);
+        $resolver = app(SearchConsoleArticleEvidenceService::class);
+        $this->assertTrue($resolver->forArticles(collect([$article]))['by_article']->isEmpty());
+        $this->recordQueryCoverage('scoped-query', 'https://other.test');
+        $this->assertTrue($resolver->forArticles(collect([$article]))['by_article']->isEmpty());
+        \App\Models\SearchConsoleImportCoverage::query()->delete();
+        $this->recordQueryCoverage('scoped-query');
+        $coverage = \App\Models\SearchConsoleImportCoverage::firstOrFail();
+        $coverage->update(['device' => 'mobile']);
+        $this->assertTrue($resolver->forArticles(collect([$article]))['by_article']->isEmpty());
+        $coverage->update(['device' => 'all', 'period_end' => '2026-08-08']);
+        $this->assertTrue($resolver->forArticles(collect([$article]))['by_article']->isEmpty());
+        $coverage->update(['period_end' => '2026-08-07']);
+        $this->assertSame(['query_page'], $resolver->forArticles(collect([$article]))['by_article']->get($article->id));
     }
 
 }

@@ -4,6 +4,7 @@ namespace App\Services\OrganicDiscovery;
 
 use App\Models\Article;
 use App\Models\ArticleSlugRedirect;
+use App\Models\SearchConsoleImportCoverage;
 use App\Models\SearchConsolePage;
 use App\Models\SearchConsoleQuery;
 use App\Services\SearchConsole\SearchConsoleImportCoverageService;
@@ -20,11 +21,24 @@ class SearchConsoleArticleEvidenceService
      */
     public function forArticles(Collection $articles): array
     {
-        $queries = SearchConsoleQuery::query()->where('device', SearchConsoleQuery::DEVICE_ALL);
+        $property = $this->coverage->resolveProperty(null);
+        // Query rows have no property column. Coverage supplies the verified
+        // batch/period/device ownership; unscoped legacy rows are not evidence.
+        $queries = SearchConsoleQuery::query()->where('device', SearchConsoleQuery::DEVICE_ALL)
+            ->whereIn('import_batch', SearchConsoleImportCoverage::query()
+                ->select('import_batch')
+                ->where('property', $property)
+                ->where('device', SearchConsoleQuery::DEVICE_ALL)
+                ->whereIn('report_type', [
+                    SearchConsoleImportCoverage::REPORT_TYPE_QUERY_ONLY,
+                    SearchConsoleImportCoverage::REPORT_TYPE_QUERY_PAGE,
+                ])
+                ->whereColumn('search_console_import_coverage.period_start', 'search_console_queries.period_start')
+                ->whereColumn('search_console_import_coverage.period_end', 'search_console_queries.period_end'));
         $pages = SearchConsolePage::query()
             ->where('device', SearchConsoleQuery::DEVICE_ALL)
             ->where('report_type', SearchConsolePage::REPORT_TYPE_PAGE_ONLY)
-            ->where('property', $this->coverage->resolveProperty(null));
+            ->where('property', $property);
 
         // Select one common latest interval. Never reuse older evidence when
         // a more recent aggregate export exists in either source.
