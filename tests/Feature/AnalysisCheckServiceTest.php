@@ -38,6 +38,7 @@ class AnalysisCheckServiceTest extends TestCase
         $stored = AnalysisCheckResult::query()->where('finding_key', 'seo|home')->latest('id')->firstOrFail();
         $this->assertTrue($stored->first_detected_at->equalTo($firstSeen));
         $this->assertNotNull($stored->last_detected_at);
+        $this->assertSame(false, AnalysisCheckRun::query()->latest('id')->firstOrFail()->options['external_http']);
     }
 
     public function test_an_inconclusive_or_changed_scope_domain_never_resolves_a_finding(): void
