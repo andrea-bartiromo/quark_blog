@@ -77,8 +77,9 @@
     @forelse($inconclusive as $item)
       <p>
         <strong>{{ $item['domain'] }}</strong> · {{ $item['finding_key'] }}:
-        registro storico da classificare. Non è una prova che l’URL sia ancora 404,
-        né una risoluzione tecnica; apri Salute pubblica per il contesto.
+        {{ $item['payload']['classification']['state'] ?? 'historical_unclassified' }} —
+        {{ $item['payload']['classification']['reason'] ?? 'Registro storico da classificare.' }}
+        Non è una prova che l’URL sia ancora 404, né una risoluzione tecnica; apri Salute pubblica per il contesto.
       </p>
     @empty
       <p>Nessun finding storico in attesa di classificazione.</p>
