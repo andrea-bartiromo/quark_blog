@@ -15,6 +15,8 @@ class AnalysisCheckResult extends Model
         'domain',
         'technical_state',
         'payload',
+        'first_detected_at',
+        'last_detected_at',
     ];
 
     protected function casts(): array
