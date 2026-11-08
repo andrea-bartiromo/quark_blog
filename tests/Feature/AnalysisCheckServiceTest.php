@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AnalysisCheckResult;
 use App\Models\AnalysisCheckRun;
 use App\Models\Article;
+use App\Models\AuditFindingStatus;
 use App\Models\User;
 use App\Services\Analysis\AnalysisCheckService;
 use App\Services\PublicPages\AuditFindingStatusService;
@@ -67,6 +68,27 @@ class AnalysisCheckServiceTest extends TestCase
 
         $this->assertNotContains('seo|missing-now', $report['comparison']['resolved']);
         $this->assertContains('seo|missing-now', $report['comparison']['unverified']);
+    }
+
+    public function test_it_never_overwrites_human_triage_or_its_reason(): void
+    {
+        AuditFindingStatus::create([
+            'finding_key' => 'seo|home',
+            'domain' => 'seo',
+            'status' => AuditFindingStatus::STATUS_IN_CARICO,
+            'reason' => 'Revisione assegnata alla redazione.',
+        ]);
+
+        (new AnalysisCheckService(
+            $this->publicHealthMock(['seo|home']),
+            Mockery::mock(AuditFindingStatusService::class),
+        ))->check(persist: true);
+
+        $this->assertDatabaseHas('audit_finding_statuses', [
+            'finding_key' => 'seo|home',
+            'status' => AuditFindingStatus::STATUS_IN_CARICO,
+            'reason' => 'Revisione assegnata alla redazione.',
+        ]);
     }
 
     public function test_a_failed_control_does_not_write_without_store_or_modify_editorial_data(): void
