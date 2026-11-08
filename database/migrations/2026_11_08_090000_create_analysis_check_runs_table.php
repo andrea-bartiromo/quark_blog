@@ -29,6 +29,8 @@ return new class extends Migration
             $table->string('finding_key', 600);
             $table->string('domain', 80);
             $table->string('technical_state', 24);
+            $table->timestamp('first_detected_at')->nullable();
+            $table->timestamp('last_detected_at')->nullable();
             $table->json('payload');
             $table->timestamps();
 
