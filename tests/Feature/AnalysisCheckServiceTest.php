@@ -105,6 +105,24 @@ class AnalysisCheckServiceTest extends TestCase
         $this->assertDatabaseHas('articles', ['id' => $article->id]);
     }
 
+    public function test_command_does_not_persist_without_store_and_can_return_json(): void
+    {
+        $service = Mockery::mock(AnalysisCheckService::class);
+        $service->shouldReceive('check')->once()->with(false)->andReturn([
+            'scope' => AnalysisCheckService::SCOPE,
+            'status' => AnalysisCheckRun::STATUS_COMPLETED,
+            'results' => [],
+            'comparison' => ['new' => [], 'persistent' => [], 'resolved' => [], 'unverified' => []],
+        ]);
+        $this->app->instance(AnalysisCheckService::class, $service);
+
+        $this->artisan('analisi:check --json')
+            ->expectsOutputToContain('"scope":"public_health_v1"')
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('analysis_check_runs', 0);
+    }
+
     public function test_only_an_editor_can_open_the_saved_maintenance_queue(): void
     {
         $this->get(route('admin.analysis-maintenance-queue'))->assertRedirect(route('login'));
