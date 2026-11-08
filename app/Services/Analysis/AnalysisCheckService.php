@@ -219,10 +219,8 @@ class AnalysisCheckService
         $previousByKey = $previous?->results->keyBy('finding_key') ?? collect();
         $previousControls = $previous?->controls ?? [];
 
-        return array_map(function (array $result) use ($previousByKey, $previousControls, $controls, $observedAt): array {
+        return array_map(function (array $result) use ($previousByKey, $observedAt): array {
             $prior = $previousByKey->get($result['finding_key']);
-            $comparable = $prior !== null && $this->isComparableDomain($result['domain'], $controls, $previousControls);
-
             $result['first_detected_at'] = $prior?->first_detected_at
                 ?? $prior?->created_at
                 ?? $observedAt;
