@@ -148,6 +148,29 @@ class PublicHealthDashboardControllerTest extends TestCase
         ]);
     }
 
+    public function test_editor_can_store_and_preserve_a_triage_reason(): void
+    {
+        $editor = $this->editor();
+
+        $this->actingAs($editor)->post(route('admin.public-health.update-status'), [
+            'domain' => 'seo',
+            'finding_key' => 'seo|home',
+            'status' => AuditFindingStatus::STATUS_IN_CARICO,
+            'reason' => 'Verificare dopo la prossima revisione.',
+        ])->assertRedirect();
+
+        $this->actingAs($editor)->post(route('admin.public-health.update-status'), [
+            'domain' => 'seo',
+            'finding_key' => 'seo|home',
+            'status' => AuditFindingStatus::STATUS_IN_CARICO,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('audit_finding_statuses', [
+            'finding_key' => 'seo|home',
+            'reason' => 'Verificare dopo la prossima revisione.',
+        ]);
+    }
+
     public function test_updating_a_finding_status_rejects_an_unknown_domain(): void
     {
         $this->actingAs($this->editor())->post(route('admin.public-health.update-status'), [
