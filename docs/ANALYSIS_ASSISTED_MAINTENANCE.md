@@ -25,7 +25,9 @@ php artisan analisi:check --previous
 
 Exit code: `0` per raccolta completata; `1` per controllo tecnico fallito,
 lock già occupato o nessun precedente con `--previous`. Un risultato
-`inconclusive` non è una risoluzione. Il lock impedisce due raccolte
+`inconclusive` non è una risoluzione. Se un controllo fallisce, il report
+conserva soltanto un messaggio tecnico generico e non espone dettagli
+dell'eccezione. Il lock impedisce due raccolte
 contemporanee dello stesso ambito.
 
 Senza `--store` non sono scritti snapshot, risultati diagnostici, triage,
@@ -75,9 +77,10 @@ motivazione.
 Il registro storico non prova che un URL sia ancora rotto. Senza HTTP, i suoi
 record restano inconcludenti e sono etichettati con evidenza locale:
 
-- `currently_reachable_local`: la policy locale espone già una categoria o
-  una risorsa statica è presente nel document root; non equivale a una nuova
-  verifica HTTP;
+- `public_by_local_policy`: una categoria è pubblicamente visibile secondo
+  la policy locale; non equivale a una verifica HTTP;
+- `local_asset_present`: una risorsa statica esiste nel document root locale;
+  non equivale a una verifica HTTP;
 - `expected_scheduled_category`: categoria attiva ma programmata nel futuro;
   il 404 è atteso e non richiede pubblicazione anticipata;
 - `currently_referenced`: lo stesso percorso compare nell’audit locale dei
