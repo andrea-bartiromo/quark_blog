@@ -21,6 +21,8 @@ class AnalysisCheckResult extends Model
     {
         return [
             'payload' => 'array',
+            'first_detected_at' => 'datetime',
+            'last_detected_at' => 'datetime',
         ];
     }
 
