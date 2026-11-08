@@ -103,6 +103,31 @@ class AnalysisCheckServiceTest extends TestCase
         $this->assertDatabaseCount('analysis_check_runs', 0);
     }
 
+    public function test_it_classifies_historic_404s_without_http_or_false_resolution(): void
+    {
+        \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-story', 'article_id' => Article::factory()->create()->id]);
+
+        $domains = collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)
+            ->mapWithKeys(fn (string $domain) => [$domain => ['flagged' => []]])
+            ->all();
+        $domains['not_found']['flagged'] = [
+            ['finding_key' => 'not_found|redirect', 'path' => '/articolo/old-story', 'findings' => ['historic']],
+            ['finding_key' => 'not_found|stray', 'path' => '/wp-login.php', 'findings' => ['historic']],
+            ['finding_key' => 'not_found|unknown', 'path' => '/legacy-page', 'findings' => ['historic']],
+        ];
+
+        $publicHealth = Mockery::mock(PublicHealthDashboardService::class);
+        $publicHealth->shouldReceive('snapshot')->once()->andReturn(['domains' => $domains]);
+
+        $report = (new AnalysisCheckService($publicHealth))->check();
+
+        $states = collect($report['results'])->pluck('payload.classification.state', 'finding_key');
+        $this->assertSame('historical_redirect_available', $states['not_found|redirect']);
+        $this->assertSame('stray_request', $states['not_found|stray']);
+        $this->assertSame('historical_unclassified', $states['not_found|unknown']);
+        $this->assertContains('not_found|redirect', $report['comparison']['unverified']);
+    }
+
     public function test_only_an_editor_can_open_the_saved_maintenance_queue(): void
     {
         $this->get(route('admin.analysis-maintenance-queue'))->assertRedirect(route('login'));
