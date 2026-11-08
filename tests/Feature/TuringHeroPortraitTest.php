@@ -18,6 +18,14 @@ class TuringHeroPortraitTest extends TestCase
 
         $this->assertFileExists(public_path('assets/img/turing/portraits/alan-turing-portrait.png'));
         $this->assertFileExists(public_path('assets/img/turing/portraits/alan-turing-portrait.webp'));
+        $this->assertSame(
+            'e47314c17edb3227d95e6fafda4aa2ccc63e45c0dd204ca58f7e8ce2cd163d01',
+            hash_file('sha256', public_path('assets/img/turing/portraits/alan-turing-portrait.png'))
+        );
+        $this->assertSame(
+            '6828ecc7c303cddb904e6d459e0f1402f50184e4c31c753d26e018c3f8b7d02f',
+            hash_file('sha256', public_path('assets/img/turing/portraits/alan-turing-portrait.webp'))
+        );
 
         $webpSize = getimagesize(public_path('assets/img/turing/portraits/alan-turing-portrait.webp'));
 
