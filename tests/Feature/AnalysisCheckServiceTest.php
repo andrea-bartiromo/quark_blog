@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AnalysisCheckResult;
 use App\Models\AnalysisCheckRun;
 use App\Models\Article;
+use App\Models\Category;
 use App\Models\AuditFindingStatus;
 use App\Models\User;
 use App\Services\Analysis\AnalysisCheckService;
@@ -108,6 +109,20 @@ class AnalysisCheckServiceTest extends TestCase
     {
         \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-story', 'article_id' => $this->article()->id]);
 
+        Category::query()->create([
+            'name' => 'Fisica',
+            'slug' => 'fisica',
+            'is_active' => true,
+            'status' => Category::STATUS_PUBLISHED,
+        ]);
+        Category::query()->create([
+            'name' => 'Categoria futura',
+            'slug' => 'categoria-futura',
+            'is_active' => true,
+            'status' => Category::STATUS_SCHEDULED,
+            'published_at' => now()->addYear(),
+        ]);
+
         $domains = collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)
             ->mapWithKeys(fn (string $domain) => [$domain => ['flagged' => []]])
             ->all();
@@ -115,6 +130,8 @@ class AnalysisCheckServiceTest extends TestCase
             ['finding_key' => 'not_found|redirect', 'path' => '/articolo/old-story', 'findings' => ['historic']],
             ['finding_key' => 'not_found|stray', 'path' => '/wp-login.php', 'findings' => ['historic']],
             ['finding_key' => 'not_found|unknown', 'path' => '/legacy-page', 'findings' => ['historic']],
+            ['finding_key' => 'not_found|public-category', 'path' => '/categoria/fisica', 'findings' => ['historic']],
+            ['finding_key' => 'not_found|scheduled-category', 'path' => '/categoria/categoria-futura', 'findings' => ['historic']],
         ];
 
         $publicHealth = Mockery::mock(PublicHealthDashboardService::class);
@@ -126,6 +143,8 @@ class AnalysisCheckServiceTest extends TestCase
         $this->assertSame('historical_redirect_available', $states['not_found|redirect']);
         $this->assertSame('stray_request', $states['not_found|stray']);
         $this->assertSame('historical_unclassified', $states['not_found|unknown']);
+        $this->assertSame('currently_reachable_local', $states['not_found|public-category']);
+        $this->assertSame('expected_scheduled_category', $states['not_found|scheduled-category']);
     }
 
     public function test_only_an_editor_can_open_the_saved_maintenance_queue(): void
