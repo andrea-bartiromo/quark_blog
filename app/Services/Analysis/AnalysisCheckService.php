@@ -5,6 +5,7 @@ namespace App\Services\Analysis;
 use App\Models\AnalysisCheckResult;
 use App\Models\AnalysisCheckRun;
 use App\Models\AuditFindingStatus;
+use App\Models\Category;
 use App\Models\ArticleSlugRedirect;
 use App\Services\PublicPages\PublicHealthDashboardService;
 use Illuminate\Support\Arr;
@@ -267,6 +268,8 @@ class AnalysisCheckService
             ->unique()
             ->values();
 
+        $categoryStates = $this->categoryStatesForPaths($notFoundRows);
+
         $redirects = ArticleSlugRedirect::query()
             ->whereIn('old_slug', $redirectableSlugs)
             ->pluck('old_slug')
@@ -278,9 +281,20 @@ class AnalysisCheckService
             ->map(fn (string $path) => '/'.ltrim($path, '/'))
             ->flip();
 
-        return collect($notFoundRows)->mapWithKeys(function (array $row) use ($redirects, $currentInternalPaths): array {
+        return collect($notFoundRows)->mapWithKeys(function (array $row) use ($categoryStates, $redirects, $currentInternalPaths): array {
             $path = '/'.ltrim((string) ($row['path'] ?? ''), '/');
             $slug = $this->articleSlugFromPath($path);
+
+            if (isset($categoryStates[$path])) {
+                return [$row['finding_key'] => $categoryStates[$path]];
+            }
+
+            if ($this->isPublicStaticAsset($path)) {
+                return [$row['finding_key'] => [
+                    'state' => 'currently_reachable_local',
+                    'reason' => 'La risorsa statica esiste nel document root locale; il record resta storico finché non viene svolta una verifica HTTP separata.',
+                ]];
+            }
 
             if ($currentInternalPaths->has($path)) {
                 return [$row['finding_key'] => [
@@ -308,6 +322,70 @@ class AnalysisCheckService
                 'reason' => 'Registro storico senza prova locale di riferimento attuale o di richiesta estranea.',
             ]];
         })->all();
+    }
+
+    /**
+     * @param list<array<string,mixed>> $rows
+     * @return array<string,array{state:string,reason:string}>
+     */
+    private function categoryStatesForPaths(array $rows): array
+    {
+        $slugs = collect($rows)
+            ->map(fn (array $row) => $this->categorySlugFromPath((string) ($row['path'] ?? '')))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($slugs->isEmpty()) {
+            return [];
+        }
+
+        return Category::query()
+            ->whereIn('slug', $slugs)
+            ->get(['slug', 'status', 'is_active', 'published_at'])
+            ->mapWithKeys(function (Category $category): array {
+                $path = '/categoria/'.$category->slug;
+
+                if ($category->isPubliclyVisible()) {
+                    return [$path => [
+                        'state' => 'currently_reachable_local',
+                        'reason' => 'La categoria è pubblicamente visibile secondo la policy locale; il record 404 resta storico.',
+                    ]];
+                }
+
+                if ($category->status === Category::STATUS_SCHEDULED
+                    && $category->is_active
+                    && $category->published_at?->isFuture()) {
+                    return [$path => [
+                        'state' => 'expected_scheduled_category',
+                        'reason' => 'Categoria programmata per il futuro: il 404 attuale è atteso e non richiede pubblicazione anticipata.',
+                    ]];
+                }
+
+                return [$path => [
+                    'state' => 'historical_unclassified',
+                    'reason' => 'La categoria non è pubblicamente visibile; serve una decisione editoriale esplicita.',
+                ]];
+            })
+            ->all();
+    }
+
+    private function categorySlugFromPath(string $path): ?string
+    {
+        if (preg_match('~^/categoria/([^/?#]+)$~', $path, $matches) !== 1) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
+    private function isPublicStaticAsset(string $path): bool
+    {
+        if (! str_starts_with($path, '/assets/img/') || str_contains($path, '..')) {
+            return false;
+        }
+
+        return is_file(public_path(ltrim($path, '/')));
     }
 
     private function articleSlugFromPath(string $path): ?string
