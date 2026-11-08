@@ -312,7 +312,7 @@ class AnalysisCheckService
 
     private function articleSlugFromPath(string $path): ?string
     {
-        if (preg_match('#^/articolo/([^/?#]+)$#', $path, $matches) !== 1) {
+        if (preg_match('~^/articolo/([^/?#]+)$~', $path, $matches) !== 1) {
             return null;
         }
 
