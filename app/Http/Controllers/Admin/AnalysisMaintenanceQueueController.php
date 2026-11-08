@@ -28,23 +28,40 @@ class AnalysisMaintenanceQueueController extends Controller
             ->get()
             ->keyBy('finding_key');
 
-        $technical = collect($latest?->results ?? [])
-            ->filter(fn ($result) => $result->technical_state === 'detected')
+        $results = collect($latest?->results ?? [])
             ->map(fn ($result) => [
                 'finding_key' => $result->finding_key,
                 'domain' => $result->domain,
                 'payload' => $result->payload,
+                'first_detected_at' => $result->first_detected_at,
+                'last_detected_at' => $result->last_detected_at,
+                'technical_state' => $result->technical_state,
                 'triage' => $triage->get($result->finding_key),
-            ])
+            ]);
+
+        $optionalImprovements = $results
+            ->filter(fn (array $item) => $item['technical_state'] === 'detected'
+                && ($item['payload']['severity'] ?? null) === 'MEDIUM')
+            ->values();
+
+        $technical = $results
+            ->filter(fn (array $item) => $item['technical_state'] === 'detected'
+                && ($item['payload']['severity'] ?? null) !== 'MEDIUM')
             ->values();
 
         $incomplete = collect($latest?->controls ?? [])
             ->filter(fn (array $control) => $control['status'] !== 'completed')
             ->all();
 
+        $inconclusive = $results
+            ->filter(fn (array $item) => $item['technical_state'] === 'inconclusive')
+            ->values();
+
         return view('admin.analysis-maintenance-queue.index', [
             'latest' => $latest,
             'technical' => $technical,
+            'optionalImprovements' => $optionalImprovements,
+            'inconclusive' => $inconclusive,
             'editorialTasks' => ArticleMaintenanceTask::query()
                 ->pending()
                 ->with('article:id,title,slug')
