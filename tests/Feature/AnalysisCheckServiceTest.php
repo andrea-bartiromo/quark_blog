@@ -30,6 +30,7 @@ class AnalysisCheckServiceTest extends TestCase
             $this->publicHealthMock(['seo|home', 'seo|new', 'not_found|historic']),
         ))->check(persist: true);
 
+        $this->assertArrayNotHasKey('public_health', $report['controls'], json_encode($report));
         $this->assertSame(['seo|new'], $report['comparison']['new']);
         $this->assertSame(['seo|home'], $report['comparison']['persistent']);
         $this->assertSame(['seo|resolved'], $report['comparison']['resolved']);
@@ -122,6 +123,7 @@ class AnalysisCheckServiceTest extends TestCase
 
         $report = (new AnalysisCheckService($publicHealth))->check();
 
+        $this->assertArrayNotHasKey('public_health', $report['controls'], json_encode($report));
         $states = collect($report['results'])->pluck('payload.classification.state', 'finding_key');
         $this->assertSame('historical_redirect_available', $states['not_found|redirect']);
         $this->assertSame('stray_request', $states['not_found|stray']);
