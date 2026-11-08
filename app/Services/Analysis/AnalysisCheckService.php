@@ -5,6 +5,7 @@ namespace App\Services\Analysis;
 use App\Models\AnalysisCheckResult;
 use App\Models\AnalysisCheckRun;
 use App\Models\AuditFindingStatus;
+use App\Models\ArticleSlugRedirect;
 use App\Services\PublicPages\PublicHealthDashboardService;
 use Illuminate\Support\Arr;
 use Throwable;
@@ -34,8 +35,19 @@ class AnalysisCheckService
         try {
             $snapshot = $this->publicHealth->snapshot();
 
+            $notFoundClassifications = $this->classifyNotFoundRows(
+                $snapshot['domains']['not_found']['flagged'] ?? [],
+                $snapshot['domains']['links']['flagged'] ?? [],
+            );
+
             foreach (PublicHealthDashboardService::REAL_DOMAIN_KEYS as $domain) {
                 foreach ($snapshot['domains'][$domain]['flagged'] ?? [] as $row) {
+                    if ($domain === 'not_found') {
+                        $row['classification'] = $notFoundClassifications[$row['finding_key']] ?? [
+                            'state' => 'historical_unclassified',
+                            'reason' => 'Nessuna prova locale di riferimento attuale, redirect o richiesta estranea.',
+                        ];
+                    }
                     $results[] = [
                         'finding_key' => $row['finding_key'],
                         'domain' => $domain,
@@ -235,6 +247,82 @@ class AnalysisCheckService
             ->latest('completed_at')
             ->with('results')
             ->first();
+    }
+
+    /**
+     * Classifies historic 404 rows with evidence already available locally.
+     *
+     * This never performs HTTP verification and therefore never turns an
+     * historic path into a technically resolved finding.
+     *
+     * @param list<array<string,mixed>> $notFoundRows
+     * @param list<array<string,mixed>> $linkRows
+     * @return array<string,array{state:string,reason:string}>
+     */
+    private function classifyNotFoundRows(array $notFoundRows, array $linkRows): array
+    {
+        $redirectableSlugs = collect($notFoundRows)
+            ->map(fn (array $row) => $this->articleSlugFromPath((string) ($row['path'] ?? '')))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $redirects = ArticleSlugRedirect::query()
+            ->whereIn('old_slug', $redirectableSlugs)
+            ->pluck('old_slug')
+            ->flip();
+
+        $currentInternalPaths = collect($linkRows)
+            ->map(fn (array $row) => parse_url((string) ($row['url'] ?? ''), PHP_URL_PATH))
+            ->filter()
+            ->map(fn (string $path) => '/'.ltrim($path, '/'))
+            ->flip();
+
+        return collect($notFoundRows)->mapWithKeys(function (array $row) use ($redirects, $currentInternalPaths): array {
+            $path = '/'.ltrim((string) ($row['path'] ?? ''), '/');
+            $slug = $this->articleSlugFromPath($path);
+
+            if ($currentInternalPaths->has($path)) {
+                return [$row['finding_key'] => [
+                    'state' => 'currently_referenced',
+                    'reason' => 'Lo stesso percorso compare nel controllo locale dei collegamenti interni.',
+                ]];
+            }
+
+            if ($slug !== null && $redirects->has($slug)) {
+                return [$row['finding_key'] => [
+                    'state' => 'historical_redirect_available',
+                    'reason' => 'Il vecchio slug è gestito localmente da un redirect; il record resta storico, non una nuova verifica HTTP.',
+                ]];
+            }
+
+            if ($this->isStrayRequestPath($path)) {
+                return [$row['finding_key'] => [
+                    'state' => 'stray_request',
+                    'reason' => 'Il percorso corrisponde a una firma esplicita di richiesta estranea; non viene ignorato automaticamente.',
+                ]];
+            }
+
+            return [$row['finding_key'] => [
+                'state' => 'historical_unclassified',
+                'reason' => 'Registro storico senza prova locale di riferimento attuale o di richiesta estranea.',
+            ]];
+        })->all();
+    }
+
+    private function articleSlugFromPath(string $path): ?string
+    {
+        if (preg_match('#^/articolo/([^/?#]+)$#', $path, $matches) !== 1) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
+    private function isStrayRequestPath(string $path): bool
+    {
+        return in_array($path, ['/.env', '/.git/config', '/wp-login.php', '/xmlrpc.php'], true)
+            || str_starts_with($path, '/wp-admin/');
     }
 
     private function domainScope(string $domain): string
