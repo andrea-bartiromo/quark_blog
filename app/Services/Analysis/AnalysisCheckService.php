@@ -94,7 +94,7 @@ class AnalysisCheckService
             : AnalysisCheckRun::STATUS_COMPLETED;
         $observedAt = now();
 
-        $results = $this->withObservationDates($results, $controls, $previous, $observedAt);
+        $results = $this->withObservationDates($results, $previous, $observedAt);
 
         $report = [
             'scope' => self::SCOPE,
@@ -211,10 +211,9 @@ class AnalysisCheckService
 
     /**
      * @param list<array<string,mixed>> $results
-     * @param array<string,array<string,mixed>> $controls
      * @return list<array<string,mixed>>
      */
-    private function withObservationDates(array $results, array $controls, ?AnalysisCheckRun $previous, mixed $observedAt): array
+    private function withObservationDates(array $results, ?AnalysisCheckRun $previous, mixed $observedAt): array
     {
         $previousByKey = $previous?->results->keyBy('finding_key') ?? collect();
         $previousControls = $previous?->controls ?? [];
