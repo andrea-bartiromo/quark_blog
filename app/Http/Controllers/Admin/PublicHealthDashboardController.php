@@ -69,7 +69,7 @@ class PublicHealthDashboardController extends Controller
             $validated['finding_key'],
             $validated['status'],
             $request->user(),
-            $validated['reason'] ?? null,
+            filled($validated['reason'] ?? null) ? $validated['reason'] : null,
         );
 
         return back()->with('status', 'Stato aggiornato.');
