@@ -83,6 +83,11 @@ class AnalysisCheckServiceTest extends TestCase
         $report = (new AnalysisCheckService($publicHealth))->check();
 
         $this->assertSame(AnalysisCheckRun::STATUS_INCOMPLETE, $report['status']);
+        $this->assertSame(
+            'Il controllo non è stato completato per un errore tecnico; i dettagli non sono inclusi nel report.',
+            $report['controls']['public_health']['limit']
+        );
+        $this->assertStringNotContainsString('database unavailable', $report['controls']['public_health']['limit']);
         $this->assertDatabaseCount('analysis_check_runs', 0);
         $this->assertDatabaseHas('articles', ['id' => $article->id]);
     }
@@ -143,7 +148,7 @@ class AnalysisCheckServiceTest extends TestCase
         $this->assertSame('historical_redirect_available', $states['not_found|redirect']);
         $this->assertSame('stray_request', $states['not_found|stray']);
         $this->assertSame('historical_unclassified', $states['not_found|unknown']);
-        $this->assertSame('currently_reachable_local', $states['not_found|public-category']);
+        $this->assertSame('public_by_local_policy', $states['not_found|public-category']);
         $this->assertSame('expected_scheduled_category', $states['not_found|scheduled-category']);
     }
 
