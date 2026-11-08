@@ -74,7 +74,7 @@ class AnalysisCheckServiceTest extends TestCase
 
     public function test_a_failed_control_does_not_write_without_store_or_modify_editorial_data(): void
     {
-        $article = Article::factory()->create();
+        $article = $this->article();
 
         $publicHealth = Mockery::mock(PublicHealthDashboardService::class);
         $publicHealth->shouldReceive('snapshot')->once()->andThrow(new \RuntimeException('database unavailable'));
@@ -106,7 +106,7 @@ class AnalysisCheckServiceTest extends TestCase
 
     public function test_it_classifies_historic_404s_without_http_or_false_resolution(): void
     {
-        \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-story', 'article_id' => Article::factory()->create()->id]);
+        \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-story', 'article_id' => $this->article()->id]);
 
         $domains = collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)
             ->mapWithKeys(fn (string $domain) => [$domain => ['flagged' => []]])
@@ -134,12 +134,25 @@ class AnalysisCheckServiceTest extends TestCase
         $this->get(route('admin.analysis-maintenance-queue'))->assertRedirect(route('login'));
 
         $author = User::factory()->create(['role' => 'author']);
-        $this->actingAs($author)->get(route('admin.analysis-maintenance-queue'))->assertForbidden();
+        $this->actingAs($author)->get(route('admin.analysis-maintenance-queue'))->assertRedirect(route('redazione.dashboard'));
 
         $editor = User::factory()->create(['role' => 'editor']);
         $this->actingAs($editor)->get(route('admin.analysis-maintenance-queue'))
             ->assertOk()
             ->assertSeeText('Nessuno snapshot disponibile');
+    }
+
+    private function article(): Article
+    {
+        $user = User::factory()->create();
+
+        return Article::query()->create([
+            'user_id' => $user->id,
+            'title' => 'Fixture article',
+            'slug' => 'fixture-article-'.uniqid(),
+            'category' => 'tecnologia',
+            'status' => Article::STATUS_DRAFT,
+        ]);
     }
 
     /** @param list<string> $keys */
