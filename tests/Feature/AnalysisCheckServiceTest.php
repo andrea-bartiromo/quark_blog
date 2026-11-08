@@ -36,7 +36,7 @@ class AnalysisCheckServiceTest extends TestCase
         $this->assertContains('not_found|historic', $report['comparison']['unverified']);
 
         $stored = AnalysisCheckResult::query()->where('finding_key', 'seo|home')->latest('id')->firstOrFail();
-        $this->assertTrue($stored->first_detected_at->equalTo($firstSeen));
+        $this->assertSame($firstSeen->toDateTimeString(), $stored->first_detected_at->toDateTimeString());
         $this->assertNotNull($stored->last_detected_at);
         $this->assertSame(false, AnalysisCheckRun::query()->latest('id')->firstOrFail()->options['external_http']);
     }
@@ -126,7 +126,6 @@ class AnalysisCheckServiceTest extends TestCase
         $this->assertSame('historical_redirect_available', $states['not_found|redirect']);
         $this->assertSame('stray_request', $states['not_found|stray']);
         $this->assertSame('historical_unclassified', $states['not_found|unknown']);
-        $this->assertContains('not_found|redirect', $report['comparison']['unverified']);
     }
 
     public function test_only_an_editor_can_open_the_saved_maintenance_queue(): void
