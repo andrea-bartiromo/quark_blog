@@ -25,7 +25,8 @@ php artisan analisi:check --previous
 
 Exit code: `0` per raccolta completata; `1` per controllo tecnico fallito,
 lock già occupato o nessun precedente con `--previous`. Un risultato
-`inconclusive` non è una risoluzione.
+`inconclusive` non è una risoluzione. Il lock impedisce due raccolte
+contemporanee dello stesso ambito.
 
 ## Incluso
 
@@ -34,41 +35,63 @@ lock già occupato o nessun precedente con `--previous`. Un risultato
 - link interni, senza verifica esterna;
 - media locale;
 - WCAG statica locale;
-- registro 404 come dato storico **inconcludente**.
+- registro 404 come dato storico **inconcludente**;
+- attività editoriali già in coda e pubblicazioni programmate, esposte
+  separatamente nella vista e mai considerate guasti.
 
 ## Escluso in questa prima versione
 
 - Search Console, statistiche, zero metriche e dati assenti: sono
   osservazioni/metriche, non finding tecnici;
-- pubblicazioni programmate: compaiono come attese, non come errori;
 - performance e tastiera: hanno strumenti Node/browser dedicati;
 - HTTP esterno: nessuna richiesta di rete è effettuata;
-- classificazione conclusiva dei 404: non si dichiara risolto un URL senza
-  una verifica positiva e con ambito invariato.
+- schedulazione, notifiche, bonifiche automatiche e prevenzione nell’editor.
 
 ## Storico, confronto e triage
 
 Gli snapshot stanno in `analysis_check_runs` e
 `analysis_check_results`; sono le sole scritture della modalità
-`--store`. Il confronto usa `finding_key` già stabile degli audit
-esistenti. Un finding è nuovo, persistente o risolto solo se il relativo
-dominio è completato e confrontabile in entrambe le esecuzioni. Un dominio
-fallito, escluso o inconcludente produce `unverified`, non una falsa
-risoluzione.
+`--store`. Ogni risultato conserva prima/ultima rilevazione, revisione,
+opzioni e ambito del controllo. Il confronto usa `finding_key` già stabile
+degli audit esistenti e confronta anche l’ambito dichiarato del dominio.
+
+Un finding è nuovo, persistente o risolto solo se il relativo dominio è
+completato e confrontabile in entrambe le esecuzioni. Un dominio fallito,
+escluso, inconcludente o con ambito cambiato produce `unverified`, non una
+falsa risoluzione.
 
 La presa in carico umana resta in `audit_finding_statuses`, incluso il
-campo additivo `reason`: la raccolta non lo crea né lo sovrascrive.
+campo additivo `reason`: la raccolta non crea né sovrascrive stato o
+motivazione.
+
+## Registro 404
+
+Il registro storico non prova che un URL sia ancora rotto. Senza HTTP, i suoi
+record restano inconcludenti e sono etichettati con evidenza locale:
+
+- `currently_referenced`: lo stesso percorso compare nell’audit locale dei
+  collegamenti interni;
+- `historical_redirect_available`: un vecchio slug è oggi gestito dal
+  redirect locale;
+- `stray_request`: corrisponde a una firma esplicita di richiesta estranea
+  (ad esempio `/.env` o `/wp-login.php`), senza nasconderla;
+- `historical_unclassified`: non esiste evidenza locale sufficiente.
+
+Nessuna classe genera redirect, pagine o risposte 200. Un futuro controllo
+HTTP, se aggiunto, dovrà essere opt-in, limitato e usare le esclusioni audit
+esistenti senza scrivere statistiche o il registro 404.
 
 ## Coda amministrativa
 
 `/admin/analisi/coda-manutenzione` è riservata agli editor e legge
-l'ultimo snapshot salvato. Mostra problemi tecnici, attività editoriali
-già esistenti, pubblicazioni programmate e controlli incompleti, senza
-rieseguire audit all'apertura.
+l'ultimo snapshot salvato. Mostra problemi tecnici, miglioramenti facoltativi
+con la gravità già assegnata dall’audit esistente, attività editoriali, attese
+programmate e controlli incompleti/inconcludenti, senza rieseguire audit
+all'apertura.
 
 ## Migrazioni e rollback
 
-Le migrazioni sono additive: due tabelle diagnostiche e una colonna
-nullable `reason` sul triage esistente. Il rollback elimina le tabelle
-diagnostiche e la colonna; non tocca articoli, media, redirect, calendari
-o dati Search Console.
+Le migrazioni sono additive: due tabelle diagnostiche e una colonna nullable
+`reason` sul triage esistente. Il rollback elimina le tabelle diagnostiche e
+la colonna; non tocca articoli, media, redirect, calendari o dati Search
+Console.
