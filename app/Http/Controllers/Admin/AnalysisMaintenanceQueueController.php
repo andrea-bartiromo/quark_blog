@@ -24,7 +24,7 @@ class AnalysisMaintenanceQueueController extends Controller
             ->first();
 
         $triage = AuditFindingStatus::query()
-            ->whereIn('finding_key', $latest?->results->pluck('finding_key')->all() ?? [])
+            ->whereIn('finding_key', $latest ? $latest->results->pluck('finding_key')->all() : [])
             ->get()
             ->keyBy('finding_key');
 
