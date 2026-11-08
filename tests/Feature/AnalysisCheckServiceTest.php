@@ -22,8 +22,8 @@ class AnalysisCheckServiceTest extends TestCase
         $firstSeen = now()->subDay();
         $previous = $this->completedRun();
         $previous->results()->createMany([
-            $this->result('seo|home', $firstSeen),
-            $this->result('seo|resolved', $firstSeen),
+            $this->buildResult('seo|home', $firstSeen),
+            $this->buildResult('seo|resolved', $firstSeen),
         ]);
 
         $report = (new AnalysisCheckService(
@@ -46,7 +46,7 @@ class AnalysisCheckServiceTest extends TestCase
         $previous = $this->completedRun(array_replace($this->completedControls(), [
             'seo' => ['status' => 'completed', 'scope' => 'old_scope', 'limit' => 'old scope'],
         ]));
-        $previous->results()->create($this->result('seo|missing-now'));
+        $previous->results()->create($this->buildResult('seo|missing-now'));
 
         $report = (new AnalysisCheckService($this->publicHealthMock([])))->check();
 
@@ -192,7 +192,7 @@ class AnalysisCheckServiceTest extends TestCase
     }
 
     /** @return array<string,mixed> */
-    private function result(string $key, mixed $firstDetectedAt = null): array
+    private function buildResult(string $key, mixed $firstDetectedAt = null): array
     {
         [$domain] = explode('|', $key, 2);
 
