@@ -41,7 +41,9 @@ class AuditFindingStatusService
         $record = AuditFindingStatus::query()->firstOrNew(['finding_key' => $findingKey]);
         $record->domain = $domain;
         $record->status = $status;
-        $record->reason = $reason;
+        if ($reason !== null) {
+            $record->reason = $reason;
+        }
         $record->updated_by = $actor?->id;
         $record->save();
 
