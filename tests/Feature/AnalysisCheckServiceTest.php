@@ -8,7 +8,6 @@ use App\Models\Article;
 use App\Models\AuditFindingStatus;
 use App\Models\User;
 use App\Services\Analysis\AnalysisCheckService;
-use App\Services\PublicPages\AuditFindingStatusService;
 use App\Services\PublicPages\PublicHealthDashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
@@ -20,51 +19,35 @@ class AnalysisCheckServiceTest extends TestCase
 
     public function test_it_keeps_stable_findings_and_compares_new_persistent_and_resolved_results(): void
     {
-        $previous = AnalysisCheckRun::create([
-            'scope' => AnalysisCheckService::SCOPE,
-            'controls' => $this->completedControls(),
-            'comparison' => [],
-            'status' => AnalysisCheckRun::STATUS_COMPLETED,
-            'started_at' => now()->subHour(),
-            'completed_at' => now()->subHour(),
-        ]);
+        $firstSeen = now()->subDay();
+        $previous = $this->completedRun();
         $previous->results()->createMany([
-            $this->result('seo|home'),
-            $this->result('seo|resolved'),
+            $this->result('seo|home', $firstSeen),
+            $this->result('seo|resolved', $firstSeen),
         ]);
 
-        $service = new AnalysisCheckService(
+        $report = (new AnalysisCheckService(
             $this->publicHealthMock(['seo|home', 'seo|new', 'not_found|historic']),
-            Mockery::mock(AuditFindingStatusService::class),
-        );
-
-        $report = $service->check(persist: true);
+        ))->check(persist: true);
 
         $this->assertSame(['seo|new'], $report['comparison']['new']);
         $this->assertSame(['seo|home'], $report['comparison']['persistent']);
         $this->assertSame(['seo|resolved'], $report['comparison']['resolved']);
         $this->assertContains('not_found|historic', $report['comparison']['unverified']);
-        $this->assertDatabaseHas('analysis_check_results', ['finding_key' => 'seo|home']);
+
+        $stored = AnalysisCheckResult::query()->where('finding_key', 'seo|home')->latest('id')->firstOrFail();
+        $this->assertTrue($stored->first_detected_at->equalTo($firstSeen));
+        $this->assertNotNull($stored->last_detected_at);
     }
 
     public function test_an_inconclusive_or_changed_scope_domain_never_resolves_a_finding(): void
     {
-        $previous = AnalysisCheckRun::create([
-            'scope' => AnalysisCheckService::SCOPE,
-            'controls' => array_replace($this->completedControls(), [
-                'seo' => ['status' => 'inconclusive', 'limit' => 'old scope'],
-            ]),
-            'comparison' => [],
-            'status' => AnalysisCheckRun::STATUS_COMPLETED,
-            'started_at' => now()->subHour(),
-            'completed_at' => now()->subHour(),
-        ]);
+        $previous = $this->completedRun(array_replace($this->completedControls(), [
+            'seo' => ['status' => 'completed', 'scope' => 'old_scope', 'limit' => 'old scope'],
+        ]));
         $previous->results()->create($this->result('seo|missing-now'));
 
-        $report = (new AnalysisCheckService(
-            $this->publicHealthMock([]),
-            Mockery::mock(AuditFindingStatusService::class),
-        ))->check();
+        $report = (new AnalysisCheckService($this->publicHealthMock([])))->check();
 
         $this->assertNotContains('seo|missing-now', $report['comparison']['resolved']);
         $this->assertContains('seo|missing-now', $report['comparison']['unverified']);
@@ -79,10 +62,7 @@ class AnalysisCheckServiceTest extends TestCase
             'reason' => 'Revisione assegnata alla redazione.',
         ]);
 
-        (new AnalysisCheckService(
-            $this->publicHealthMock(['seo|home']),
-            Mockery::mock(AuditFindingStatusService::class),
-        ))->check(persist: true);
+        (new AnalysisCheckService($this->publicHealthMock(['seo|home'])))->check(persist: true);
 
         $this->assertDatabaseHas('audit_finding_statuses', [
             'finding_key' => 'seo|home',
@@ -98,7 +78,7 @@ class AnalysisCheckServiceTest extends TestCase
         $publicHealth = Mockery::mock(PublicHealthDashboardService::class);
         $publicHealth->shouldReceive('snapshot')->once()->andThrow(new \RuntimeException('database unavailable'));
 
-        $report = (new AnalysisCheckService($publicHealth, Mockery::mock(AuditFindingStatusService::class)))->check();
+        $report = (new AnalysisCheckService($publicHealth))->check();
 
         $this->assertSame(AnalysisCheckRun::STATUS_INCOMPLETE, $report['status']);
         $this->assertDatabaseCount('analysis_check_runs', 0);
@@ -159,16 +139,34 @@ class AnalysisCheckServiceTest extends TestCase
         return $mock;
     }
 
+    /** @param array<string,array<string,mixed>>|null $controls */
+    private function completedRun(?array $controls = null): AnalysisCheckRun
+    {
+        return AnalysisCheckRun::create([
+            'scope' => AnalysisCheckService::SCOPE,
+            'controls' => $controls ?? $this->completedControls(),
+            'comparison' => [],
+            'status' => AnalysisCheckRun::STATUS_COMPLETED,
+            'started_at' => now()->subHour(),
+            'completed_at' => now()->subHour(),
+        ]);
+    }
+
     /** @return array<string,array<string,mixed>> */
     private function completedControls(): array
     {
-        return collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)
-            ->mapWithKeys(fn (string $domain) => [$domain => ['status' => 'completed', 'limit' => null]])
-            ->all();
+        return [
+            'seo' => ['status' => 'completed', 'scope' => 'public_health_local_seo_v1', 'limit' => null],
+            'redirects_canonical' => ['status' => 'completed', 'scope' => 'public_health_local_redirects_canonical_v1', 'limit' => null],
+            'not_found' => ['status' => 'inconclusive', 'scope' => 'historical_registry_only_no_http_verification', 'limit' => 'historical only'],
+            'links' => ['status' => 'completed', 'scope' => 'local_links_only_limit_50_no_external_http', 'limit' => null],
+            'media' => ['status' => 'completed', 'scope' => 'public_health_local_media_v1', 'limit' => null],
+            'wcag' => ['status' => 'completed', 'scope' => 'public_health_local_wcag_v1', 'limit' => null],
+        ];
     }
 
     /** @return array<string,mixed> */
-    private function result(string $key): array
+    private function result(string $key, mixed $firstDetectedAt = null): array
     {
         [$domain] = explode('|', $key, 2);
 
@@ -177,6 +175,8 @@ class AnalysisCheckServiceTest extends TestCase
             'domain' => $domain,
             'technical_state' => AnalysisCheckResult::STATE_DETECTED,
             'payload' => ['findings' => ['Fixture finding']],
+            'first_detected_at' => $firstDetectedAt,
+            'last_detected_at' => $firstDetectedAt,
         ];
     }
 }
