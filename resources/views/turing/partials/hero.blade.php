@@ -11,7 +11,7 @@
         </div>
       </div>
 
-      <figure class="turing-portrait-card" aria-label="Ritratto editoriale di Alan Turing">
+      <figure class="turing-portrait-card">
         <div class="turing-portrait-card__image">
           <picture>
             <source srcset="{{ asset('assets/img/turing/portraits/alan-turing-portrait.webp') }}" type="image/webp">
