@@ -42,6 +42,22 @@ class AnalysisCheckServiceTest extends TestCase
         $this->assertSame(false, AnalysisCheckRun::query()->latest('id')->firstOrFail()->options['external_http']);
     }
 
+    public function test_it_preserves_first_observation_for_an_inconclusive_historic_404(): void
+    {
+        $firstSeen = now()->subDays(2);
+        $previous = $this->completedRun();
+        $previous->results()->create($this->buildResult('not_found|historic', $firstSeen));
+
+        (new AnalysisCheckService($this->publicHealthMock(['not_found|historic'])))->check(persist: true);
+
+        $stored = AnalysisCheckResult::query()
+            ->where('finding_key', 'not_found|historic')
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertSame($firstSeen->toDateTimeString(), $stored->first_detected_at->toDateTimeString());
+    }
+
     public function test_an_inconclusive_or_changed_scope_domain_never_resolves_a_finding(): void
     {
         $previous = $this->completedRun(array_replace($this->completedControls(), [
