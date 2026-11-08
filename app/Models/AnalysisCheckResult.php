@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class AnalysisCheckResult extends Model
+{
+    public const STATE_DETECTED = 'detected';
+
+    protected $fillable = [
+        'analysis_check_run_id',
+        'finding_key',
+        'domain',
+        'technical_state',
+        'payload',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'payload' => 'array',
+        ];
+    }
+
+    public function run(): BelongsTo
+    {
+        return $this->belongsTo(AnalysisCheckRun::class, 'analysis_check_run_id');
+    }
+}
