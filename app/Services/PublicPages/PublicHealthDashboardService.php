@@ -321,6 +321,7 @@ class PublicHealthDashboardService
                     'path_hash' => $hit->path_hash,
                     'hits' => $hit->hits,
                     'last_seen_at' => $hit->last_seen_at,
+                    'last_referer' => $hit->last_referer,
                     'findings' => ["Visitato {$hit->hits} volte dal traffico reale."],
                 ])
                 ->all(),
