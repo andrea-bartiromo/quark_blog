@@ -5,7 +5,6 @@ namespace App\Services\Analysis;
 use App\Models\AnalysisCheckResult;
 use App\Models\AnalysisCheckRun;
 use App\Models\AuditFindingStatus;
-use App\Services\PublicPages\AuditFindingStatusService;
 use App\Services\PublicPages\PublicHealthDashboardService;
 use Illuminate\Support\Arr;
 use Throwable;
@@ -21,10 +20,7 @@ class AnalysisCheckService
 {
     public const SCOPE = 'public_health_v1';
 
-    public function __construct(
-        private readonly PublicHealthDashboardService $publicHealth,
-        private readonly AuditFindingStatusService $triage,
-    ) {}
+    public function __construct(private readonly PublicHealthDashboardService $publicHealth) {}
 
     /**
      * @return array{scope:string,code_revision:?string,controls:array<string,array<string,mixed>>,results:list<array<string,mixed>>,comparison:array<string,mixed>,status:string}
@@ -39,49 +35,53 @@ class AnalysisCheckService
             $snapshot = $this->publicHealth->snapshot();
 
             foreach (PublicHealthDashboardService::REAL_DOMAIN_KEYS as $domain) {
-                foreach ($snapshot['domains'][$domain]['flagged'] as $row) {
-                    $triageStatus = $row['status'] ?? AuditFindingStatus::STATUS_NEW;
-                    $technicalState = $domain === 'not_found'
-                        ? 'inconclusive'
-                        : AnalysisCheckResult::STATE_DETECTED;
-
+                foreach ($snapshot['domains'][$domain]['flagged'] ?? [] as $row) {
                     $results[] = [
                         'finding_key' => $row['finding_key'],
                         'domain' => $domain,
-                        'technical_state' => $technicalState,
-                        'triage_status' => $triageStatus,
-                        'triage_reason' => null,
+                        'technical_state' => $domain === 'not_found'
+                            ? 'inconclusive'
+                            : AnalysisCheckResult::STATE_DETECTED,
+                        'triage_status' => $row['status'] ?? AuditFindingStatus::STATUS_NEW,
                         'payload' => $row,
                     ];
                 }
 
                 $controls[$domain] = [
                     'status' => $domain === 'not_found' ? 'inconclusive' : 'completed',
+                    'scope' => $this->domainScope($domain),
                     'limit' => $domain === 'not_found'
-                        ? 'Registro storico: nessuna verifica HTTP viene eseguita in questa versione.'
+                        ? 'Registro storico: nessuna verifica HTTP viene eseguita in questa versione, quindi le richieste non sono considerate URL ancora rotti.'
                         : null,
                 ];
             }
 
             $controls['performance'] = [
                 'status' => 'excluded',
+                'scope' => 'browser_audit_not_run',
                 'limit' => 'Richiede lo script Node/browser dedicato; non è un audit PHP locale.',
             ];
             $controls['keyboard_navigation'] = [
                 'status' => 'excluded',
+                'scope' => 'browser_audit_not_run',
                 'limit' => 'Richiede il test browser dedicato; non è eseguito dalla CLI.',
             ];
         } catch (Throwable $exception) {
             $controls['public_health'] = [
                 'status' => 'failed',
+                'scope' => 'public_health_snapshot',
                 'limit' => $this->safeError($exception),
             ];
         }
 
-        $comparison = $this->compare($controls, $results);
+        $previous = $this->latestCompletedRun();
+        $comparison = $this->compare($controls, $results, $previous);
         $status = collect($controls)->contains(fn (array $control) => $control['status'] === 'failed')
             ? AnalysisCheckRun::STATUS_INCOMPLETE
             : AnalysisCheckRun::STATUS_COMPLETED;
+        $observedAt = now();
+
+        $results = $this->withObservationDates($results, $controls, $previous, $observedAt);
 
         $report = [
             'scope' => self::SCOPE,
@@ -96,7 +96,7 @@ class AnalysisCheckService
             $run = AnalysisCheckRun::create([
                 'scope' => self::SCOPE,
                 'code_revision' => $report['code_revision'],
-                'options' => ['external_http' => false],
+                'options' => ['external_http' => false, 'persistence' => 'diagnostic_only'],
                 'controls' => $controls,
                 'comparison' => $comparison,
                 'status' => $status,
@@ -107,6 +107,7 @@ class AnalysisCheckService
             foreach ($results as $result) {
                 $run->results()->create(Arr::only($result, [
                     'finding_key', 'domain', 'technical_state', 'payload',
+                    'first_detected_at', 'last_detected_at',
                 ]));
             }
 
@@ -116,15 +117,10 @@ class AnalysisCheckService
         return $report;
     }
 
-    /** @return array<string,mixed> */
+    /** @return array<string,mixed>|null */
     public function latest(): ?array
     {
-        $run = AnalysisCheckRun::query()
-            ->where('scope', self::SCOPE)
-            ->where('status', AnalysisCheckRun::STATUS_COMPLETED)
-            ->latest('completed_at')
-            ->with('results')
-            ->first();
+        $run = $this->latestCompletedRun();
 
         if ($run === null) {
             return null;
@@ -141,20 +137,15 @@ class AnalysisCheckService
                 'domain' => $result->domain,
                 'technical_state' => $result->technical_state,
                 'payload' => $result->payload,
+                'first_detected_at' => $result->first_detected_at,
+                'last_detected_at' => $result->last_detected_at,
             ])->all(),
         ];
     }
 
     /** @param array<string,array<string,mixed>> $controls @param list<array<string,mixed>> $results */
-    private function compare(array $controls, array $results): array
+    private function compare(array $controls, array $results, ?AnalysisCheckRun $previous): array
     {
-        $previous = AnalysisCheckRun::query()
-            ->where('scope', self::SCOPE)
-            ->where('status', AnalysisCheckRun::STATUS_COMPLETED)
-            ->latest('completed_at')
-            ->with('results')
-            ->first();
-
         if ($previous === null) {
             return ['comparable' => false, 'reason' => 'Nessuna esecuzione precedente completata.', 'new' => [], 'persistent' => [], 'resolved' => [], 'unverified' => []];
         }
@@ -205,11 +196,54 @@ class AnalysisCheckService
         ];
     }
 
+    /**
+     * @param list<array<string,mixed>> $results
+     * @param array<string,array<string,mixed>> $controls
+     * @return list<array<string,mixed>>
+     */
+    private function withObservationDates(array $results, array $controls, ?AnalysisCheckRun $previous, mixed $observedAt): array
+    {
+        $previousByKey = $previous?->results->keyBy('finding_key') ?? collect();
+        $previousControls = $previous?->controls ?? [];
+
+        return array_map(function (array $result) use ($previousByKey, $previousControls, $controls, $observedAt): array {
+            $prior = $previousByKey->get($result['finding_key']);
+            $comparable = $prior !== null && $this->isComparableDomain($result['domain'], $controls, $previousControls);
+
+            $result['first_detected_at'] = $comparable
+                ? ($prior->first_detected_at ?? $prior->created_at)
+                : $observedAt;
+            $result['last_detected_at'] = $observedAt;
+
+            return $result;
+        }, $results);
+    }
+
     /** @param array<string,array<string,mixed>> $current @param array<string,array<string,mixed>> $previous */
     private function isComparableDomain(string $domain, array $current, array $previous): bool
     {
         return ($current[$domain]['status'] ?? null) === 'completed'
-            && ($previous[$domain]['status'] ?? null) === 'completed';
+            && ($previous[$domain]['status'] ?? null) === 'completed'
+            && ($current[$domain]['scope'] ?? null) === ($previous[$domain]['scope'] ?? null);
+    }
+
+    private function latestCompletedRun(): ?AnalysisCheckRun
+    {
+        return AnalysisCheckRun::query()
+            ->where('scope', self::SCOPE)
+            ->where('status', AnalysisCheckRun::STATUS_COMPLETED)
+            ->latest('completed_at')
+            ->with('results')
+            ->first();
+    }
+
+    private function domainScope(string $domain): string
+    {
+        return match ($domain) {
+            'links' => 'local_links_only_limit_50_no_external_http',
+            'not_found' => 'historical_registry_only_no_http_verification',
+            default => 'public_health_local_'.$domain.'_v1',
+        };
     }
 
     private function codeRevision(): ?string
