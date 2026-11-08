@@ -10,7 +10,7 @@ calendario o tracciamento e non effettua HTTP esterno.
 ## Comandi
 
 ```bash
-# Diagnostica effimera: nessuna scrittura.
+# Diagnostica senza snapshot: nessuna scrittura diagnostica o editoriale.
 php artisan analisi:check
 
 # Stessa diagnostica, salva soltanto snapshot e risultati diagnostici.
@@ -27,6 +27,12 @@ Exit code: `0` per raccolta completata; `1` per controllo tecnico fallito,
 lock già occupato o nessun precedente con `--previous`. Un risultato
 `inconclusive` non è una risoluzione. Il lock impedisce due raccolte
 contemporanee dello stesso ambito.
+
+Senza `--store` non sono scritti snapshot, risultati diagnostici, triage,
+contenuti o metriche. L’esecuzione normale acquisisce però un lock tecnico
+tramite lo store cache configurato: con cache database può creare e poi
+rimuovere una riga temporanea di lock. `--previous` è sola lettura e non
+acquisisce il lock.
 
 ## Incluso
 
@@ -69,6 +75,11 @@ motivazione.
 Il registro storico non prova che un URL sia ancora rotto. Senza HTTP, i suoi
 record restano inconcludenti e sono etichettati con evidenza locale:
 
+- `currently_reachable_local`: la policy locale espone già una categoria o
+  una risorsa statica è presente nel document root; non equivale a una nuova
+  verifica HTTP;
+- `expected_scheduled_category`: categoria attiva ma programmata nel futuro;
+  il 404 è atteso e non richiede pubblicazione anticipata;
 - `currently_referenced`: lo stesso percorso compare nell’audit locale dei
   collegamenti interni;
 - `historical_redirect_available`: un vecchio slug è oggi gestito dal
