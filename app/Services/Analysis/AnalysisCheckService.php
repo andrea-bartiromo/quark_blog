@@ -291,8 +291,8 @@ class AnalysisCheckService
 
             if ($this->isPublicStaticAsset($path)) {
                 return [$row['finding_key'] => [
-                    'state' => 'currently_reachable_local',
-                    'reason' => 'La risorsa statica esiste nel document root locale; il record resta storico finché non viene svolta una verifica HTTP separata.',
+                    'state' => 'local_asset_present',
+                    'reason' => 'La risorsa statica esiste nel document root locale; questo non verifica una risposta HTTP e il record resta storico.',
                 ]];
             }
 
@@ -348,8 +348,8 @@ class AnalysisCheckService
 
                 if ($category->isPubliclyVisible()) {
                     return [$path => [
-                        'state' => 'currently_reachable_local',
-                        'reason' => 'La categoria è pubblicamente visibile secondo la policy locale; il record 404 resta storico.',
+                        'state' => 'public_by_local_policy',
+                        'reason' => 'La categoria è pubblicamente visibile secondo la policy locale; questo non verifica una risposta HTTP e il record resta storico.',
                     ]];
                 }
 
@@ -421,6 +421,6 @@ class AnalysisCheckService
 
     private function safeError(Throwable $exception): string
     {
-        return class_basename($exception).': '.$exception->getMessage();
+        return 'Il controllo non è stato completato per un errore tecnico; i dettagli non sono inclusi nel report.';
     }
 }
