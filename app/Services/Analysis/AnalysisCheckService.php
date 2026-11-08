@@ -223,9 +223,9 @@ class AnalysisCheckService
             $prior = $previousByKey->get($result['finding_key']);
             $comparable = $prior !== null && $this->isComparableDomain($result['domain'], $controls, $previousControls);
 
-            $result['first_detected_at'] = $comparable
-                ? ($prior->first_detected_at ?? $prior->created_at)
-                : $observedAt;
+            $result['first_detected_at'] = $prior?->first_detected_at
+                ?? $prior?->created_at
+                ?? $observedAt;
             $result['last_detected_at'] = $observedAt;
 
             return $result;
