@@ -210,7 +210,7 @@ class AnalysisCheckService
     }
 
     /**
-     * @param list<array<string,mixed>> $results
+     * @param  list<array<string,mixed>>  $results
      * @return list<array<string,mixed>>
      */
     private function withObservationDates(array $results, ?AnalysisCheckRun $previous, mixed $observedAt): array
@@ -253,8 +253,8 @@ class AnalysisCheckService
      * This never performs HTTP verification and therefore never turns an
      * historic path into a technically resolved finding.
      *
-     * @param list<array<string,mixed>> $notFoundRows
-     * @param list<array<string,mixed>> $linkRows
+     * @param  list<array<string,mixed>>  $notFoundRows
+     * @param  list<array<string,mixed>>  $linkRows
      * @return array<string,array{state:string,reason:string}>
      */
     private function classifyNotFoundRows(array $notFoundRows, array $linkRows): array
@@ -322,7 +322,7 @@ class AnalysisCheckService
     }
 
     /**
-     * @param list<array<string,mixed>> $rows
+     * @param  list<array<string,mixed>>  $rows
      * @return array<string,array{state:string,reason:string}>
      */
     private function categoryStatesForPaths(array $rows): array
