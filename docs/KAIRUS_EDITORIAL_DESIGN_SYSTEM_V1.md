@@ -10,10 +10,10 @@
 | Voce | Evidenza |
 | --- | --- |
 | Checkout analizzato | `main` — `5fd6f6cc6655fea8b9024da6287b0f8ef7047a5b` |
-| Evidenze attuali | layout `head.blade.php`, CSS e script di build, dieci componenti Blade, ricerca degli utilizzi nel checkout |
+| Evidenze attuali | layout `head.blade.php`, CSS e script di build, dieci componenti Blade e inventario locale delle loro invocazioni nelle viste |
 | Baseline storica | `docs/audits/2026-11-visual-inventory.md`, raccolta del 5 novembre sul commit `580dc6f9…`: non descrive automaticamente `main` odierno |
 | Proposte | ruoli token, gerarchia, varianti, contratto immagini e piano di adozione: richiedono decisione visuale e verifica per superficie |
-| Limite della ricognizione | la ricerca degli invocation `<x-kairus…>` al checkout analizzato non ha restituito utilizzi esterni al catalogo; prima di adottare una superficie, il grep locale è una verifica obbligatoria, non un'assunzione |
+| Limite della ricognizione | l'inventario statico conferma invocazioni in più superfici, ma non sostituisce prova visuale, interattiva o di rete; il grep locale va rieseguito prima di ogni nuova adozione |
 
 ## Caricamento e sorgenti CSS: stato verificato
 
@@ -47,18 +47,34 @@ Il catalogo contiene dieci componenti effettivamente presenti in
 `path-card`, `path-step`, `trust-panel`, `empty-state` e
 `form-shell`.
 
-La ricerca sul checkout analizzato non ha trovato invocazioni
-`<x-kairus…>` in viste applicative. Questo è l'esito documentato della
-ricognizione corrente, non una garanzia per rami diversi, viste dinamiche o
-lavori futuri. Prima di ogni cantiere va rieseguito:
+L'inventario statico locale del checkout analizzato conferma l'adozione di
+**tutti e dieci** i componenti. È una fotografia dei file Blade, non una
+prova di resa o di accessibilità runtime.
 
-```bash
-rg -n '<x-kairus[.:-]|kairus-(page-header|section-heading|article-meta|image-frame|article-card|path-card|path-step|trust-panel|empty-state|form-shell)' resources/views
+| Componente | Utilizzi verificati |
+| --- | --- |
+| `page-header` | `categoria.blade.php`, `notizie.blade.php`, `ricerca.blade.php` |
+| `section-heading` | indice Percorsi e partial Home: latest articles, newsletter band, paths discovery |
+| `article-meta` | hero/articoli correlati e partial Home |
+| `image-frame` | `home/partials/hero-trending.blade.php` |
+| `article-card` | categoria, notizie, ricerca, correlati e Home |
+| `path-card` | indice Percorsi e Home paths discovery |
+| `path-step` | `content-clusters/show.blade.php` |
+| `trust-panel` | `articles/partials/body.blade.php` |
+| `empty-state` | categoria, notizie, ricerca, indice Percorsi e Home latest articles |
+| `form-shell` | `ricerca.blade.php` |
+
+Prima di un nuovo cantiere va rieseguito il controllo locale:
+
+```powershell
+Get-ChildItem .\resources\views -Recurse -Filter *.blade.php |
+  Where-Object { $_.FullName -notmatch '\\components\\kairus\\' } |
+  Select-String -SimpleMatch '<x-kairus.'
 ```
 
 I commenti nei CSS e in alcuni componenti che descrivono “nessuna pagina”
-sono baseline del cantiere foundations; questa PR non li modifica perché è
-solo documentale.
+sono baseline del cantiere foundations, superata dall'inventario sopra;
+questa PR non li modifica perché è solo documentale.
 
 ## Token esistenti e token `--kairus-`
 
@@ -375,7 +391,7 @@ validazione), `aside` (facoltativo).
 
 ## Volutamente fuori scope
 
-- **Nessuna adozione viene autorizzata da questo documento.** La ricerca sul checkout analizzato non ha rilevato invocation applicative dei componenti; ogni superficie resta da verificare e approvare separatamente.
+- **Nessuna nuova adozione viene autorizzata da questo documento.** Le adozioni attuali sono inventariate sopra; qualsiasi estensione, variante o migrazione ulteriore resta da verificare e approvare separatamente.
 - **Nessun meccanismo di progresso utente.** `path-card`/`path-step`
   accettano solo etichette testuali fornite dal chiamante — costruire un
   vero tracciamento del progresso di lettura è una decisione a parte, non
