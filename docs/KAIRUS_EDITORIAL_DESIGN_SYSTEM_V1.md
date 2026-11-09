@@ -33,9 +33,10 @@ La larghezza massima di 1200 px e le misure di lettura esistenti restano
 la base proposta di consolidamento; la tavola non ne verifica il comportamento
 sulle pagine reali.
 
-**Restano aperti:** specifiche responsive e delle varianti; stati di errore e
-disabilitato; tastiera/focus; movimento ridotto; prove con media reali;
-misure di prestazioni; backlog di gennaio con owner e dipendenze.
+**Restano aperti:** dettagli responsive e tipografici, scelta delle varianti
+per superficie e verifiche tecniche di errori, disabilitato, tastiera/focus,
+movimento ridotto, media reali e prestazioni. I contratti sono approvati nelle
+sezioni seguenti; l'ordine del backlog di gennaio resta proposto.
 La PR resta documentale e draft. Dicembre prepara le regole e il backlog;
 l'eventuale applicazione successiva richiede un cantiere separato.
 
@@ -58,6 +59,60 @@ il corsivo e i breakpoint restano da definire e verificare.
 La tavola usa esempi senza immagini e non certifica ritagli, media reali,
 focus, tastiera, prestazioni o resa a 390/768/1440 px.
 Non introduce nuove varianti oltre alle quattro già esistenti.
+
+### Contratto immagini e interazioni — approvazione del 9 novembre 2026
+
+Andrea Bartiromo conferma esplicitamente queste regole in conversazione
+(«confermo»). Sono requisiti per le modifiche future, non attestazioni di
+conformità del sito attuale.
+
+| Area | Regola approvata | Verifica nella PR della superficie |
+| --- | --- | --- |
+| Copertine | Preferire il 16:9 e conservare l'originale; ogni ritaglio deve preservare soggetti e significato | Confronto dell'asset reale e della resa desktop/mobile |
+| Avatar e ritratti | Quadrato per gli avatar, proporzioni naturali per gli altri ritratti; nessuna deformazione | Volto o soggetto riconoscibile nei tagli previsti |
+| Figure scientifiche | Mostrare intere le informazioni necessarie, con testo leggibile, spiegazione e fonte | Nessun asse, legenda o dato essenziale perso |
+| Alt | Descrivere l'informazione visiva utile nel contesto; non attribuire misure o risultati non rappresentati | Descrizione pertinente, senza ripetizioni inutili |
+| Didascalie | Aggiungere contesto quando utile; distinguere illustrazione e dato misurato | Informazioni visibili e coerenti con il contenuto |
+| Provenienza | Autore/ente, fonte e condizioni d'uso verificati, senza attribuzioni o autorizzazioni presunte | Campi mancanti da chiarire, mai compilati per supposizione |
+| IA | Dichiarare esplicitamente illustrazioni e ricostruzioni IA; non presentarle come fotografie autentiche | Disclosure nel contesto pubblico previsto |
+| Formati e caricamento | Riutilizzare il sistema responsive esistente, ottimizzare senza conversioni indiscriminate e riservare lo spazio dell'immagine | Qualità, dimensioni, fallback pertinenti e priorità di caricamento |
+| Focus e tastiera | Controlli utilizzabili senza mouse e focus visibile; informazioni essenziali disponibili senza hover | Percorso Tab e attivazione coerente con il controllo |
+| Errori | Messaggio testuale vicino al campo con indicazione della correzione | Collegamento al campo e comportamento del form verificati |
+| Disabilitato | Stato non affidato al solo colore e spiegazione quando necessaria | Semantica e comportamento del controllo verificati |
+| Movimento | Rispettare la preferenza di movimento ridotto; animazioni non necessarie alla comprensione | Prova con la preferenza attiva |
+| Rilascio | Verifiche mirate prima di ogni modifica pubblica, con rollback separato | Test pertinenti, CI richiesta e decisione di rilascio |
+
+Esempi esaminati nella conversazione:
+- copertina articolo #40: WebP 1672×941, 350272 byte; composizione città/campagna
+  vista sull'originale. Il confronto deve restare leggibile nei ritagli.
+  Non è stata verificata la resa effettiva di tutte le varianti.
+- avatar autore, media #108: WebP 800×800, 19334 byte; alt e provenienza IA
+  presenti nei metadati estratti, licenza vuota da chiarire.
+  Non è un ritratto fotografico; nessuna approvazione dei diritti o del
+  rendering viene dedotta dai soli metadati.
+- figura scientifica: nessun esempio reale verificato in questa fase.
+
+Le proposte di alt e didascalia della copertina #40 non sono state salvate
+nel CMS. Nessun media o metadato viene modificato da questa PR.
+
+### Backlog di gennaio — ordine proposto, da pianificare
+
+Owner editoriale delle decisioni: Andrea Bartiromo. L'esecutore tecnico
+sarà assegnato all'apertura del singolo cantiere; nessuna data o capacità
+di implementazione è qui impegnata. Un solo intervento funzionale per volta.
+
+| Ordine | Lavoro proposto | Dipendenze | Esito richiesto |
+| --- | --- | --- | --- |
+| Preparazione | Chiudere la revisione documentale della #716 e definire i dettagli tipografici/responsive mancanti | Documento aggiornato e decisioni approvate | Specifiche verificabili, senza refactor globale |
+| Prima superficie | Articolo: titoli, leggibilità, immagini e trasparenza | CI disponibile, campione reale, scope limitato e rollback | Una PR dedicata; conservare contenuto, URL, SEO e flussi |
+| Passo successivo | Card in ricerca/categoria/notizie | Esito della prima superficie e scelta della variante per contesto | Titoli lunghi leggibili e stati vuoti/filtri funzionanti |
+| Passo successivo | Percorsi e Home, soltanto per gap dimostrati | Verifica delle adozioni esistenti e capacità residua | Nessuna nuova homepage o modifica dell'ordine editoriale |
+| Separato | Form e pagine di servizio | Contratto errori/focus e comportamento esistente dei form | Preservare invio, consenso, CSRF e validazione |
+| Sospeso | Pilot Trust e speciale Turing | Rispettivi gate e decisione separata di ripresa | Non si riaprono per effetto del lavoro sul Design System |
+
+L'ordine è una proposta organizzativa. Finding storiche come card autore
+compressa o marcatori Home vanno confermate prima di entrare in una PR;
+eventuali problemi urgenti confermati hanno precedenza sul consolidamento.
 
 ## Registro dell'analisi
 
@@ -498,9 +553,9 @@ produrre prove pertinenti.
 | --- | --- | --- | --- | --- |
 | Teal, arancio, ambra, salvia, navy | teal e amber sono nei token editoriali; l'arancio storico è già usato come accento/CTA; sage e navy sono superfici | assegnare un ruolo unico per contesto, senza sostituire colori globali | matrice dei ruoli e divieti d'uso | contrasto e significato non affidato al solo colore |
 | Titoli | Fraunces e Plus Jakarta Sans sono già caricati; scala `--kairus-text-*` disponibile | Fraunces display, Plus Jakarta Sans corpo/UI | gerarchia H1–H3, corsivo e limiti dei titoli lunghi | 390, 768, 1440 px e fallback font |
-| Card | esistono componenti article/path e stili storici eterogenei | definire featured, standard, compact, list per compito | quali varianti sono necessarie per superficie | contenuto lungo, link unico, focus, tastiera |
-| Immagini | `image-frame` supporta ratio e didascalia/credito; inventario novembre non verifica media reali | contratto per ratio, crop, alt, credito/licenza, disclosure IA e fallback | template di crediti e casi IA | asset reale, ritaglio, alt significativo, fallback e diritti |
-| Stati e movimento | focus e reduced-motion esistono nel CSS editoriale | conservarli nelle adozioni, senza claim di conformità | pattern di focus/disabled/errore | Tab, Invio, focus visibile, hover e reduced motion |
+| Card | esistono componenti article/path e stili storici eterogenei | ruoli delle quattro varianti approvati sopra | scegliere le varianti nelle singole superfici | contenuto lungo, link unico, focus, tastiera |
+| Immagini | `image-frame` supporta ratio e didascalia/credito; campioni limitati descritti sopra | contratto immagini approvato sopra | dettagli di crop e template da verificare nel contesto | asset reale, ritaglio, alt significativo, fallback e diritti |
+| Stati e movimento | focus e reduced-motion esistono nel CSS editoriale | contratto di interazione approvato sopra | dettagli per singolo controllo, senza claim di conformità | Tab, Invio, focus visibile, hover e reduced motion |
 
 ## Criteri di chiusura dicembre
 
