@@ -1,9 +1,43 @@
 # Kairus Editorial Design System V1
 
-> **Stato: proposta di consolidamento, da approvare.** Questo documento non
-> approva un rendering, non certifica accessibilità o prestazioni e non avvia
-> una migrazione. Registra le evidenze del checkout analizzato, le baseline
-> storiche e le decisioni necessarie prima dell'adozione graduale di dicembre.
+> **Stato: direzione visiva approvata; consolidamento tecnico da completare.**
+> Andrea Bartiromo ha approvato le regole e la tavola visiva il 9 novembre 2026.
+> L'approvazione riguarda la direzione editoriale, non il rendering delle pagine
+> reali, la conformità di accessibilità o le prestazioni. Nessuna migrazione,
+> modifica pubblica, merge o deploy viene autorizzato da questa registrazione.
+
+## Decisione editoriale del 9 novembre 2026
+
+Owner della decisione: **Andrea Bartiromo**. Evidenza: approvazione esplicita
+in conversazione delle regole proposte e della successiva tavola visiva
+(«mi piace molto. andiamo avanti»).
+
+La tavola è un esempio di componenti, non una nuova homepage, una cattura
+del sito o una prova del rendering Blade. Non viene distribuita con questa PR.
+
+| Ambito | Direzione approvata | Limite dell'approvazione |
+| --- | --- | --- |
+| Identità | Conservare logo e riconoscibilità di Kairus | Nessun rifacimento del marchio |
+| Tipografia | Fraunces per titoli editoriali; Plus Jakarta Sans per corpo e interfaccia | Scala H1–H3, corsivo, pesi e fallback reali da verificare |
+| Azioni e navigazione | Teal come colore principale; azione secondaria più discreta nella stessa famiglia | Nessuna sostituzione globale delle CTA storiche |
+| Arancio | Richiamo occasionale, senza competere con l'azione principale | Abbinamenti e contrasto da verificare nel contesto |
+| Ambra | Note che richiedono attenzione o verifica, sempre con etichetta testuale | Non significa errore, certezza o stato affidato al solo colore |
+| Salvia | Superfici leggere per Percorsi e contesto editoriale | Evitare alternanze puramente decorative |
+| Navy | Sezioni di approfondimento con testo chiaro | Contrasto e focus da verificare sulla superficie reale |
+| Card | Poche varianti condivise, titoli completi e leggibili | Scelta delle varianti per superficie ancora da dettagliare |
+| Immagini | Distinguere fotografia, illustrazione e ricostruzione IA; alt, crediti, licenze e disclosure espliciti | Ratio, crop, template e fallback da verificare sugli asset reali |
+
+I valori cromatici mostrati nella tavola sono campioni illustrativi della
+direzione scelta, non una nuova mappatura automatica dei token.
+La larghezza massima di 1200 px e le misure di lettura esistenti restano
+la base proposta di consolidamento; la tavola non ne verifica il comportamento
+sulle pagine reali.
+
+**Restano aperti:** specifiche responsive e delle varianti; stati di errore e
+disabilitato; tastiera/focus; movimento ridotto; prove con media reali;
+misure di prestazioni; backlog di gennaio con owner e dipendenze.
+La PR resta documentale e draft. Dicembre prepara le regole e il backlog;
+l'eventuale applicazione successiva richiede un cantiere separato.
 
 ## Registro dell'analisi
 
@@ -404,35 +438,24 @@ validazione), `aside` (facoltativo).
 - **Nessuna astrazione lato JavaScript.** Zero JS in questo cantiere, per
   vincolo esplicito: le micro-interazioni (hover, focus) sono CSS puro.
 
-## Piano di adozione raccomandato
+## Dal piano storico al consolidamento
 
-In quest'ordine, ciascuno come cantiere separato e reversibile:
+Il piano iniziale del cantiere foundations prevedeva l'introduzione dei
+componenti su Home, Articolo, Percorsi e Discovery. L'inventario attuale
+mostra che quelle superfici li usano già: non sono nuove migrazioni da
+ripetere. La tabella finale descrive quindi verifiche e consolidamenti
+futuri, da limitare ai gap dimostrati.
 
-1. **`feat/kairus-home-refresh`** — sostituire i blocchi equivalenti in
-   `resources/views/home/partials/` con `page-header`/`section-heading`/
-   `article-card`, a parità di contenuto e URL.
-2. **`feat/kairus-article-refresh`** — `article-meta`, `image-frame` e
-   `trust-panel` sulla pagina articolo, senza toccare structured data,
-   canonical o il flusso "Continua da qui".
-3. **`feat/kairus-paths-refresh`** — `path-card`/`path-step` su
-   `percorsi.index`/`percorsi.show`, verificando che l'ordine dei Percorsi
-   resti quello editoriale esistente.
-4. **Discovery** (ricerca, categoria) — `empty-state` per zero risultati,
-   `article-card` variant `list`.
-5. **Trust Layer** — `trust-panel` sulle pagine di cui alle PR #516–#519
-   (fonti, trasparenza revisione, metodologia), una volta che quelle PR
-   sono in `main`.
-6. **Pagine di servizio** (form di contatto, iscrizione) — `form-shell`
-   attorno ai form reali esistenti, senza toccarne mai action/CSRF/
-   validazione.
-
-Ogni adozione è una PR separata con il proprio giro di test end-to-end
-sulla pagina toccata — questo cantiere non pre-approva alcuna di esse.
+Per ogni superficie si verifica prima l'adozione esistente, poi si propone
+solo la modifica necessaria in una PR separata e reversibile. Il riuso
+parziale o la presenza di un componente non autorizzano una riscrittura.
+Le dipendenze storiche da PR precedenti vanno controllate sul checkout
+corrente e non diventano automaticamente nuovi blocchi.
 
 ## Invarianti
 
 **SEO.** Zero: nessun canonical, structured data, meta tag o markup
-esistente è toccato da questo cantiere — nulla è montato. In adozione,
+esistente è toccato da questa PR documentale. Nel consolidamento,
 ogni componente preserva il markup semantico che già esiste (un solo
 `<h1>` per pagina, heading level configurabile su `section-heading`).
 
@@ -449,7 +472,7 @@ evidenze di implementazione, non una misurazione di pagina. Questa PR non
 dichiara WCAG, CLS, LCP o budget di rete conformi: ogni adozione dovrà
 produrre prove pertinenti.
 
-## Decisioni da sottoporre ad Andrea
+## Specifiche ancora da definire dopo l'approvazione della direzione
 
 | Area | Stato attuale e riferimenti | Proposta v1 | Decisione richiesta | Verifica prima dell'adozione |
 | --- | --- | --- | --- | --- |
@@ -461,17 +484,17 @@ produrre prove pertinenti.
 
 ## Criteri di chiusura dicembre
 
-Il Design System rimane **da approvare** finché non sono disponibili tutte
-queste prove:
+La direzione visiva è approvata; il consolidamento v1 non è ancora concluso.
+Per dichiararlo pronto servono tutte queste prove:
 
 1. documento coerente con il checkout allora adottato;
-2. decisioni visuali sopra elencate approvate esplicitamente;
+2. direzione visiva approvata (registrata sopra) e specifiche residue definite;
 3. lacune e baseline storiche separate dalle verifiche correnti;
 4. backlog gennaio ordinato con proprietario e dipendenze;
 5. prove per superficie adottata: rendering desktop/mobile, tastiera/focus,
    immagini e rollback.
 
-## Adozione graduale e rollback
+## Consolidamento graduale e rollback
 
 | Superficie/cantiere esistente | Dipendenze | Verifiche | Rollback |
 | --- | --- | --- | --- |
