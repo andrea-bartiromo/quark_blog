@@ -130,19 +130,23 @@ class AnalysisCheckServiceTest extends TestCase
     {
         \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-story', 'article_id' => $this->article()->id]);
 
-        Category::query()->create([
-            'name' => 'Fisica',
-            'slug' => 'fisica',
-            'is_active' => true,
-            'status' => Category::STATUS_PUBLISHED,
-        ]);
-        Category::query()->create([
-            'name' => 'Categoria futura',
-            'slug' => 'categoria-futura',
-            'is_active' => true,
-            'status' => Category::STATUS_SCHEDULED,
-            'published_at' => now()->addYear(),
-        ]);
+        Category::query()->updateOrCreate(
+            ['slug' => 'fisica'],
+            [
+                'name' => 'Fisica',
+                'is_active' => true,
+                'status' => Category::STATUS_PUBLISHED,
+            ],
+        );
+        Category::query()->updateOrCreate(
+            ['slug' => 'categoria-futura'],
+            [
+                'name' => 'Categoria futura',
+                'is_active' => true,
+                'status' => Category::STATUS_SCHEDULED,
+                'published_at' => now()->addYear(),
+            ],
+        );
 
         $domains = collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)
             ->mapWithKeys(fn (string $domain) => [$domain => ['flagged' => []]])
