@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\AdController;
-use App\Http\Controllers\Admin\AnalyticsExclusionController;
 use App\Http\Controllers\Admin\AnalysisMaintenanceQueueController;
+use App\Http\Controllers\Admin\AnalyticsExclusionController;
 use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\ArticleDiscoveryAuditController;
 use App\Http\Controllers\Admin\ArticleRevisionController as AdminArticleRevisionController;
