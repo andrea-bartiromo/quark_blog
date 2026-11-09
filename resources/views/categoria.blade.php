@@ -4,8 +4,17 @@
   $pageSeoSuffix = $pageNumber > 1 ? ' — Pagina '.$pageNumber : '';
   $pageDescriptionSuffix = $pageNumber > 1 ? ' Pagina '.$pageNumber.'.' : '';
 @endphp
-@section('title', $categoryLabel.$pageSeoSuffix.' — '.config('laboratorio.name'))
-@section('description', 'Tutti gli articoli di Kairus su '.$categoryLabel.': scienza, tecnologia e innovazione spiegate in modo moderno.'.$pageDescriptionSuffix)
+@php
+  $categorySeoTitle = $slug === 'intelligenza-artificiale'
+      ? 'Intelligenza artificiale: guide e applicazioni | Kairus'.$pageSeoSuffix
+      : $categoryLabel.$pageSeoSuffix.' — '.config('laboratorio.name');
+
+  $categorySeoDescription = $slug === 'intelligenza-artificiale'
+      ? 'LLM, IA generativa, diagnosi medica e robotica: guide chiare per capire come funziona l’intelligenza artificiale e dove viene applicata.'.$pageDescriptionSuffix
+      : 'Tutti gli articoli di Kairus su '.$categoryLabel.': scienza, tecnologia e innovazione spiegate in modo moderno.'.$pageDescriptionSuffix;
+@endphp
+@section('title', $categorySeoTitle)
+@section('description', $categorySeoDescription)
 
 {{--
     Canonical auto-referenziale per pagina: stessa logica di notizie.blade.php
