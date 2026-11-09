@@ -5,8 +5,9 @@ namespace Tests\Feature;
 use App\Models\AnalysisCheckResult;
 use App\Models\AnalysisCheckRun;
 use App\Models\Article;
-use App\Models\Category;
+use App\Models\ArticleSlugRedirect;
 use App\Models\AuditFindingStatus;
+use App\Models\Category;
 use App\Models\User;
 use App\Services\Analysis\AnalysisCheckService;
 use App\Services\PublicPages\PublicHealthDashboardService;
@@ -128,7 +129,7 @@ class AnalysisCheckServiceTest extends TestCase
 
     public function test_it_classifies_historic_404s_without_http_or_false_resolution(): void
     {
-        \App\Models\ArticleSlugRedirect::create(['old_slug' => 'old-story', 'article_id' => $this->article()->id]);
+        ArticleSlugRedirect::create(['old_slug' => 'old-story', 'article_id' => $this->article()->id]);
 
         Category::query()->updateOrCreate(
             ['slug' => 'fisica'],
