@@ -4,9 +4,9 @@ namespace App\Services\Analysis;
 
 use App\Models\AnalysisCheckResult;
 use App\Models\AnalysisCheckRun;
+use App\Models\ArticleSlugRedirect;
 use App\Models\AuditFindingStatus;
 use App\Models\Category;
-use App\Models\ArticleSlugRedirect;
 use App\Services\PublicPages\PublicHealthDashboardService;
 use Illuminate\Support\Arr;
 use Throwable;
@@ -22,7 +22,9 @@ class AnalysisCheckService
 {
     public const SCOPE = 'public_health_v1';
 
-    public function __construct(private readonly PublicHealthDashboardService $publicHealth) {}
+    public function __construct(private readonly PublicHealthDashboardService $publicHealth)
+    {
+    }
 
     /**
      * @return array{scope:string,code_revision:?string,controls:array<string,array<string,mixed>>,results:list<array<string,mixed>>,comparison:array<string,mixed>,status:string}
@@ -173,7 +175,7 @@ class AnalysisCheckService
 
         foreach ($currentByKey as $key => $result) {
             $domain = $result['domain'];
-            if (! $this->isComparableDomain($domain, $controls, $previousControls)) {
+            if (!$this->isComparableDomain($domain, $controls, $previousControls)) {
                 $unverified[] = $key;
 
                 continue;
@@ -188,13 +190,13 @@ class AnalysisCheckService
 
         foreach ($previousByKey as $key => $result) {
             $domain = $result->domain;
-            if (! $this->isComparableDomain($domain, $controls, $previousControls)) {
+            if (!$this->isComparableDomain($domain, $controls, $previousControls)) {
                 $unverified[] = $key;
 
                 continue;
             }
 
-            if (! $currentByKey->has($key)) {
+            if (!$currentByKey->has($key)) {
                 $resolved[] = $key;
             }
         }
