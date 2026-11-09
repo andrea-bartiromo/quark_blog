@@ -1,16 +1,80 @@
 # Kairus Editorial Design System V1
 
-Catalogo delle fondamenta visive condivise introdotte dal cantiere
-`feat/kairus-editorial-foundations`: un contratto CSS di token
-(`public/css/editorial-system.css`) e dieci componenti Blade riutilizzabili
-(`resources/views/components/kairus/`). **Nessuna pagina pubblica esistente
-li usa ancora** — questa è deliberatamente un'infrastruttura in attesa di
-adozione, non una migrazione.
+> **Stato: proposta di consolidamento, da approvare.** Questo documento non
+> approva un rendering, non certifica accessibilità o prestazioni e non avvia
+> una migrazione. Registra le evidenze del checkout analizzato, le baseline
+> storiche e le decisioni necessarie prima dell'adozione graduale di dicembre.
 
-Kairus è una rivista italiana di divulgazione scientifica: ogni testo,
-etichetta ed esempio in questo documento e nei componenti stessi riflette
-quell'identità. Nessun componente descrive Kairus come un prodotto
-editoriale diverso (una newsletter B2B, un magazine lifestyle, ecc.).
+## Registro dell'analisi
+
+| Voce | Evidenza |
+| --- | --- |
+| Checkout analizzato | `main` — `5fd6f6cc6655fea8b9024da6287b0f8ef7047a5b` |
+| Evidenze attuali | layout `head.blade.php`, CSS e script di build, dieci componenti Blade, ricerca degli utilizzi nel checkout |
+| Baseline storica | `docs/audits/2026-11-visual-inventory.md`, raccolta del 5 novembre sul commit `580dc6f9…`: non descrive automaticamente `main` odierno |
+| Proposte | ruoli token, gerarchia, varianti, contratto immagini e piano di adozione: richiedono decisione visuale e verifica per superficie |
+| Limite della ricognizione | la ricerca degli invocation `<x-kairus…>` al checkout analizzato non ha restituito utilizzi esterni al catalogo; prima di adottare una superficie, il grep locale è una verifica obbligatoria, non un'assunzione |
+
+## Caricamento e sorgenti CSS: stato verificato
+
+Il layout pubblico carica, in questo ordine:
+
+1. `public/css/public-base.css`;
+2. eventuale `@yield('home_css')`;
+3. `public/css/public-surface.css`;
+4. foglio del tema stagionale soltanto quando risolto;
+5. `public/css/editorial-system.css`.
+
+Tutti sono serviti tramite `VersionedAsset::url()`. L'ordine sopra è
+un'evidenza del template, non una prescrizione per modifiche future.
+
+`scripts/build-public-css.mjs` genera due bundle e chiarisce quali file
+sono sorgenti, quindi i bundle non sono punti di modifica:
+
+| Bundle servito | Sorgenti verificate | Stato |
+| --- | --- | --- |
+| `public-base.css` | `style.css`, `frontend-hardening.css` | generato |
+| `public-surface.css` | `public-premium.css`, `public-unified.css`, `premium-fixes.css` | generato |
+| `editorial-system.css` | file autonomo di token e classi `.kairus-*` | caricato per ultimo |
+
+Non sono state modificate le sorgenti o i bundle da questo documento.
+
+## Catalogo, adozione e confini
+
+Il catalogo contiene dieci componenti effettivamente presenti in
+`resources/views/components/kairus/`: `page-header`,
+`section-heading`, `article-meta`, `image-frame`, `article-card`,
+`path-card`, `path-step`, `trust-panel`, `empty-state` e
+`form-shell`.
+
+La ricerca sul checkout analizzato non ha trovato invocazioni
+`<x-kairus…>` in viste applicative. Questo è l'esito documentato della
+ricognizione corrente, non una garanzia per rami diversi, viste dinamiche o
+lavori futuri. Prima di ogni cantiere va rieseguito:
+
+```bash
+rg -n '<x-kairus[.:-]|kairus-(page-header|section-heading|article-meta|image-frame|article-card|path-card|path-step|trust-panel|empty-state|form-shell)' resources/views
+```
+
+I commenti nei CSS e in alcuni componenti che descrivono “nessuna pagina”
+sono baseline del cantiere foundations; questa PR non li modifica perché è
+solo documentale.
+
+## Token esistenti e token `--kairus-`
+
+Il sito ha token e valori storici nei CSS sorgente; il sistema editoriale
+aggiunge token prefissati `--kairus-`. La convivenza non equivale a
+un'equivalenza semantica automatica: nessun token storico va rinominato,
+sostituito o mappato senza prova sulla superficie interessata.
+
+| Famiglia | Evidenza attuale | Proposta v1 | Verifica prima dell'adozione |
+| --- | --- | --- | --- |
+| Colori | token e valori storici nelle sorgenti dei due bundle; `--kairus-` definisce warm, sage, navy, ink, line, teal e amber | assegnare ruoli editoriali, non una conversione globale | contrasto nel contesto reale, hover/focus e testo su navy |
+| Tipografia | Google Fonts carica Fraunces e Plus Jakarta Sans; token editoriali le riusano | Fraunces per display editoriale; Plus Jakarta Sans per corpo e interfaccia | titoli lunghi a 390/768/1440, fallback e pesi realmente caricati |
+| Spaziature | scale storiche coesistono con `--kairus-space-3xs…2xl` | usare la scala editoriale solo nei componenti adottati | ritmo verticale e nessun cambio non richiesto nelle superfici vicine |
+| Raggi e ombre | valori storici coesistono con `--kairus-radius-*` e `--kairus-shadow-*` | scegliere varianti card per ruolo, non uniformare tutto | confronto visivo, focus e contenuti densi |
+| Larghezze | `--kairus-shell-width: 1200px`; misure lead/body/wide | mantenere 1200 px come massima condivisa proposta e riusare le misure definite | griglie, titoli e immagini su viewport reale |
+| Breakpoint e movimento | sistema editoriale: 1024, 768, 480 px; `prefers-reduced-motion` gestito nel foglio editoriale | riuso locale, senza refactor dei breakpoint del sito | tastiera, focus, transizioni e riduzione movimento su componenti adottati |
 
 ## Principi visivi
 
@@ -311,9 +375,7 @@ validazione), `aside` (facoltativo).
 
 ## Volutamente fuori scope
 
-- **Nessuna pagina pubblica migrata.** Home, articolo, notizie, categoria,
-  ricerca, Percorsi, autore, Turing, header e footer restano invariati byte
-  per byte in questo cantiere.
+- **Nessuna adozione viene autorizzata da questo documento.** La ricerca sul checkout analizzato non ha rilevato invocation applicative dei componenti; ogni superficie resta da verificare e approvare separatamente.
 - **Nessun meccanismo di progresso utente.** `path-card`/`path-step`
   accettano solo etichette testuali fornite dal chiamante — costruire un
   vero tracciamento del progresso di lettura è una decisione a parte, non
@@ -363,28 +425,47 @@ proprio, un tracker o un campo nascosto diverso da quelli di stato visivo
 (`--kairus-disabled-opacity`, ecc.). `form-shell` non tocca mai consenso o
 CSRF del form reale che avvolge.
 
-**Continuità.** I cinque CSS pubblici esistenti (`style.css`,
-`frontend-hardening.css`, `public-premium.css`, `public-unified.css`,
-`premium-fixes.css`) restano invariati e nello stesso ordine;
-`editorial-system.css` è aggiunto per ultimo. Nessuna classe/variabile
-`--kairus-`/`.kairus-` esiste già altrove nel sito (verificato
-nell'audit, Missione 01) — zero collisioni possibili.
+**Continuità.** Questa PR non modifica CSS. Il caricamento verificato è descritto sopra: due bundle generati, CSS di pagina facoltativo, tema stagionale eventuale, poi `editorial-system.css`. Il prefisso `--kairus-`/`.kairus-` riduce il rischio di collisione, ma non è una prova assoluta: ogni adozione deve verificare selettori, cascata e screenshot della superficie.
 
-**Performance (Missione 17 — esito).** Verificato per lettura diretta del
-markup e del CSS, non con uno strumento automatico:
+**Prestazioni e accessibilità.** Le proprietà statiche del foglio editoriale
+(es. nessun font caricato dal file, preferenza per movimento ridotto) sono
+evidenze di implementazione, non una misurazione di pagina. Questa PR non
+dichiara WCAG, CLS, LCP o budget di rete conformi: ogni adozione dovrà
+produrre prove pertinenti.
 
-- Nessuno dei 10 componenti contiene `<script>`: zero JavaScript aggiunto.
-- `image-frame` non renderizza un proprio `<img>` (solo lo slot ricevuto):
-  nessuna duplicazione di immagine, nessun attributo `loading`/
-  `fetchpriority` proprio — quelli restano decisi dal chiamante
-  sull'immagine reale (verificato anche da un test dedicato in
-  `KairusEditorialFoundationsTest`).
-- `editorial-system.css` non contiene `@import`, alcun riferimento a
-  `fonts.googleapis.com`/`fonts.gstatic.com` o altro host esterno, alcuna
-  `url(http...)`, né `backdrop-filter`. Riusa solo le famiglie già caricate
-  globalmente (Fraunces, Plus Jakarta Sans).
-- Nessuna `@keyframes` definita: le uniche `transition` sono su
-  `box-shadow`/`transform`/`border-color` a 200ms, disattivate del tutto
-  sotto `prefers-reduced-motion: reduce`.
-- Nessuna dipendenza aggiunta: `composer.json`, `composer.lock`,
-  `package.json`, `package-lock.json` invariati.
+## Decisioni da sottoporre ad Andrea
+
+| Area | Stato attuale e riferimenti | Proposta v1 | Decisione richiesta | Verifica prima dell'adozione |
+| --- | --- | --- | --- | --- |
+| Teal, arancio, ambra, salvia, navy | teal e amber sono nei token editoriali; l'arancio storico è già usato come accento/CTA; sage e navy sono superfici | assegnare un ruolo unico per contesto, senza sostituire colori globali | matrice dei ruoli e divieti d'uso | contrasto e significato non affidato al solo colore |
+| Titoli | Fraunces e Plus Jakarta Sans sono già caricati; scala `--kairus-text-*` disponibile | Fraunces display, Plus Jakarta Sans corpo/UI | gerarchia H1–H3, corsivo e limiti dei titoli lunghi | 390, 768, 1440 px e fallback font |
+| Card | esistono componenti article/path e stili storici eterogenei | definire featured, standard, compact, list per compito | quali varianti sono necessarie per superficie | contenuto lungo, link unico, focus, tastiera |
+| Immagini | `image-frame` supporta ratio e didascalia/credito; inventario novembre non verifica media reali | contratto per ratio, crop, alt, credito/licenza, disclosure IA e fallback | template di crediti e casi IA | asset reale, ritaglio, alt significativo, fallback e diritti |
+| Stati e movimento | focus e reduced-motion esistono nel CSS editoriale | conservarli nelle adozioni, senza claim di conformità | pattern di focus/disabled/errore | Tab, Invio, focus visibile, hover e reduced motion |
+
+## Criteri di chiusura dicembre
+
+Il Design System rimane **da approvare** finché non sono disponibili tutte
+queste prove:
+
+1. documento coerente con il checkout allora adottato;
+2. decisioni visuali sopra elencate approvate esplicitamente;
+3. lacune e baseline storiche separate dalle verifiche correnti;
+4. backlog gennaio ordinato con proprietario e dipendenze;
+5. prove per superficie adottata: rendering desktop/mobile, tastiera/focus,
+   immagini e rollback.
+
+## Adozione graduale e rollback
+
+| Superficie/cantiere esistente | Dipendenze | Verifiche | Rollback |
+| --- | --- | --- | --- |
+| Home / refresh esistente | decisione card e titoli, inventario visivo aggiornato | contenuto e URL invariati; 390/768/1440 | ripristino della vista/partial precedente nella PR dedicata |
+| Articolo | fonti, metadati, immagini e structured data esistenti | SEO/markup, fonti, focus, corpo lungo | revert della sola PR articolo |
+| Percorsi | ordine editoriale, card e path-step | ordine, contenuto programmato/non pubblico, tastiera | revert della sola PR Percorsi |
+| Discovery: ricerca/categoria/notizie | empty-state e article-card selezionati | stati zero risultati, filtri e paginazione | revert della sola PR discovery |
+| Trust | roadmap P1 e gate Trust esistenti | fonti, disclosure, autorizzazioni e preview | rollback della sola superficie Trust |
+| Servizi/form | action, CSRF, consenso e validazione esistenti | invio, errore, focus e privacy | revert del solo guscio visivo |
+
+Nessuna nuova homepage, refactor massivo o migrazione globale è autorizzata
+da questo piano. Le finding visuali di novembre restano storiche finché una
+raccolta attuale e mirata non le conferma o smentisce.
