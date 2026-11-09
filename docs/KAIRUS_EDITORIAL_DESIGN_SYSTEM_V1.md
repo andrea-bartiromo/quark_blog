@@ -39,6 +39,26 @@ misure di prestazioni; backlog di gennaio con owner e dipendenze.
 La PR resta documentale e draft. Dicembre prepara le regole e il backlog;
 l'eventuale applicazione successiva richiede un cantiere separato.
 
+### Titoli e ruoli delle card — approvazione del 9 novembre 2026
+
+Andrea Bartiromo ha approvato la tavola successiva di titoli e card
+(«okok perfetto»). Si approvano i ruoli e la direzione della gerarchia,
+non la resa dei componenti Blade o un'esatta scala in pixel.
+
+| Variante esistente | Ruolo approvato | Contenuto |
+| --- | --- | --- |
+| In evidenza (`featured`) | Storia principale di una sezione | Titolo ampio e completo, sommario e metadati essenziali |
+| Standard (`standard`) | Griglie di categoria e articoli recenti | Titolo completo anche lungo, sommario e metadati pertinenti |
+| Compatta (`compact`) | Spazi secondari e letture collegate | Ridurre gli elementi; il sommario può essere omesso, senza sacrificare leggibilità o tagliare il titolo |
+| Elenco (`list`) | Ricerca e archivi | Gerarchia di titolo, categoria e spaziatura; evitare colonne di testo compresse |
+
+Regola comune approvata: **titoli sempre completi; la compattezza riduce
+gli elementi, non la leggibilità**. Le esatte dimensioni H1–H3, i pesi,
+il corsivo e i breakpoint restano da definire e verificare.
+La tavola usa esempi senza immagini e non certifica ritagli, media reali,
+focus, tastiera, prestazioni o resa a 390/768/1440 px.
+Non introduce nuove varianti oltre alle quattro già esistenti.
+
 ## Registro dell'analisi
 
 | Voce | Evidenza |
