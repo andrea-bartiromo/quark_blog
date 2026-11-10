@@ -109,7 +109,30 @@ class ContentClusterMembershipRoleTest extends TestCase
         $html = view('content-clusters.show', $data)->render();
         $this->assertStringContainsString('Per approfondire', $html);
         $this->assertStringNotContainsString('Tappa 2', $html);
+        $this->assertStringContainsString('3 min di lettura', $html);
+        $this->assertStringNotContainsString('12 min di lettura', $html);
         $this->assertStringContainsString($furtherReading->title, $html);
+    }
+
+    public function test_a_path_with_only_scheduled_further_reading_exposes_no_article_data(): void
+    {
+        $cluster = $this->cluster();
+        $scheduledFurtherReading = $this->article('Not yet public further reading', Article::STATUS_SCHEDULED, now()->addDay());
+
+        $cluster->articles()->attach($scheduledFurtherReading->id, [
+            'position' => 10,
+            'is_primary' => false,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        $data = app(ContentClusterShowPageData::class)->build($cluster);
+
+        $this->assertTrue($data['articles']->isEmpty());
+        $this->assertTrue($data['furtherReading']->isEmpty());
+
+        $html = view('content-clusters.show', $data)->render();
+        $this->assertStringNotContainsString($scheduledFurtherReading->title, $html);
+        $this->assertStringNotContainsString($scheduledFurtherReading->slug, $html);
     }
 
     public function test_navigation_skips_further_reading_and_finds_another_eligible_step_path(): void
