@@ -88,7 +88,14 @@ class PercorsoCoverageAuditService
      */
     private function clusterRow(ContentCluster $cluster): array
     {
-        $positions = $cluster->articles
+        $steps = $cluster->articles
+            ->filter(fn (Article $article) => ($article->pivot?->role ?? ContentCluster::MEMBERSHIP_ROLE_STEP) === ContentCluster::MEMBERSHIP_ROLE_STEP)
+            ->values();
+        $furtherReading = $cluster->articles
+            ->reject(fn (Article $article) => ($article->pivot?->role ?? ContentCluster::MEMBERSHIP_ROLE_STEP) === ContentCluster::MEMBERSHIP_ROLE_STEP)
+            ->values();
+
+        $positions = $steps
             ->map(fn (Article $article) => $article->pivot?->position)
             ->filter(fn ($position) => $position !== null)
             ->map(fn ($position) => (int) $position)
@@ -103,7 +110,7 @@ class PercorsoCoverageAuditService
             ->values()
             ->all();
 
-        $nonPublishableMembers = $cluster->articles
+        $nonPublishableMembers = $steps
             ->filter(fn (Article $article) => in_array($article->status, [Article::STATUS_DRAFT, Article::STATUS_REVIEW], true))
             ->map(fn (Article $article) => $this->articleSummary($article))
             ->values()
@@ -127,7 +134,9 @@ class PercorsoCoverageAuditService
             'name' => $cluster->name,
             'slug' => $cluster->slug,
             'is_active' => (bool) $cluster->is_active,
-            'member_count' => $cluster->articles->count(),
+            'member_count' => $steps->count(),
+            'further_reading_count' => $furtherReading->count(),
+            'associated_article_count' => $cluster->articles->count(),
             'duplicate_positions' => $duplicatePositions,
             'non_publishable_members' => $nonPublishableMembers,
             'pillar_article_id' => $cluster->pillar_article_id,
@@ -219,7 +228,10 @@ class PercorsoCoverageAuditService
         // $cluster->articles è già ordinato per pivot position (vedi
         // ContentCluster::articles(): ->orderByPivot('position')), stessa
         // sequenza editoriale che ContentClusterPublicSequence legge.
-        $ordered = $cluster->articles->values()->all();
+        $ordered = $cluster->articles
+            ->filter(fn (Article $article) => ($article->pivot?->role ?? ContentCluster::MEMBERSHIP_ROLE_STEP) === ContentCluster::MEMBERSHIP_ROLE_STEP)
+            ->values()
+            ->all();
 
         $missingPosition = collect($ordered)
             ->filter(fn (Article $article) => $article->pivot?->position === null)
