@@ -16,6 +16,10 @@ class ContentCluster extends Model
 
     public const LIFECYCLE_COMPLETE = 'complete';
 
+    public const MEMBERSHIP_ROLE_STEP = 'step';
+
+    public const MEMBERSHIP_ROLE_FURTHER_READING = 'further_reading';
+
     protected $fillable = [
         'name',
         'slug',
@@ -48,7 +52,7 @@ class ContentCluster extends Model
     public function articles()
     {
         return $this->belongsToMany(Article::class, 'article_content_cluster')
-            ->withPivot(['position', 'is_primary', 'transition_text'])
+            ->withPivot(['position', 'is_primary', 'role', 'transition_text'])
             ->withTimestamps()
             // MariaDB e SQLite ordinano NULL prima dei valori numerici: un
             // membro programmato senza posizione non deve quindi precedere
@@ -56,6 +60,15 @@ class ContentCluster extends Model
             ->orderByRaw('CASE WHEN article_content_cluster.position IS NULL THEN 1 ELSE 0 END')
             ->orderByPivot('position')
             ->orderBy('articles.title');
+    }
+
+    /** @return array<string, string> */
+    public static function membershipRoleOptions(): array
+    {
+        return [
+            self::MEMBERSHIP_ROLE_STEP => 'Tappa della lettura guidata',
+            self::MEMBERSHIP_ROLE_FURTHER_READING => 'Approfondimento',
+        ];
     }
 
     public function pillarArticle()
