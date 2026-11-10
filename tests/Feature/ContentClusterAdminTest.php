@@ -48,6 +48,46 @@ class ContentClusterAdminTest extends TestCase
         $this->assertDatabaseHas('article_content_cluster', ['content_cluster_id' => $cluster->id, 'article_id' => $second->id, 'position' => 20]);
     }
 
+    public function test_editor_can_choose_a_membership_role_and_invalid_roles_are_rejected(): void
+    {
+        $editor = $this->editor();
+        $article = $this->article($editor, 'Approfondimento amministrativo');
+
+        $this->actingAs($editor)->post(route('admin.content-clusters.store'), [
+            'name' => 'Ruoli del Percorso',
+            'membership_ids' => [$article->id],
+            'memberships' => [
+                $article->id => [
+                    'position' => 10,
+                    'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $cluster = ContentCluster::where('slug', 'ruoli-del-percorso')->firstOrFail();
+        $this->assertDatabaseHas('article_content_cluster', [
+            'content_cluster_id' => $cluster->id,
+            'article_id' => $article->id,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        $this->actingAs($editor)
+            ->from(route('admin.content-clusters.edit', $cluster))
+            ->put(route('admin.content-clusters.memberships.update', $cluster), [
+                'membership_ids' => [$article->id],
+                'memberships' => [
+                    $article->id => ['position' => 10, 'role' => 'unsupported-role'],
+                ],
+            ])
+            ->assertSessionHasErrors('memberships.'.$article->id.'.role');
+
+        $this->assertDatabaseHas('article_content_cluster', [
+            'content_cluster_id' => $cluster->id,
+            'article_id' => $article->id,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+    }
+
     public function test_form_submits_metadata_only_for_selected_memberships(): void
     {
         $editor = $this->editor();
