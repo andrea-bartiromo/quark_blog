@@ -279,6 +279,39 @@
       </ol>
     </section>
 
+    @if($furtherReading->isNotEmpty())
+      <section class="path-steps" aria-labelledby="further-reading-title">
+        <header class="path-steps__header">
+          <div>
+            <p class="eyebrow">Oltre la sequenza</p>
+            <h2 id="further-reading-title">Per approfondire</h2>
+          </div>
+          <p>Articoli collegati al tema, separati dalla lettura guidata.</p>
+        </header>
+        <div class="kairus-article-grid">
+          @foreach($furtherReading as $article)
+            <x-kairus.article-card
+              :href="route('articolo', $article->slug)"
+              :title="$article->title"
+              :excerpt="$article->excerpt"
+              :category-label="$article->category && isset($categoryLabels[$article->category]) ? $categoryLabels[$article->category] : null"
+            >
+              @if(filled($article->cover_image))
+                <x-slot:image>
+                  <x-responsive-image
+                    :diskName="$article->cover_image"
+                    :src="asset('assets/img/'.$article->cover_image)"
+                    alt=""
+                    :sizes="'(max-width: 768px) 100vw, 480px'"
+                  />
+                </x-slot:image>
+              @endif
+            </x-kairus.article-card>
+          @endforeach
+        </div>
+      </section>
+    @endif
+
     @isset($transitionImage)
       @include('content-clusters.partials.path-transition')
     @endisset
