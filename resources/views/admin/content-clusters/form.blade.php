@@ -306,17 +306,25 @@
       @method('PUT')
       <div style="overflow-x:auto;">
         <table class="admin-table">
-          <thead><tr><th>Articolo</th><th>Stato</th><th>Posizione</th><th>Primary</th><th>Raccordo editoriale</th><th>Azione</th></tr></thead>
+          <thead><tr><th>Articolo</th><th>Stato</th><th>Ruolo</th><th>Posizione</th><th>Primary</th><th>Raccordo editoriale</th><th>Azione</th></tr></thead>
           <tbody>
           @forelse($selected as $article)
             @php
               $position = old("memberships.{$article->id}.position", $article->pivot?->position);
               $primary = old("memberships.{$article->id}.is_primary", $article->pivot?->is_primary ?? false);
+              $role = old("memberships.{$article->id}.role", $article->pivot?->role ?? \App\Models\ContentCluster::MEMBERSHIP_ROLE_STEP);
               $transition = old("memberships.{$article->id}.transition_text", $article->pivot?->transition_text);
             @endphp
             <tr>
               <td>{{ $article->title }}<input type="hidden" name="membership_ids[]" value="{{ $article->id }}"></td>
               <td>{{ $article->status }}</td>
+              <td>
+                <select aria-label="Ruolo {{ $article->title }}" class="form-input" name="memberships[{{ $article->id }}][role]">
+                  @foreach(\App\Models\ContentCluster::membershipRoleOptions() as $value => $label)
+                    <option value="{{ $value }}" {{ $role === $value ? 'selected' : '' }}>{{ $label }}</option>
+                  @endforeach
+                </select>
+              </td>
               <td><input aria-label="Posizione {{ $article->title }}" class="form-input" style="min-width:90px;" type="number" min="0" name="memberships[{{ $article->id }}][position]" value="{{ $position }}"></td>
               <td><input aria-label="Primary {{ $article->title }}" type="checkbox" name="memberships[{{ $article->id }}][is_primary]" value="1" {{ $primary ? 'checked' : '' }}></td>
               <td>
@@ -328,7 +336,7 @@
               <td><button class="action-btn" type="submit" name="remove_article_id" value="{{ $article->id }}">Rimuovi</button></td>
             </tr>
           @empty
-            <tr><td colspan="6">Nessuna membership. Usa il catalogo qui sotto.</td></tr>
+            <tr><td colspan="7">Nessuna membership. Usa il catalogo qui sotto.</td></tr>
           @endforelse
           </tbody>
         </table>
@@ -360,7 +368,7 @@
         <thead><tr><th>Articolo</th><th>Stato</th><th>Categoria</th><th>Azione</th></tr></thead>
         <tbody>
         @forelse($catalog as $article)
-          <tr><td>{{ $article->title }}</td><td>{{ $article->status }}</td><td>{{ $article->category }}</td><td><form method="POST" action="{{ route('admin.content-clusters.memberships.add', [$cluster, $article]) }}">@csrf<button class="action-btn" type="submit">Aggiungi</button></form></td></tr>
+          <tr><td>{{ $article->title }}</td><td>{{ $article->status }}</td><td>{{ $article->category }}</td><td><form method="POST" action="{{ route('admin.content-clusters.memberships.add', [$cluster, $article]) }}" style="display:flex;gap:.5rem;align-items:center;">@csrf<select class="form-input" aria-label="Ruolo per {{ $article->title }}" name="role">@foreach(\App\Models\ContentCluster::membershipRoleOptions() as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select><button class="action-btn" type="submit">Aggiungi</button></form></td></tr>
         @empty
           <tr><td colspan="4">Nessun articolo corrisponde ai filtri correnti.</td></tr>
         @endforelse
