@@ -221,7 +221,7 @@ class Article extends Model
     public function contentClusters()
     {
         return $this->belongsToMany(ContentCluster::class, 'article_content_cluster')
-            ->withPivot(['position', 'is_primary', 'transition_text'])
+            ->withPivot(['position', 'is_primary', 'role', 'transition_text'])
             ->withTimestamps();
     }
 
