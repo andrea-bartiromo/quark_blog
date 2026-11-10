@@ -11,7 +11,7 @@ use Throwable;
 class ContentClusterMembershipService
 {
     /**
-     * @param  array<int, array{article_id:int, position?:int|null, is_primary?:bool, transition_text?:string|null}>  $memberships
+     * @param  array<int, array{article_id:int, position?:int|null, is_primary?:bool, role?:string, transition_text?:string|null}>  $memberships
      */
     public function sync(ContentCluster $cluster, array $memberships, ?int $pillarArticleId): void
     {
@@ -45,6 +45,13 @@ class ContentClusterMembershipService
             foreach ($normalized as $index => $membership) {
                 $articleId = (int) $membership['article_id'];
                 $isPrimary = (bool) ($membership['is_primary'] ?? false);
+                $role = (string) ($membership['role'] ?? ContentCluster::MEMBERSHIP_ROLE_STEP);
+
+                if (! array_key_exists($role, ContentCluster::membershipRoleOptions())) {
+                    throw ValidationException::withMessages([
+                        'memberships' => 'Ruolo della membership non valido.',
+                    ]);
+                }
 
                 if ($isPrimary) {
                     DB::table('article_content_cluster')
@@ -56,6 +63,7 @@ class ContentClusterMembershipService
                 $sync[$articleId] = [
                     'position' => ($index + 1) * 10,
                     'is_primary' => $isPrimary,
+                    'role' => $role,
                     'transition_text' => $membership['transition_text'] ?? null,
                 ];
             }
@@ -86,9 +94,15 @@ class ContentClusterMembershipService
         $this->scheduleCategoryRefresh($cluster->id, $changedCategories);
     }
 
-    public function addMembership(ContentCluster $cluster, Article $article, bool $primary = false): void
+    public function addMembership(ContentCluster $cluster, Article $article, bool $primary = false, string $role = ContentCluster::MEMBERSHIP_ROLE_STEP): void
     {
-        $membershipAdded = DB::transaction(function () use ($cluster, $article, $primary): bool {
+        if (! array_key_exists($role, ContentCluster::membershipRoleOptions())) {
+            throw ValidationException::withMessages([
+                'role' => 'Ruolo della membership non valido.',
+            ]);
+        }
+
+        $membershipAdded = DB::transaction(function () use ($cluster, $article, $primary, $role): bool {
             Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
 
             $existing = DB::table('article_content_cluster')
@@ -128,6 +142,7 @@ class ContentClusterMembershipService
             $cluster->articles()->attach($article->id, [
                 'position' => max(10, $nextPosition),
                 'is_primary' => $primary,
+                'role' => $role,
                 'transition_text' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
