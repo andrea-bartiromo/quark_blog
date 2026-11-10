@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\ContentCluster;
+use LogicException;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -29,6 +31,12 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (DB::table('article_content_cluster')
+            ->where('role', ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING)
+            ->exists()) {
+            throw new LogicException('Rollback bloccato: riclassifica esplicitamente gli approfondimenti prima di rimuovere il ruolo.');
+        }
+
         Schema::table('article_content_cluster', function (Blueprint $table) {
             $table->dropIndex('acc_cluster_role_index');
             $table->dropColumn('role');
