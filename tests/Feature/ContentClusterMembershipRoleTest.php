@@ -1,0 +1,192 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Article;
+use App\Models\ContentCluster;
+use App\Models\User;
+use App\Services\ArticlePathNavigation;
+use App\Services\ContentClusters\ContentClusterLifecycleReconciler;
+use App\Services\ContentClusters\ContentClusterPublicSequence;
+use App\Services\ContentClusters\ContentClusterShowPageData;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class ContentClusterMembershipRoleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow('2026-11-10 10:00:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_legacy_memberships_default_to_guided_steps(): void
+    {
+        $cluster = $this->cluster();
+        $article = $this->article('Legacy step');
+
+        $cluster->articles()->attach($article->id, ['position' => 10, 'is_primary' => false]);
+
+        $this->assertDatabaseHas('article_content_cluster', [
+            'article_id' => $article->id,
+            'content_cluster_id' => $cluster->id,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_STEP,
+        ]);
+    }
+
+    public function test_a_future_further_reading_does_not_block_published_steps_or_leak_publicly(): void
+    {
+        $cluster = $this->cluster();
+        $step = $this->article('Published step');
+        $futureFurtherReading = $this->article('Future further reading', Article::STATUS_SCHEDULED, now()->addDay());
+
+        $cluster->articles()->attach($step->id, ['position' => 10, 'is_primary' => false]);
+        $cluster->articles()->attach($futureFurtherReading->id, [
+            'position' => 20,
+            'is_primary' => false,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        $sequence = app(ContentClusterPublicSequence::class)->resolve($cluster);
+
+        $this->assertSame([$step->id], $sequence['articles']->pluck('id')->all());
+        $this->assertFalse($sequence['has_hidden_remainder']);
+        $this->assertTrue($sequence['further_reading']->isEmpty());
+    }
+
+    public function test_a_future_step_still_blocks_later_steps(): void
+    {
+        $cluster = $this->cluster();
+        $first = $this->article('First published step');
+        $future = $this->article('Future step', Article::STATUS_SCHEDULED, now()->addDay());
+        $later = $this->article('Published but beyond future step');
+
+        $cluster->articles()->attach($first->id, ['position' => 10, 'is_primary' => false]);
+        $cluster->articles()->attach($future->id, ['position' => 20, 'is_primary' => false]);
+        $cluster->articles()->attach($later->id, ['position' => 30, 'is_primary' => false]);
+
+        $sequence = app(ContentClusterPublicSequence::class)->resolve($cluster);
+
+        $this->assertSame([$first->id], $sequence['articles']->pluck('id')->all());
+        $this->assertTrue($sequence['has_hidden_remainder']);
+    }
+
+    public function test_public_further_reading_is_separate_from_structured_step_list_and_reading_time(): void
+    {
+        $cluster = $this->cluster();
+        $step = $this->article('Guided step', Article::STATUS_PUBLISHED, now()->subDay(), 3);
+        $furtherReading = $this->article('Public further reading', Article::STATUS_PUBLISHED, now()->subHours(2), 9);
+
+        $cluster->articles()->attach($step->id, ['position' => 10, 'is_primary' => false]);
+        $cluster->articles()->attach($furtherReading->id, [
+            'position' => 20,
+            'is_primary' => false,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+            'transition_text' => 'Ignored transition.',
+        ]);
+
+        $data = app(ContentClusterShowPageData::class)->build($cluster);
+
+        $this->assertSame([$step->id], $data['articles']->pluck('id')->all());
+        $this->assertSame([$furtherReading->id], $data['furtherReading']->pluck('id')->all());
+        $this->assertSame(1, $data['structuredData']['mainEntity']['numberOfItems']);
+        $this->assertSame($step->title, $data['structuredData']['mainEntity']['itemListElement'][0]['name']);
+
+        $html = view('content-clusters.show', $data)->render();
+        $this->assertStringContainsString('Per approfondire', $html);
+        $this->assertStringNotContainsString('Tappa 2', $html);
+        $this->assertStringContainsString($furtherReading->title, $html);
+    }
+
+    public function test_navigation_skips_further_reading_and_finds_another_eligible_step_path(): void
+    {
+        $article = $this->article('Article with distinct roles');
+        $furtherCluster = $this->cluster('Further cluster');
+        $stepCluster = $this->cluster('Step cluster');
+
+        $furtherCluster->articles()->attach($article->id, [
+            'position' => 10,
+            'is_primary' => true,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+        $stepCluster->articles()->attach($article->id, [
+            'position' => 10,
+            'is_primary' => false,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_STEP,
+        ]);
+
+        $navigation = app(ArticlePathNavigation::class)->forArticle($article);
+
+        $this->assertNotNull($navigation);
+        $this->assertSame($stepCluster->id, $navigation['cluster']->id);
+        $this->assertSame(1, $navigation['current_index']);
+        $this->assertSame(1, $navigation['total']);
+    }
+
+    public function test_further_reading_is_independent_from_primary_and_lifecycle_completion(): void
+    {
+        $cluster = $this->cluster();
+        $step = $this->article('Complete step');
+        $futureFurtherReading = $this->article('Planned additional reading', Article::STATUS_SCHEDULED, now()->addDay());
+
+        $cluster->articles()->attach($step->id, ['position' => 10, 'is_primary' => false]);
+        $cluster->articles()->attach($futureFurtherReading->id, [
+            'position' => 20,
+            'is_primary' => true,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        $result = app(ContentClusterLifecycleReconciler::class)->reconcile($cluster);
+
+        $this->assertTrue($result->changed);
+        $this->assertSame(ContentCluster::LIFECYCLE_COMPLETE, $cluster->fresh()->lifecycle_status);
+        $this->assertDatabaseHas('article_content_cluster', [
+            'article_id' => $futureFurtherReading->id,
+            'content_cluster_id' => $cluster->id,
+            'is_primary' => true,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+    }
+
+    private function cluster(?string $name = null): ContentCluster
+    {
+        return ContentCluster::factory()->create([
+            'name' => $name ?? 'Percorso test',
+            'slug' => str($name ?? 'Percorso test')->slug(),
+            'is_active' => true,
+            'lifecycle_status' => ContentCluster::LIFECYCLE_UPDATING,
+        ]);
+    }
+
+    private function article(
+        string $title,
+        string $status = Article::STATUS_PUBLISHED,
+        mixed $publishedAt = null,
+        int $readMinutes = 4,
+    ): Article {
+        $user = User::factory()->create();
+
+        return Article::create([
+            'user_id' => $user->id,
+            'title' => $title,
+            'slug' => str($title)->slug().'-'.str()->random(6),
+            'body' => 'Corpo del test.',
+            'excerpt' => 'Estratto del test.',
+            'category' => 'fisica',
+            'status' => $status,
+            'read_minutes' => $readMinutes,
+            'published_at' => $publishedAt ?? now()->subDay(),
+        ]);
+    }
+}
