@@ -6,7 +6,10 @@ use App\Models\Article;
 use App\Models\ContentCluster;
 use App\Models\User;
 use App\Services\ArticlePathNavigation;
+use App\Services\ContentClusterHealth;
 use App\Services\ContentClusters\ContentClusterLifecycleReconciler;
+use App\Services\ContentClusters\PercorsoPrefixForecastService;
+use App\Services\ContentClusters\PercorsoPublicationReadinessService;
 use App\Services\ContentClusters\ContentClusterPublicSequence;
 use App\Services\ContentClusters\ContentClusterShowPageData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -132,6 +135,36 @@ class ContentClusterMembershipRoleTest extends TestCase
         $this->assertSame($stepCluster->id, $navigation['cluster']->id);
         $this->assertSame(1, $navigation['current_index']);
         $this->assertSame(1, $navigation['total']);
+    }
+
+    public function test_further_reading_does_not_count_as_guided_coverage_or_a_forecast_step(): void
+    {
+        $cluster = $this->cluster();
+        $step = $this->article('Guided coverage step');
+        $futureFurtherReading = $this->article('Future optional reading', Article::STATUS_SCHEDULED, now()->addDay());
+
+        $cluster->articles()->attach($step->id, ['position' => 10, 'is_primary' => false]);
+        $cluster->articles()->attach($futureFurtherReading->id, [
+            'position' => 20,
+            'is_primary' => true,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+            'transition_text' => 'Never used as a transition.',
+        ]);
+
+        $health = app(ContentClusterHealth::class)->evaluate($cluster->fresh()->load('articles'));
+
+        $this->assertSame(1, $health['article_count_total']);
+        $this->assertSame(2, $health['associated_article_count']);
+        $this->assertContains('PRIMARY_GAPS', $health['findings']);
+        $this->assertSame(1, app(ContentClusterHealth::class)->orphanCounts()['scheduled_uncovered']);
+
+        $readiness = app(PercorsoPublicationReadinessService::class)->evaluate($cluster->fresh()->load('articles'));
+        $this->assertFalse(collect($readiness['findings'])->contains('code', 'TRANSITION_TEXT_GAPS'));
+
+        $forecast = app(PercorsoPrefixForecastService::class)->forecast($cluster->fresh()->load('articles'));
+        $this->assertSame(1, $forecast['current_prefix_length']);
+        $this->assertSame([], $forecast['forecast_steps']);
+        $this->assertNull($forecast['blocked_by']);
     }
 
     public function test_further_reading_is_independent_from_primary_and_lifecycle_completion(): void
