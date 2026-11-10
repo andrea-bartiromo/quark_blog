@@ -224,11 +224,18 @@ class ContentClusterController extends Controller
         return $duplicatePositionWarning ? $redirect->with('warning', $duplicatePositionWarning) : $redirect;
     }
 
-    public function addMembership(ContentCluster $contentCluster, Article $article)
+    public function addMembership(Request $request, ContentCluster $contentCluster, Article $article)
     {
-        $this->memberships->addMembership($contentCluster, $article);
+        $data = $request->validate([
+            'role' => ['nullable', Rule::in(array_keys(ContentCluster::membershipRoleOptions()))],
+        ]);
 
-        return back()->with('success', 'Articolo aggiunto al Percorso come membership secondaria.');
+        $role = $data['role'] ?? ContentCluster::MEMBERSHIP_ROLE_STEP;
+        $this->memberships->addMembership($contentCluster, $article, false, $role);
+
+        return back()->with('success', $role === ContentCluster::MEMBERSHIP_ROLE_STEP
+            ? 'Articolo aggiunto al Percorso come tappa.'
+            : 'Articolo aggiunto al Percorso come approfondimento.');
     }
 
     private function validatedCluster(Request $request, ?ContentCluster $cluster = null): array
