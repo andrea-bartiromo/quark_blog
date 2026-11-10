@@ -306,6 +306,7 @@ class ContentClusterController extends Controller
             'memberships.*' => ['array'],
             'memberships.*.position' => ['nullable', 'integer', 'min:0'],
             'memberships.*.is_primary' => ['nullable', 'boolean'],
+            'memberships.*.role' => ['nullable', Rule::in(array_keys(ContentCluster::membershipRoleOptions()))],
             'memberships.*.transition_text' => ['nullable', 'string', 'max:1000'],
             'remove_article_id' => ['nullable', 'integer', 'exists:articles,id'],
         ]);
@@ -326,6 +327,7 @@ class ContentClusterController extends Controller
                     'article_id' => $articleId,
                     'position' => isset($metadata['position']) && $metadata['position'] !== '' ? (int) $metadata['position'] : null,
                     'is_primary' => (bool) ($metadata['is_primary'] ?? false),
+                    'role' => $metadata['role'] ?? ContentCluster::MEMBERSHIP_ROLE_STEP,
                     'transition_text' => $this->nullableTrimmed($metadata['transition_text'] ?? null),
                 ];
             })
