@@ -63,7 +63,7 @@ class ContentClusterLifecycleReconciler
         }
 
         if ($hasHiddenRemainder) {
-            return new LifecycleReconciliationResult($previous, $previous, false, 'hidden_remainder', $publicPrefixLength, $totalMembershipCount, true);
+            return new LifecycleReconciliationResult($previous, $previous, false, 'hidden_remainder', $publicPrefixLength, $totalStepCount, true);
         }
 
         $cluster->lifecycle_status = ContentCluster::LIFECYCLE_COMPLETE;
