@@ -44,7 +44,17 @@ class SendNewsletterJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $cacheKey = $this->deliveryKey ? 'newsletter:delivery:'.$this->deliveryKey : null;
+        // Backstop fail-closed: il gate al comando/alla UI impedisce nuove
+        // accodature, ma un worker può consumare un payload già presente.
+        // Un job non deve quindi acquisire il diritto di inviare solo perché
+        // era stato creato in passato: ricontrolla l'abilitazione al momento
+        // della consegna e accetta esclusivamente la chiave della settimana
+        // corrente generata dal comando approvato.
+        if (! config('newsletter.weekly_send.enabled', false) || ! $this->hasCurrentWeeklyDeliveryKey()) {
+            return;
+        }
+
+        $cacheKey = 'newsletter:delivery:'.$this->deliveryKey;
 
         if ($cacheKey && ! Cache::add($cacheKey, true, now()->addDays(14))) {
             return;
@@ -102,6 +112,15 @@ class SendNewsletterJob implements ShouldQueue
 
             throw $e;
         }
+    }
+
+    private function hasCurrentWeeklyDeliveryKey(): bool
+    {
+        if ($this->deliveryKey === null) {
+            return false;
+        }
+
+        return str_starts_with($this->deliveryKey, now()->startOfWeek()->format('Y-m-d').':');
     }
 
     private function getArticles()
