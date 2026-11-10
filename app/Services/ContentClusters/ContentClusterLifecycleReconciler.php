@@ -46,18 +46,20 @@ class ContentClusterLifecycleReconciler
         $sequence = $this->publicSequence->resolve($cluster);
         $publicPrefixLength = $sequence['articles']->count();
         $hasHiddenRemainder = $sequence['has_hidden_remainder'];
-        $totalMembershipCount = $cluster->articles()->count();
+        $totalStepCount = $cluster->articles()
+            ->wherePivot('role', ContentCluster::MEMBERSHIP_ROLE_STEP)
+            ->count();
 
         if ($previous !== ContentCluster::LIFECYCLE_UPDATING) {
-            return new LifecycleReconciliationResult($previous, $previous, false, 'not_updating', $publicPrefixLength, $totalMembershipCount, $hasHiddenRemainder);
+            return new LifecycleReconciliationResult($previous, $previous, false, 'not_updating', $publicPrefixLength, $totalStepCount, $hasHiddenRemainder);
         }
 
-        if ($totalMembershipCount === 0) {
+        if ($totalStepCount === 0) {
             return new LifecycleReconciliationResult($previous, $previous, false, 'no_members', 0, 0, false);
         }
 
         if ($publicPrefixLength === 0) {
-            return new LifecycleReconciliationResult($previous, $previous, false, 'zero_public_prefix', 0, $totalMembershipCount, $hasHiddenRemainder);
+            return new LifecycleReconciliationResult($previous, $previous, false, 'zero_public_prefix', 0, $totalStepCount, $hasHiddenRemainder);
         }
 
         if ($hasHiddenRemainder) {
@@ -67,6 +69,6 @@ class ContentClusterLifecycleReconciler
         $cluster->lifecycle_status = ContentCluster::LIFECYCLE_COMPLETE;
         $cluster->save();
 
-        return new LifecycleReconciliationResult($previous, ContentCluster::LIFECYCLE_COMPLETE, true, 'continuous_public_prefix_covers_all_members', $publicPrefixLength, $totalMembershipCount, false);
+        return new LifecycleReconciliationResult($previous, ContentCluster::LIFECYCLE_COMPLETE, true, 'continuous_public_prefix_covers_all_steps', $publicPrefixLength, $totalStepCount, false);
     }
 }
