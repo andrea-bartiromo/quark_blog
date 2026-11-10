@@ -17,7 +17,9 @@ class SendNewsletterJobFailClosedTest extends TestCase
         config(['newsletter.weekly_send.enabled' => false]);
         Mail::fake();
 
-        (new SendNewsletterJob($this->subscriber(), $this->currentDeliveryKey()))->handle();
+        $subscriber = $this->subscriber();
+
+        (new SendNewsletterJob($subscriber, $this->currentDeliveryKeyFor($subscriber)))->handle();
 
         Mail::assertNothingSent();
     }
@@ -27,9 +29,10 @@ class SendNewsletterJobFailClosedTest extends TestCase
         config(['newsletter.weekly_send.enabled' => true]);
         Mail::fake();
 
-        $oldKey = now()->subWeek()->startOfWeek()->format('Y-m-d').':'.$this->subscriber()->id;
+        $subscriber = $this->subscriber();
+        $oldKey = now()->subWeek()->startOfWeek()->format('Y-m-d').':'.$subscriber->id;
 
-        (new SendNewsletterJob($this->subscriber(), $oldKey))->handle();
+        (new SendNewsletterJob($subscriber, $oldKey))->handle();
 
         Mail::assertNothingSent();
     }
@@ -53,8 +56,8 @@ class SendNewsletterJobFailClosedTest extends TestCase
         ]);
     }
 
-    private function currentDeliveryKey(): string
+    private function currentDeliveryKeyFor(Newsletter $subscriber): string
     {
-        return now()->startOfWeek()->format('Y-m-d').':'.$this->subscriber()->id;
+        return now()->startOfWeek()->format('Y-m-d').':'.$subscriber->id;
     }
 }
