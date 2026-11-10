@@ -119,7 +119,7 @@ class ContentClusterPublicSequence
 
         $steps = $ordered->filter(fn (Article $article) => $this->isStep($article))->values();
         $furtherReading = $ordered
-            ->reject(fn (Article $article) => $this->isStep($article))
+            ->filter(fn (Article $article) => ($article->pivot?->role ?? null) === ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING)
             ->filter(fn (Article $article) => $publishedIds->has((int) $article->id))
             ->values();
 
