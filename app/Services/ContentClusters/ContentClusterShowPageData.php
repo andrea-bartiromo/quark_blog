@@ -33,6 +33,7 @@ class ContentClusterShowPageData
     {
         $sequence = $this->publicSequence->resolve($cluster);
         $articles = $sequence['articles'];
+        $furtherReading = $sequence['further_reading'];
         $hasHiddenRemainder = $sequence['has_hidden_remainder'];
         $pillar = $articles->first(fn ($article) => $article->id === $cluster->pillar_article_id);
 
@@ -72,6 +73,7 @@ class ContentClusterShowPageData
         return [
             'cluster' => $cluster,
             'articles' => $articles,
+            'furtherReading' => $furtherReading,
             'pillar' => $pillar,
             'hasHiddenRemainder' => $hasHiddenRemainder,
             'canonical' => $canonical,
