@@ -14,11 +14,12 @@ use App\Models\ArticleView;
 use App\Models\Category;
 use App\Models\ContentCluster;
 use App\Models\SpecialPage;
+use App\Services\ContentClusters\ContentClusterPublicSequence;
 use Illuminate\Support\Carbon;
 
 class HomeController extends Controller
 {
-    public function index()
+    public function index(ContentClusterPublicSequence $publicSequence)
     {
         $featured = Article::published()->featured()->with('author')->first();
 
@@ -99,13 +100,24 @@ class HomeController extends Controller
             }
         }
 
-        $homePaths = ContentCluster::query()
+        $homePathCandidates = ContentCluster::query()
             ->publiclyVisible()
-            ->whereHas('articles', fn ($query) => $query->published())
             ->ordered()
-            ->withCount(['articles as published_articles_count' => fn ($query) => $query->published()])
-            ->limit(2)
             ->get();
+
+        $homePathSequences = $publicSequence->resolvePage($homePathCandidates);
+
+        $homePaths = $homePathCandidates
+            ->filter(fn (ContentCluster $cluster) => $homePathSequences->get($cluster->id)['articles']->isNotEmpty())
+            ->take(2)
+            ->values();
+
+        $homePaths->each(function (ContentCluster $cluster) use ($homePathSequences): void {
+            $cluster->setAttribute(
+                'published_articles_count',
+                $homePathSequences->get($cluster->id)['articles']->count(),
+            );
+        });
 
         $turingHome = $this->turingHomeTeaser();
 
