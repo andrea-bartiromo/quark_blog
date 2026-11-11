@@ -36,7 +36,7 @@ return new class extends Migration
                 $query->whereNull('role')->orWhere('role', '!=', 'step');
             })
             ->exists()) {
-            throw new \LogicException('Rollback bloccato: esistono ruoli diversi da step. Decidi esplicitamente come trattarli prima di rimuovere il ruolo.');
+            throw new LogicException('Rollback bloccato: esistono ruoli diversi da step. Decidi esplicitamente come trattarli prima di rimuovere il ruolo.');
         }
 
         Schema::table('article_content_cluster', function (Blueprint $table) {
