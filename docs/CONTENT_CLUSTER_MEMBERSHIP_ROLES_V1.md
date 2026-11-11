@@ -58,12 +58,13 @@ Prima di qualunque rollback del codice, eseguire soltanto questo controllo read-
 ```bash
 php artisan tinker --execute='
 $rows = \Illuminate\Support\Facades\DB::table("article_content_cluster")
-    ->selectRaw("COALESCE(role, '<null>') AS role, COUNT(*) AS total")
+    ->select("role")
+    ->selectRaw("COUNT(*) AS total")
     ->where(function ($query) {
         $query->whereNull("role")->orWhere("role", "!=", "step");
     })
-    ->groupByRaw("COALESCE(role, '<null>')")
-    ->pluck("total", "role");
+    ->groupBy("role")
+    ->get();
 echo json_encode($rows, JSON_PRETTY_PRINT).PHP_EOL;
 '
 ```
