@@ -63,8 +63,9 @@
         </fieldset>
         <p class="microwave-pilot__validation" data-pilot-validation aria-live="polite"></p>
         <button type="button" class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" data-pilot-confirm disabled>Conferma risposta</button>
-        <div class="microwave-pilot__feedback" data-pilot-feedback hidden aria-live="polite">
+        <div class="microwave-pilot__feedback" data-pilot-feedback hidden aria-live="polite" tabindex="-1">
           <p data-pilot-result></p>
+          <p><strong>Risposta corretta: {{ chr(65 + $question['correct']) }}.</strong> {{ $question['options'][$question['correct']] }}</p>
           <p>{{ $question['explanation'] }}</p>
           <p class="microwave-pilot__source">Fonte: <a class="kairus-focusable" href="{{ $question['source'][1] }}" target="_blank" rel="noopener noreferrer">{{ $question['source'][0] }}</a></p>
           @if($index + 1 < count($questions))
@@ -74,7 +75,7 @@
         <noscript>
           <details class="microwave-pilot__noscript">
             <summary>Mostra risposta e spiegazione</summary>
-            <p>Risposta corretta: {{ chr(65 + $question['correct']) }}.</p>
+            <p><strong>Risposta corretta: {{ chr(65 + $question['correct']) }}.</strong> {{ $question['options'][$question['correct']] }}</p>
             <p>{{ $question['explanation'] }}</p>
             <p>Fonte: <a href="{{ $question['source'][1] }}" target="_blank" rel="noopener noreferrer">{{ $question['source'][0] }}</a></p>
           </details>
