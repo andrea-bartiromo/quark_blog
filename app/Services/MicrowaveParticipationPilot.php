@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Article;
 use DOMDocument;
 use DOMElement;
-use DOMNode;
 use DOMXPath;
 
 class MicrowaveParticipationPilot
