@@ -15,15 +15,21 @@ class ContentClusterController extends Controller
             ->publiclyVisible()
             ->ordered()
             ->orderBy('id')
-            ->withCount([
-                'articles as published_articles_count' => fn ($query) => $query->published(),
-            ])
-            ->with([
-                'pillarArticle' => fn ($query) => $query->published(),
-            ])
             ->paginate(6);
 
-        $publicPreviews = $publicSequence->resolvePage($clusters->getCollection())
+        $publicSequences = $publicSequence->resolvePage($clusters->getCollection());
+
+        $clusters->getCollection()->each(function (ContentCluster $cluster) use ($publicSequences): void {
+            $steps = $publicSequences->get($cluster->id)['articles'];
+
+            $cluster->setAttribute('published_articles_count', $steps->count());
+            $cluster->setRelation(
+                'pillarArticle',
+                $steps->firstWhere('id', $cluster->pillar_article_id),
+            );
+        });
+
+        $publicPreviews = $publicSequences
             ->map(fn (array $sequence) => $sequence['articles']->take(3)->values());
 
         if ($clusters->total() > 0 && $clusters->currentPage() > $clusters->lastPage()) {
