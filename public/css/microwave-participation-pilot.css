@@ -1,0 +1,22 @@
+.microwave-pilot { margin: 2rem 0; padding: 1.5rem; border: 1px solid var(--kairus-line, var(--border)); border-left: 4px solid var(--kairus-teal, var(--primary)); border-radius: var(--kairus-radius-md, var(--radius-md)); background: var(--kairus-surface-raised, #fff); color: var(--kairus-ink, var(--ink)); }
+.microwave-pilot__eyebrow,.microwave-pilot__progress { margin: 0 0 .5rem; font: 700 .75rem/1.3 var(--kairus-font-interface, var(--font-ui)); letter-spacing: .06em; text-transform: uppercase; color: var(--kairus-teal, var(--primary)); }
+.microwave-pilot h2 { margin: 0 0 .75rem; font-family: var(--kairus-font-display, var(--font-display)); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.2; }
+.microwave-pilot p { max-width: 68ch; }
+.microwave-pilot__actions { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-top:1rem; }
+.microwave-pilot__button { display:inline-flex; align-items:center; justify-content:center; min-height:2.75rem; padding:.6rem 1rem; border:1px solid var(--kairus-teal, var(--primary)); border-radius:var(--kairus-radius-sm, var(--radius-sm)); background:transparent; color:var(--kairus-teal-deep, var(--primary-dark)); font:700 .9rem/1.2 var(--kairus-font-interface, var(--font-ui)); text-decoration:none; }
+.microwave-pilot__button--primary { background:var(--kairus-teal, var(--primary)); color:#fff; }
+.microwave-pilot__button:disabled { opacity:.55; cursor:not-allowed; }
+.microwave-pilot__skip { color:var(--kairus-teal-deep, var(--primary-dark)); font-weight:700; }
+.microwave-pilot__question { margin-top:1.5rem; }
+.microwave-pilot fieldset { border:0; padding:0; margin:0; }
+.microwave-pilot legend { font-weight:700; font-size:1.1rem; line-height:1.45; }
+.microwave-pilot__option { display:flex; gap:.65rem; align-items:flex-start; margin-top:.75rem; padding:.8rem; border:1px solid var(--kairus-line, var(--border)); border-radius:var(--kairus-radius-sm, var(--radius-sm)); }
+.microwave-pilot__option:has(input:checked) { border-color:var(--kairus-teal, var(--primary)); background:var(--kairus-teal-soft, var(--primary-light)); }
+.microwave-pilot__option input { flex:0 0 auto; margin-top:.25rem; accent-color:var(--kairus-teal, var(--primary)); }
+.microwave-pilot__feedback { margin-top:1rem; padding:1rem; border-left:3px solid var(--kairus-amber, var(--accent)); background:var(--kairus-amber-soft, var(--accent-light)); }
+.microwave-pilot__validation { min-height:1.5em; margin:.75rem 0; font-weight:700; }
+.microwave-pilot__source { font-size:.9rem; }
+.microwave-pilot__resume { scroll-margin-top:6rem; }
+.microwave-pilot [hidden] { display:none !important; }
+@media (max-width:480px) { .microwave-pilot { margin-inline:-.25rem; padding:1rem; } .microwave-pilot__actions > * { width:100%; } }
+@media (prefers-reduced-motion: reduce) { .microwave-pilot * { scroll-behavior:auto; transition:none !important; animation:none !important; } }
