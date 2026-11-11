@@ -1,0 +1,73 @@
+# Pilot partecipativo: “Secondo te cosa succede?”
+
+## Scopo e limiti
+
+Pilot locale e facoltativo per l’articolo #32, “Perché il microonde scalda il cibo?”. Non è un motore di quiz e non aggiunge tabelle, migrazioni, tracking, cookie, localStorage, chiamate di rete, punteggi, classifiche, account o notifiche.
+
+Il pilot è **disattivato per default**. Quando è disattivato non monta CSS, JavaScript, markup o spazio nella pagina articolo.
+
+## Attivazione locale
+
+In un ambiente locale isolato, senza modificare produzione:
+
+~~~powershell
+$env:KAIRUS_MICROWAVE_PARTICIPATION_ENABLED = 'true'
+php artisan serve
+~~~
+
+Aprire l’articolo #32 nel browser locale. L’attivazione è limitata dal servizio a `article_id = 32`; il flag da solo non abilita altri articoli.
+
+Per disattivarlo, chiudere il terminale o:
+
+~~~powershell
+Remove-Item Env:KAIRUS_MICROWAVE_PARTICIPATION_ENABLED -ErrorAction SilentlyContinue
+~~~
+
+## Inserimento nel corpo
+
+Il corpo salvato non è modificato. Per il solo articolo abilitato il servizio cerca il primo `<h2>` il cui testo è esattamente:
+
+> Da dove arrivano le microonde
+
+e inserisce il frammento immediatamente prima di quel titolo. Non usa offset in byte né sostituzioni globali. Se l’articolo cambia e l’ancora non esiste più, il pilot non viene reso: la lettura rimane integra, ma la posizione va rivista prima di un rilascio.
+
+## Accessibilità e degrado
+
+- controlli radio nativi in `fieldset`/`legend`;
+- conferma disabilitata fino a una selezione;
+- messaggio testuale di coincidenza/non coincidenza, non soltanto colore;
+- feedback con `aria-live`, senza navigazione automatica;
+- salta/continua portano al punto di ripresa e gli assegnano il focus;
+- preferenza per movimento ridotto rispettata;
+- senza JavaScript tutte e tre le domande restano leggibili, con `details` nativi per risposta, spiegazione e fonte;
+- un errore nello script non impedisce la lettura dell’articolo.
+
+## Verifica locale richiesta
+
+~~~powershell
+php artisan test --filter=MicrowaveParticipationPilotTest
+.\vendor\bin\pint --test `
+  app\Services\MicrowaveParticipationPilot.php `
+  app\Http\Controllers\ArticleController.php `
+  tests\Feature\MicrowaveParticipationPilotTest.php
+git diff --check origin/main...HEAD
+~~~
+
+Verifiche manuali ancora richieste, da registrare prima della review:
+
+1. pilot spento: HTML dell’articolo invariato;
+2. pilot acceso: solo #32, davanti all’ancora semantica;
+3. viewport 390 px e desktop: introduzione, una domanda, feedback, conclusione;
+4. Tab, radio, invio/spazio, focus di skip/chiusura e riavvio;
+5. assenza di scelta, scelta corretta e non corretta;
+6. pagina con JavaScript disabilitato;
+7. assenza di richiesta di rete aggiuntiva e persistenza browser;
+8. zoom 200% e preferenza di movimento ridotto.
+
+## Rollback del solo pilot
+
+Impostare il flag a `false` o rimuoverlo dalla configurazione della release. Poiché il body e il database non sono toccati, il rollback elimina il markup del pilot senza riclassificare dati editoriali. Un rollback del codice resta ordinario e non richiede migrazioni.
+
+## Non incluso
+
+Non sono verificate qui copertura screen reader, prestazioni misurate, né screenshots reali: richiedono la prova manuale locale. CI completa resta non validata per il blocco billing/spesa; nessuna Action è stata avviata o ripetuta.
