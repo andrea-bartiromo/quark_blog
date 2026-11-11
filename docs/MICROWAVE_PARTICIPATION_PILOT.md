@@ -25,11 +25,13 @@ Remove-Item Env:KAIRUS_MICROWAVE_PARTICIPATION_ENABLED -ErrorAction SilentlyCont
 
 ## Inserimento nel corpo
 
-Il corpo salvato non è modificato. Per il solo articolo abilitato il servizio cerca il primo `<h2>` il cui testo è esattamente:
+Il corpo salvato non è modificato. Per il solo articolo abilitato il servizio cerca il primo `<h2>` il cui testo coincide **esattamente** con una delle due varianti approvate:
 
 > Da dove arrivano le microonde
 
-e inserisce il frammento immediatamente prima di quel titolo. Non usa offset in byte né sostituzioni globali. Se l’articolo cambia e l’ancora non esiste più, il pilot non viene reso: la lettura rimane integra, ma la posizione va rivista prima di un rilascio.
+> Da dove arrivano le microonde.
+
+Gli attributi HTML del titolo non influiscono sul confronto. Non è usato alcun fuzzy matching generico. Il frammento viene inserito il frammento immediatamente prima di quel titolo. Non usa offset in byte né sostituzioni globali. Se l’articolo cambia e l’ancora non esiste più, il pilot non viene reso: la lettura rimane integra, ma la posizione va rivista prima di un rilascio.
 
 ## Accessibilità e degrado
 
@@ -38,7 +40,7 @@ e inserisce il frammento immediatamente prima di quel titolo. Non usa offset in 
 - messaggio testuale di coincidenza/non coincidenza, non soltanto colore;
 - feedback con `aria-live`, senza navigazione automatica;
 - salta/continua portano al punto di ripresa e gli assegnano il focus;
-- preferenza per movimento ridotto rispettata;
+- preferenza per movimento ridotto rispettata: JavaScript usa `behavior: 'auto'` invece di `smooth` quando la preferenza è attiva;
 - senza JavaScript tutte e tre le domande restano leggibili, con `details` nativi per risposta, spiegazione e fonte;
 - un errore nello script non impedisce la lettura dell’articolo.
 
@@ -58,11 +60,13 @@ Verifiche manuali ancora richieste, da registrare prima della review:
 1. pilot spento: HTML dell’articolo invariato;
 2. pilot acceso: solo #32, davanti all’ancora semantica;
 3. viewport 390 px e desktop: introduzione, una domanda, feedback, conclusione;
-4. Tab, radio, invio/spazio, focus di skip/chiusura e riavvio;
+4. Tab, radio, invio/spazio, focus di skip/chiusura e riavvio, inclusa la preferenza di movimento ridotto;
 5. assenza di scelta, scelta corretta e non corretta;
 6. pagina con JavaScript disabilitato;
 7. assenza di richiesta di rete aggiuntiva e persistenza browser;
-8. zoom 200% e preferenza di movimento ridotto.
+8. zoom 200%.
+
+Test aggiunti ma **non ancora eseguiti** in questo ambiente: variante dell’heading effettivo con punto, attributi HTML e accenti; lettere A/B/C della risposta corretta. Gli screenshot e le verifiche manuali restano mancanti.
 
 ## Rollback del solo pilot
 
