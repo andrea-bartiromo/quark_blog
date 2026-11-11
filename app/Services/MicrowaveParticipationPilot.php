@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Article;
 use DOMDocument;
 use DOMElement;
+use DOMNode;
 use DOMXPath;
 
 class MicrowaveParticipationPilot
@@ -25,15 +26,9 @@ class MicrowaveParticipationPilot
             return $html;
         }
 
-        $document = new DOMDocument('1.0', 'UTF-8');
-        libxml_use_internal_errors(true);
-        $loaded = $document->loadHTML(
-            '<?xml encoding="utf-8" ?><div id="kairus-pilot-root">'.$html.'</div>',
-            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD,
-        );
-        libxml_clear_errors();
+        $document = $this->documentFor('<div id="kairus-pilot-root">'.$html.'</div>');
 
-        if (! $loaded) {
+        if ($document === null) {
             return $html;
         }
 
@@ -45,12 +40,16 @@ class MicrowaveParticipationPilot
                 continue;
             }
 
-            $holder = $document->createDocumentFragment();
-            if (! $holder->appendXML($fragment)) {
+            $fragmentDocument = $this->documentFor('<div id="kairus-pilot-fragment">'.$fragment.'</div>');
+            $fragmentRoot = $fragmentDocument?->getElementById('kairus-pilot-fragment');
+
+            if (! $fragmentRoot || ! $heading->parentNode) {
                 return $html;
             }
 
-            $heading->parentNode?->insertBefore($holder, $heading);
+            foreach (iterator_to_array($fragmentRoot->childNodes) as $node) {
+                $heading->parentNode->insertBefore($document->importNode($node, true), $heading);
+            }
 
             $root = $document->getElementById('kairus-pilot-root');
 
@@ -58,6 +57,19 @@ class MicrowaveParticipationPilot
         }
 
         return $html;
+    }
+
+    private function documentFor(string $html): ?DOMDocument
+    {
+        $document = new DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $loaded = $document->loadHTML(
+            '<?xml encoding="utf-8" ?>'.$html,
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD,
+        );
+        libxml_clear_errors();
+
+        return $loaded ? $document : null;
     }
 
     private function innerHtml(DOMElement $element): string
