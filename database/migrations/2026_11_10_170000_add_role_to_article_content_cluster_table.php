@@ -32,7 +32,9 @@ return new class extends Migration
     public function down(): void
     {
         if (DB::table('article_content_cluster')
-            ->where('role', '!=', 'step')
+            ->where(function ($query) {
+                $query->whereNull('role')->orWhere('role', '!=', 'step');
+            })
             ->exists()) {
             throw new \LogicException('Rollback bloccato: esistono ruoli diversi da step. Decidi esplicitamente come trattarli prima di rimuovere il ruolo.');
         }
