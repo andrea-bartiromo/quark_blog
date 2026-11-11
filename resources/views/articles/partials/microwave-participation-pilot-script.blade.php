@@ -8,6 +8,10 @@
   const closing = pilot.querySelector('[data-pilot-closing]');
   const resume = document.getElementById('microwave-pilot-resume');
 
+  // Con JavaScript disponibile l'introduzione è il primo stato; senza
+  // JavaScript non viene eseguita questa riga e tutte le domande restano leggibili.
+  questions.forEach((question) => { question.hidden = true; });
+
   const goToResume = (event) => {
     event.preventDefault();
     resume?.scrollIntoView({ behavior: 'smooth', block: 'start' });
