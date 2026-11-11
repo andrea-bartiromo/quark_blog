@@ -7,6 +7,7 @@ use App\Models\ArticleSlugRedirect;
 use App\Models\Category;
 use App\Services\ArticleContinuationService;
 use App\Services\ArticleManualSourcesDetector;
+use App\Services\MicrowaveParticipationPilot;
 use App\Services\ArticlePathNavigation;
 use App\Services\ArticlePrimarySourcesParser;
 use App\Services\ArticleRelatedService;
@@ -135,6 +136,8 @@ class ArticleController extends Controller
             $ctrBenchmark->recordClickThrough($categoryHubSlug, $isInternalAudit);
         }
 
+        $microwaveParticipationEnabled = app(MicrowaveParticipationPilot::class)->isEnabledFor($article);
+
         $pathNavigation = app(ArticlePathNavigation::class)->forArticle($article);
         $excludeFromRelated = collect([
             $pathNavigation['previous'] ?? null,
@@ -225,6 +228,7 @@ class ArticleController extends Controller
 
         return view('articolo', [
             'article' => $article,
+            'microwaveParticipationEnabled' => $microwaveParticipationEnabled,
 
             // Correlati multi-categoria: condivide almeno una categoria
             // principale o secondaria con l'articolo corrente. Le tappe
