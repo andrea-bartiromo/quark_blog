@@ -32,10 +32,14 @@ class MicrowaveParticipationPilot
         }
 
         $xpath = new DOMXPath($document);
-        $anchor = trim((string) config('participation.microwave_pilot.anchor_heading', ''));
+        $anchors = collect(config('participation.microwave_pilot.anchor_headings', []))
+            ->filter('is_string')
+            ->map(fn (string $heading) => trim($heading))
+            ->filter()
+            ->all();
 
         foreach ($xpath->query('//h2') ?: [] as $heading) {
-            if (! $heading instanceof DOMElement || trim($heading->textContent) !== $anchor) {
+            if (! $heading instanceof DOMElement || ! in_array(trim($heading->textContent), $anchors, true)) {
                 continue;
             }
 
