@@ -28,7 +28,7 @@ Gli approfondimenti pubblicati appaiono singolarmente in “Per approfondire”.
 ## Deploy
 
 1. Preparare la release candidata che contiene la migration, senza ancora commutare il codice servito.
-2. Eseguire **dalla directory della release candidata** la migration verso il database previsto per il deploy. La migration usa i letterali storici `step` e `further_reading`, non costanti di `ContentCluster`, quindi non dipende dal codice della release precedente:
+2. Eseguire **dalla directory della release candidata** la migration verso il database previsto per il deploy. La migration usa il letterale storico `step`, non costanti di `ContentCluster`, quindi non dipende dal codice della release precedente:
 
    ```bash
    php artisan migrate --force
@@ -39,7 +39,9 @@ Gli approfondimenti pubblicati appaiono singolarmente in “Per approfondire”.
    ```bash
    php artisan tinker --execute='
    echo \Illuminate\Support\Facades\DB::table("article_content_cluster")
-       ->where("role", "!=", "step")
+       ->where(function ($query) {
+           $query->whereNull("role")->orWhere("role", "!=", "step");
+       })
        ->count().PHP_EOL;
    '
    ```
@@ -57,7 +59,9 @@ Prima di qualunque rollback del codice, eseguire soltanto questo controllo read-
 php artisan tinker --execute='
 $rows = \Illuminate\Support\Facades\DB::table("article_content_cluster")
     ->selectRaw("role, COUNT(*) AS total")
-    ->where("role", "!=", "step")
+    ->where(function ($query) {
+        $query->whereNull("role")->orWhere("role", "!=", "step");
+    })
     ->groupBy("role")
     ->pluck("total", "role");
 echo json_encode($rows, JSON_PRETTY_PRINT).PHP_EOL;
@@ -65,7 +69,7 @@ echo json_encode($rows, JSON_PRETTY_PRINT).PHP_EOL;
 ```
 
 - Se il risultato è vuoto, il rollback del codice può essere valutato secondo il runbook generale.
-- Se contiene `further_reading` o qualsiasi altro valore inatteso, **non** ripristinare codice che ignora il ruolo.
+- Se contiene `further_reading`, `null` o qualsiasi altro valore inatteso, **non** ripristinare codice che ignora il ruolo.
 - Non convertire, cancellare o riclassificare automaticamente alcuna associazione.
 - Occorrono una decisione editoriale documentata e una procedura separata, approvata, prima di tornare a codice incompatibile.
 
@@ -73,7 +77,7 @@ echo json_encode($rows, JSON_PRETTY_PRINT).PHP_EOL;
 
 Il rollback dello **schema** è un’operazione distinta e non risolve l’incompatibilità del codice.
 
-La migration `down()` rifiuta di rimuovere la colonna se trova qualsiasi `role != step`, inclusi valori inattesi. Non è lecito aggirare il blocco: rimuovere `role` farebbe rientrare implicitamente gli approfondimenti nella sequenza guidata per il codice precedente.
+La migration `down()` rifiuta di rimuovere la colonna se trova `role` nullo o qualsiasi `role != step`, inclusi valori inattesi. Non è lecito aggirare il blocco: rimuovere `role` farebbe rientrare implicitamente gli approfondimenti nella sequenza guidata per il codice precedente.
 
 Con sole associazioni `step`, il rollback dello schema resta tecnicamente possibile. Va comunque eseguito soltanto dopo avere verificato che il codice servito sia compatibile con l’assenza della colonna.
 
