@@ -14,6 +14,7 @@ use App\Services\ContentClusters\ContentClusterPublicSequence;
 use App\Services\ContentClusters\ContentClusterShowPageData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class ContentClusterMembershipRoleTest extends TestCase
@@ -106,7 +107,7 @@ class ContentClusterMembershipRoleTest extends TestCase
         $this->assertSame(1, $data['structuredData']['mainEntity']['numberOfItems']);
         $this->assertSame($step->title, $data['structuredData']['mainEntity']['itemListElement'][0]['name']);
 
-        $html = view('content-clusters.show', $data)->render();
+        $html = view('content-clusters.show', $data + ['errors' => new ViewErrorBag])->render();
         $this->assertStringContainsString('Per approfondire', $html);
         $this->assertStringNotContainsString('Tappa 2', $html);
         $this->assertStringContainsString('3 min di lettura', $html);
@@ -130,7 +131,7 @@ class ContentClusterMembershipRoleTest extends TestCase
         $this->assertTrue($data['articles']->isEmpty());
         $this->assertTrue($data['furtherReading']->isEmpty());
 
-        $html = view('content-clusters.show', $data)->render();
+        $html = view('content-clusters.show', $data + ['errors' => new ViewErrorBag])->render();
         $this->assertStringNotContainsString($scheduledFurtherReading->title, $html);
         $this->assertStringNotContainsString($scheduledFurtherReading->slug, $html);
     }
