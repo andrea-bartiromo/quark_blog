@@ -61,12 +61,13 @@ class MicrowaveParticipationPilot
     private function documentFor(string $html): ?DOMDocument
     {
         $document = new DOMDocument('1.0', 'UTF-8');
-        libxml_use_internal_errors(true);
+        $previousErrors = libxml_use_internal_errors(true);
         $loaded = $document->loadHTML(
             '<?xml encoding="utf-8" ?>'.$html,
             LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD,
         );
         libxml_clear_errors();
+        libxml_use_internal_errors($previousErrors);
 
         return $loaded ? $document : null;
     }
