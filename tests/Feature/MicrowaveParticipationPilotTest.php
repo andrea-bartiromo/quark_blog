@@ -1,0 +1,75 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Article;
+use App\Services\MicrowaveParticipationPilot;
+use Tests\TestCase;
+
+class MicrowaveParticipationPilotTest extends TestCase
+{
+    public function test_the_pilot_is_disabled_by_default_and_limited_to_article_32(): void
+    {
+        config()->set('participation.microwave_pilot.enabled', false);
+
+        $pilot = app(MicrowaveParticipationPilot::class);
+
+        $this->assertFalse($pilot->isEnabledFor($this->article(32)));
+        $this->assertFalse($pilot->isEnabledFor($this->article(31)));
+    }
+
+    public function test_the_enabled_pilot_is_limited_to_its_configured_article(): void
+    {
+        config()->set('participation.microwave_pilot.enabled', true);
+
+        $pilot = app(MicrowaveParticipationPilot::class);
+
+        $this->assertTrue($pilot->isEnabledFor($this->article(32)));
+        $this->assertFalse($pilot->isEnabledFor($this->article(31)));
+    }
+
+    public function test_it_inserts_the_pilot_at_the_semantic_heading_without_changing_other_markup(): void
+    {
+        $body = '<p>Introduzione.</p><h2>Da dove arrivano le microonde</h2><p>Corpo.</p>';
+        $result = app(MicrowaveParticipationPilot::class)->insertBeforeAnchor(
+            $body,
+            '<section id="microwave-pilot">Pilot</section><div id="microwave-pilot-resume"></div>',
+        );
+
+        $this->assertStringContainsString('<p>Introduzione.</p>', $result);
+        $this->assertStringContainsString('<p>Corpo.</p>', $result);
+        $this->assertLessThan(
+            strpos($result, '<h2>Da dove arrivano le microonde</h2>'),
+            strpos($result, 'id="microwave-pilot"'),
+        );
+    }
+
+    public function test_it_leaves_the_body_unchanged_when_the_anchor_is_missing(): void
+    {
+        $body = '<p>Introduzione.</p><h2>Un altro titolo</h2><p>Corpo.</p>';
+
+        $this->assertSame(
+            $body,
+            app(MicrowaveParticipationPilot::class)->insertBeforeAnchor($body, '<section>Pilot</section>'),
+        );
+    }
+
+    public function test_the_component_exposes_native_questions_and_textual_fallbacks(): void
+    {
+        $html = view('components.article.microwave-participation-pilot')->render();
+
+        $this->assertStringContainsString('Secondo te cosa succede?', $html);
+        $this->assertSame(3, substr_count($html, '<fieldset>'));
+        $this->assertSame(3, substr_count($html, '<noscript>'));
+        $this->assertStringContainsString('Conferma risposta', $html);
+        $this->assertStringContainsString('Continua la lettura: scopri che cosa accade dentro il forno', $html);
+    }
+
+    private function article(int $id): Article
+    {
+        $article = new Article();
+        $article->id = $id;
+
+        return $article;
+    }
+}
