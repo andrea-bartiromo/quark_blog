@@ -7,6 +7,7 @@
   const intro = pilot.querySelector('[data-pilot-intro]');
   const closing = pilot.querySelector('[data-pilot-closing]');
   const resume = document.getElementById('microwave-pilot-resume');
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
   // Con JavaScript disponibile l'introduzione è il primo stato; senza
   // JavaScript non viene eseguita questa riga e tutte le domande restano leggibili.
@@ -14,7 +15,7 @@
 
   const goToResume = (event) => {
     event.preventDefault();
-    resume?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    resume?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
     resume?.focus({ preventScroll: true });
   };
 
