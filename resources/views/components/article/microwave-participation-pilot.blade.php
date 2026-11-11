@@ -50,7 +50,7 @@
     @endphp
 
     @foreach($questions as $index => $question)
-      <section class="microwave-pilot__question" data-pilot-question data-index="{{ $index }}" @if($index > 0) hidden @endif>
+      <section class="microwave-pilot__question" data-pilot-question data-index="{{ $index }}">
         <p class="microwave-pilot__progress">Domanda {{ $index + 1 }} di {{ count($questions) }}</p>
         <fieldset>
           <legend>{{ $question['question'] }}</legend>
@@ -82,7 +82,7 @@
       </section>
     @endforeach
 
-    <section class="microwave-pilot__closing" data-pilot-closing hidden>
+    <section class="microwave-pilot__closing" data-pilot-closing hidden tabindex="-1">
       <p class="microwave-pilot__eyebrow">Una cosa da portare con te</p>
       <p>Scaldare un alimento significa trasferire energia: conta dove viene assorbita e come si redistribuisce. Il suono del timer non racconta tutta la storia.</p>
       <div class="microwave-pilot__actions">
