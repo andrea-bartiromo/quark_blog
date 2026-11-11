@@ -44,6 +44,22 @@ class MicrowaveParticipationPilotTest extends TestCase
         );
     }
 
+    public function test_it_accepts_the_exact_production_heading_with_punctuation_and_attributes(): void
+    {
+        $body = '<p>Introduzione con accenti: perché è utile.</p><h2 class="article-heading" data-note="più dettagli">Da dove arrivano le microonde.</h2><p>Corpo.</p>';
+        $result = app(MicrowaveParticipationPilot::class)->insertBeforeAnchor(
+            $body,
+            '<section id="microwave-pilot">Pilot</section>',
+        );
+
+        $this->assertStringContainsString('data-note="più dettagli"', $result);
+        $this->assertStringContainsString('Da dove arrivano le microonde.</h2>', $result);
+        $this->assertLessThan(
+            strpos($result, 'Da dove arrivano le microonde.</h2>'),
+            strpos($result, 'id="microwave-pilot"'),
+        );
+    }
+
     public function test_it_leaves_the_body_unchanged_when_the_anchor_is_missing(): void
     {
         $body = '<p>Introduzione.</p><h2>Un altro titolo</h2><p>Corpo.</p>';
@@ -62,6 +78,9 @@ class MicrowaveParticipationPilotTest extends TestCase
         $this->assertSame(3, substr_count($html, '<fieldset>'));
         $this->assertSame(3, substr_count($html, '<noscript>'));
         $this->assertStringContainsString('Conferma risposta', $html);
+        $this->assertStringContainsString('Risposta corretta: B.', $html);
+        $this->assertStringContainsString('Risposta corretta: C.', $html);
+        $this->assertStringContainsString('Risposta corretta: A.', $html);
         $this->assertStringContainsString('Continua la lettura: scopri che cosa accade dentro il forno', $html);
     }
 
