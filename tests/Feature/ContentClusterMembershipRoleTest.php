@@ -216,6 +216,41 @@ class ContentClusterMembershipRoleTest extends TestCase
         ]);
     }
 
+    public function test_an_overdue_scheduled_step_stays_hidden_until_it_is_published(): void
+    {
+        $cluster = $this->cluster();
+        $first = $this->article('First public step');
+        $overdueScheduled = $this->article('Overdue scheduled step', Article::STATUS_SCHEDULED, now()->subMinute());
+
+        $cluster->articles()->attach($first->id, ['position' => 10, 'is_primary' => false]);
+        $cluster->articles()->attach($overdueScheduled->id, ['position' => 20, 'is_primary' => false]);
+
+        $sequence = app(ContentClusterPublicSequence::class)->resolve($cluster);
+        $reconciliation = app(ContentClusterLifecycleReconciler::class)->reconcile($cluster);
+
+        $this->assertSame([$first->id], $sequence['articles']->pluck('id')->all());
+        $this->assertTrue($sequence['has_hidden_remainder']);
+        $this->assertFalse($reconciliation->changed);
+        $this->assertSame('hidden_remainder', $reconciliation->reason);
+        $this->assertSame(ContentCluster::LIFECYCLE_UPDATING, $cluster->fresh()->lifecycle_status);
+    }
+
+    public function test_an_unassociated_future_step_cannot_keep_an_updating_path_open(): void
+    {
+        $cluster = $this->cluster();
+        $configured = $this->article('Configured public step');
+        $plannedButUnassociated = $this->article('Planned central step', Article::STATUS_SCHEDULED, now()->addMonth());
+
+        $cluster->articles()->attach($configured->id, ['position' => 10, 'is_primary' => false]);
+
+        $reconciliation = app(ContentClusterLifecycleReconciler::class)->reconcile($cluster);
+
+        $this->assertNotNull($plannedButUnassociated);
+        $this->assertTrue($reconciliation->changed);
+        $this->assertSame('continuous_public_prefix_covers_all_steps', $reconciliation->reason);
+        $this->assertSame(ContentCluster::LIFECYCLE_COMPLETE, $cluster->fresh()->lifecycle_status);
+    }
+
     private function cluster(?string $name = null): ContentCluster
     {
         return ContentCluster::factory()->create([
