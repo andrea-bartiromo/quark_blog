@@ -108,7 +108,7 @@ class MicrowaveParticipationPilotTest extends TestCase
 
     private function article(int $id): Article
     {
-        $article = new Article();
+        $article = new Article;
         $article->id = $id;
 
         return $article;
