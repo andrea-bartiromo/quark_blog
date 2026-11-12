@@ -147,5 +147,4 @@ class NewsletterPreviewControllerTest extends TestCase
 
         Bus::assertNotDispatched(SendNewsletterJob::class);
     }
-
 }
