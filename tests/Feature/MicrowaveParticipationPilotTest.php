@@ -60,6 +60,28 @@ class MicrowaveParticipationPilotTest extends TestCase
         );
     }
 
+    public function test_it_ignores_non_string_anchor_configuration_values(): void
+    {
+        config()->set('participation.microwave_pilot.anchor_headings', [
+            32,
+            false,
+            ['Da dove arrivano le microonde.'],
+            'Da dove arrivano le microonde.',
+        ]);
+
+        $body = '<h2 class="article-heading">Da dove arrivano le microonde.</h2>';
+        $result = app(MicrowaveParticipationPilot::class)->insertBeforeAnchor(
+            $body,
+            '<section id="microwave-pilot">Pilot</section>',
+        );
+
+        $this->assertStringContainsString('id="microwave-pilot"', $result);
+        $this->assertLessThan(
+            strpos($result, 'Da dove arrivano le microonde.</h2>'),
+            strpos($result, 'id="microwave-pilot"'),
+        );
+    }
+
     public function test_it_leaves_the_body_unchanged_when_the_anchor_is_missing(): void
     {
         $body = '<p>Introduzione.</p><h2>Un altro titolo</h2><p>Corpo.</p>';
