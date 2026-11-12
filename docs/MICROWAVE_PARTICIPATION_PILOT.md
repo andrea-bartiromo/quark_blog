@@ -31,7 +31,7 @@ Il corpo salvato non è modificato. Per il solo articolo abilitato il servizio c
 
 > Da dove arrivano le microonde.
 
-Gli attributi HTML del titolo non influiscono sul confronto. Non è usato alcun fuzzy matching generico. Il frammento viene inserito il frammento immediatamente prima di quel titolo. Non usa offset in byte né sostituzioni globali. Se l’articolo cambia e l’ancora non esiste più, il pilot non viene reso: la lettura rimane integra, ma la posizione va rivista prima di un rilascio.
+Gli attributi HTML del titolo non influiscono sul confronto. Non è usato alcun fuzzy matching generico. Il frammento viene inserito immediatamente prima di quel titolo. Non usa offset in byte né sostituzioni globali. Se l’articolo cambia e l’ancora non esiste più, il pilot non viene reso: la lettura rimane integra, ma la posizione va rivista prima di un rilascio.
 
 ## Accessibilità e degrado
 
@@ -66,7 +66,18 @@ Verifiche manuali ancora richieste, da registrare prima della review:
 7. assenza di richiesta di rete aggiuntiva e persistenza browser;
 8. zoom 200%.
 
-Test aggiunti ma **non ancora eseguiti** in questo ambiente: variante dell’heading effettivo con punto, attributi HTML e accenti; lettere A/B/C della risposta corretta. Gli screenshot e le verifiche manuali restano mancanti.
+Test aggiunti ma **non ancora eseguiti** in questo ambiente: variante dell’heading effettivo con punto, attributi HTML e accenti; lettere A/B/C della risposta corretta; configurazione `anchor_headings` con valori non stringa ignorati. Gli screenshot e le verifiche manuali restano mancanti.
+
+### Diagnosi warning
+
+La validazione precedente ha rilevato tre warning `file_get_contents`; non sono classificati come innocui o risolti. Per mostrare percorso e stack completi nella prossima esecuzione locale:
+
+~~~powershell
+php artisan test --filter=MicrowaveParticipationPilotTest --display-warnings 2>&1 |
+  Tee-Object -FilePath .\microwave-pilot-warnings.log
+~~~
+
+Conservare l'output nel report della PR e diagnosticare il file indicato prima di valutare l'esito come pulito.
 
 ## Rollback del solo pilot
 
