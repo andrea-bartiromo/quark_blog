@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Article;
+use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 
@@ -11,21 +11,12 @@ class NewsletterPreviewController extends Controller
 {
     public function preview()
     {
-        $topRead = Article::published()
-            ->where('published_at', '>=', now()->subDays(7))
-            ->orderByDesc('views')->limit(3)->get();
+        $service = app(WeeklyNewsletterEdition::class);
+        $edition = $service->build();
+        $articles = $service->articles($edition);
+        $editionHash = $service->fingerprint($edition);
 
-        if ($topRead->count() < 3) {
-            $topRead = Article::published()->orderByDesc('views')->limit(3)->get();
-        }
-
-        $latest = Article::published()
-            ->whereNotIn('id', $topRead->pluck('id'))
-            ->orderByDesc('published_at')->limit(2)->get();
-
-        $articles = $topRead->merge($latest);
-
-        return view('admin.newsletter-preview', compact('articles'));
+        return view('admin.newsletter-preview', compact('articles', 'editionHash'));
     }
 
     public function send(Request $request)
@@ -43,15 +34,24 @@ class NewsletterPreviewController extends Controller
 
         $request->validate([
             'confirm_send' => ['required', 'accepted'],
+            'edition_hash' => ['required', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/'],
         ], [
             'confirm_send.required' => 'Conferma richiesta: nessuna email inviata.',
             'confirm_send.accepted' => 'Conferma richiesta: nessuna email inviata.',
         ]);
 
-        Artisan::call('newsletter:send', ['--confirm' => true]);
+        $code = Artisan::call('newsletter:send', [
+            '--confirm' => true,
+            '--edition' => $request->input('edition_hash'),
+        ]);
         $output = Artisan::output();
 
+        if ($code !== 0) {
+            return redirect()->route('admin.newsletter.preview')
+                ->with('error', trim($output));
+        }
+
         return redirect()->route('admin.newsletter')
-            ->with('success', 'Newsletter inviata! '.trim($output));
+            ->with('success', trim($output));
     }
 }

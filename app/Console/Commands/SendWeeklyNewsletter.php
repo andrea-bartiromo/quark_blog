@@ -3,14 +3,15 @@
 namespace App\Console\Commands;
 
 use App\Jobs\SendNewsletterJob;
-use App\Models\Article;
 use App\Models\Newsletter;
+use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Console\Command;
 
 class SendWeeklyNewsletter extends Command
 {
     protected $signature = 'newsletter:send
         {--dry-run : Mostra anteprima senza inviare}
+        {--edition= : Impronta della edizione mostrata dal dry-run o dalla preview}
         {--confirm : Richiesto per un invio reale — conferma esplicita e intenzionale di un umano autorizzato}';
 
     protected $description = 'Invia la newsletter settimanale agli iscritti confermati';
@@ -41,31 +42,10 @@ class SendWeeklyNewsletter extends Command
             }
         }
 
-        // Top articoli più letti ultimi 7 giorni
-        $topRead = Article::published()
-            ->where('published_at', '>=', now()->subDays(7))
-            ->orderByDesc('views')
-            ->limit(3)
-            ->get();
-
-        // Fallback ai più letti globali
-        if ($topRead->count() < 3) {
-            $topRead = Article::published()
-                ->orderByDesc('views')
-                ->limit(3)
-                ->get();
-        }
-
-        $topReadIds = $topRead->pluck('id')->toArray();
-
-        // Ultimi articoli
-        $latest = Article::published()
-            ->whereNotIn('id', $topReadIds)
-            ->orderByDesc('published_at')
-            ->limit(2)
-            ->get();
-
-        $articles = $topRead->merge($latest);
+        $editionService = app(WeeklyNewsletterEdition::class);
+        $edition = $editionService->build();
+        $articles = $editionService->articles($edition);
+        $fingerprint = $editionService->fingerprint($edition);
 
         if ($articles->isEmpty()) {
             $this->error('Nessun articolo disponibile.');
@@ -85,8 +65,20 @@ class SendWeeklyNewsletter extends Command
             $this->warn('-- DRY RUN --');
             $this->info('Articoli trovati: '.$articles->count());
             $this->info('Iscritti trovati: '.$subscribers->count());
+            $this->table(['ID', 'Titolo', 'Selezione'], $articles->map(fn ($article) => [
+                $article->id, $article->title, $article->selection_reason,
+            ])->all());
+            $this->info('Impronta edizione: '.$fingerprint);
 
             return 0;
+        }
+
+        $approvedFingerprint = $this->option('edition');
+
+        if (! is_string($approvedFingerprint) || ! hash_equals($fingerprint, $approvedFingerprint)) {
+            $this->error('Edizione assente o cambiata: rieseguire il dry-run o riaprire la preview e approvare la nuova impronta. Nessun job accodato.');
+
+            return self::FAILURE;
         }
 
         $queued = 0;
@@ -96,7 +88,7 @@ class SendWeeklyNewsletter extends Command
             $deliveryKey = $weekKey.':'.$subscriber->id;
 
             // Dispatch del job asincrono con identità stabile per subscriber/settimana.
-            SendNewsletterJob::dispatch($subscriber, $deliveryKey);
+            SendNewsletterJob::dispatch($subscriber, $deliveryKey, $edition);
 
             $queued++;
         }

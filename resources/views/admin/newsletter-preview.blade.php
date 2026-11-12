@@ -16,6 +16,7 @@
             action="{{ route('admin.newsletter.send-now') }}"
             onsubmit="return confirm('Inviare la newsletter ora a tutti gli iscritti confermati? Questa azione è reale e irreversibile.')">
         @csrf
+        <input type="hidden" name="edition_hash" value="{{ $editionHash }}">
         <label style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;margin-bottom:.5rem;">
           <input type="checkbox" name="confirm_send" value="1" required>
           Confermo l'invio reale a tutti gli iscritti confermati
@@ -50,7 +51,9 @@
 <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;
             padding:.85rem 1.1rem;margin-bottom:1.5rem;font-size:.82rem;color:#0f766e;">
   <strong>Articoli selezionati automaticamente:</strong>
-  3 più letti degli ultimi 7 giorni + 2 ultimi pubblicati.
+  Fino a 3 articoli per visualizzazioni registrate negli ultimi 7 giorni;
+  se insufficienti, integrazione con i più letti storici. Poi fino a 2 recenti, senza duplicati.
+  Se i contenuti cambiano prima della conferma, occorre rivedere la preview.
 </div>
 
 {{-- Dashboard newsletter --}}
@@ -91,7 +94,7 @@
     Oggetto email
   </div>
   <div style="font-size:1rem;font-weight:700;color:#111827;">
-    🧪 I migliori articoli di Kairus — settimana {{ now()->weekOfYear }}/{{ now()->year }}
+    🧪 Kairus — I migliori articoli della settimana
   </div>
 </div>
 
@@ -123,7 +126,7 @@
 
     <p style="font-size:.875rem;color:#6b7280;font-style:italic;border-left:3px solid #0d9488;
               padding-left:1rem;margin-bottom:1.5rem;line-height:1.7;">
-      [Intro generata automaticamente al momento dell'invio]
+      Abbiamo selezionato per te gli articoli più interessanti della settimana. Scopri cosa sta succedendo nel mondo della scienza.
     </p>
 
     {{-- Articoli --}}
@@ -145,7 +148,7 @@
           <span style="font-size:.65rem;font-weight:700;
                        color:{{ $i < 3 ? '#f97316' : '#0d9488' }};
                        text-transform:uppercase;">
-            {{ $i < 3 ? '🔥 Più letto' : '🆕 Nuovo' }}
+            {{ match ($art->selection_reason) { 'weekly_views' => 'Più letto negli ultimi 7 giorni', 'lifetime_fallback' => 'Più letto storico', default => 'Recente' } }}
           </span>
         </div>
 
@@ -156,7 +159,7 @@
         <div style="font-size:.82rem;color:#6b7280;margin-bottom:.85rem;">
           {{ Str::limit($art->excerpt, 140) }}
         </div>
-        
+
 <a href="{{ route('articolo', $art->slug) }}" target="_blank"
    style="display:inline-block;background:#0d9488;color:#fff;
           padding:.4rem 1rem;border-radius:6px;font-size:.8rem;
