@@ -33,7 +33,7 @@ class MicrowaveParticipationPilot
 
         $xpath = new DOMXPath($document);
         $anchors = collect(config('participation.microwave_pilot.anchor_headings', []))
-            ->filter('is_string')
+            ->filter(fn ($heading) => is_string($heading))
             ->map(fn (string $heading) => trim($heading))
             ->filter()
             ->all();
