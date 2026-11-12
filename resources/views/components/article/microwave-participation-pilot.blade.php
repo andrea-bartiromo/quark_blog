@@ -102,4 +102,3 @@
   </div>
 </section>
 <div id="microwave-pilot-resume" class="microwave-pilot__resume" tabindex="-1"><p class="microwave-pilot__resume-note" data-pilot-resume-note hidden role="status">Riprendi da qui: dentro il forno.</p></div>
-

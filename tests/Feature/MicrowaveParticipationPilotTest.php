@@ -116,4 +116,3 @@ class MicrowaveParticipationPilotTest extends TestCase
         return $article;
     }
 }
-
