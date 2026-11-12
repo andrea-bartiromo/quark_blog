@@ -97,13 +97,15 @@ class MicrowaveParticipationPilotTest extends TestCase
         $html = view('components.article.microwave-participation-pilot')->render();
 
         $this->assertStringContainsString('Secondo te cosa succede?', $html);
+        $this->assertStringContainsString('Il timer suona. Ma il centro è davvero caldo?', $html);
+        $this->assertStringContainsString('data-pilot-resume-note', $html);
         $this->assertSame(3, substr_count($html, '<fieldset>'));
         $this->assertSame(3, substr_count($html, '<noscript>'));
         $this->assertStringContainsString('Conferma risposta', $html);
         $this->assertStringContainsString('Risposta corretta: B.', $html);
         $this->assertStringContainsString('Risposta corretta: C.', $html);
         $this->assertStringContainsString('Risposta corretta: A.', $html);
-        $this->assertStringContainsString('Continua la lettura: scopri che cosa accade dentro il forno', $html);
+        $this->assertStringContainsString('Ora entra nel forno: continua la lettura', $html);
     }
 
     private function article(int $id): Article
@@ -114,3 +116,4 @@ class MicrowaveParticipationPilotTest extends TestCase
         return $article;
     }
 }
+

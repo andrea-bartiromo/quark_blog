@@ -86,3 +86,42 @@ Impostare il flag a `false` o rimuoverlo dalla configurazione della release. Poi
 ## Non incluso
 
 Non sono verificate qui copertura screen reader, prestazioni misurate, né screenshots reali: richiedono la prova manuale locale. CI completa resta non validata per il blocco billing/spesa; nessuna Action è stata avviata o ripetuta.
+
+## Revisione dopo la prova del lettore — 12 novembre 2026
+
+Sul commit `74f58227b5d88d42f746ed89cca270e991d23726`, la validazione
+Windows con vendor autonoma ha superato 7 test / 21 assertion, Pint sui
+4 file e i controlli diff, senza warning riportati e con checkout pulito.
+Il precedente errore di risoluzione delle classi dipendeva dalla junction
+vendor che caricava App e Tests da un altro checkout.
+
+La prova del componente isolato ha confermato i tre feedback B/C/A e la
+chiusura. Il lettore ha segnalato un pulsante inizialmente invisibile
+(variabili del tema assenti nella pagina dimostrativa), una ripresa della
+lettura impercettibile e un aspetto troppo generico.
+
+Questo follow-up:
+
+- aggiunge valori di riserva per colori, bordi, font e raggi, conservando
+  la precedenza ai token Kairus quando presenti;
+- introduce un piccolo SVG decorativo inline e l'apertura “Il timer suona.
+  Ma il centro è davvero caldo?”, senza asset esterni o animazioni;
+- distingue meglio opzioni, selezione e spiegazioni;
+- mantiene il link nativo al punto di ripresa; con JavaScript, focalizza
+  l'h2 successivo quando presente, altrimenti il marcatore stesso;
+- mostra “Riprendi da qui: dentro il forno.” per rendere percepibile il
+  passaggio anche quando lo scorrimento è minimo;
+- legge la preferenza di movimento ridotto al momento del clic;
+- mantiene il reset di domande e feedback e nasconde la nota al riavvio.
+
+Verifiche di questo follow-up: sintassi JavaScript controllata con Node.
+PHP/Pint non disponibili nell'ambiente di modifica; devono essere
+rieseguiti localmente sul nuovo commit. Il tentativo di prova automatica
+Chromium è stato bloccato dall'ambiente prima dell'apertura del browser:
+non costituisce una verifica visuale o funzionale superata.
+
+Da verificare sul nuovo commit: flusso B/C/A, reset, skip e CTA con focus
+sul titolo, preferenza movimento ridotto, desktop/390 px, zoom 200%,
+tastiera, fallback senza JavaScript e integrazione nel tema reale.
+La pagina dimostrativa isolata non sostituisce l'articolo completo.
+CI completa ancora non validata. Nessun merge o deploy.

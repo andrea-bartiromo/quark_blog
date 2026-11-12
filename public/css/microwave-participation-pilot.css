@@ -1,22 +1,56 @@
-.microwave-pilot { margin: 2rem 0; padding: 1.5rem; border: 1px solid var(--kairus-line, var(--border)); border-left: 4px solid var(--kairus-teal, var(--primary)); border-radius: var(--kairus-radius-md, var(--radius-md)); background: var(--kairus-surface-raised, #fff); color: var(--kairus-ink, var(--ink)); }
-.microwave-pilot__eyebrow,.microwave-pilot__progress { margin: 0 0 .5rem; font: 700 .75rem/1.3 var(--kairus-font-interface, var(--font-ui)); letter-spacing: .06em; text-transform: uppercase; color: var(--kairus-teal, var(--primary)); }
-.microwave-pilot h2 { margin: 0 0 .75rem; font-family: var(--kairus-font-display, var(--font-display)); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.2; }
-.microwave-pilot p { max-width: 68ch; }
-.microwave-pilot__actions { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-top:1rem; }
-.microwave-pilot__button { display:inline-flex; align-items:center; justify-content:center; min-height:2.75rem; padding:.6rem 1rem; border:1px solid var(--kairus-teal, var(--primary)); border-radius:var(--kairus-radius-sm, var(--radius-sm)); background:transparent; color:var(--kairus-teal-deep, var(--primary-dark)); font:700 .9rem/1.2 var(--kairus-font-interface, var(--font-ui)); text-decoration:none; }
-.microwave-pilot__button--primary { background:var(--kairus-teal, var(--primary)); color:#fff; }
-.microwave-pilot__button:disabled { opacity:.55; cursor:not-allowed; }
-.microwave-pilot__skip { color:var(--kairus-teal-deep, var(--primary-dark)); font-weight:700; }
-.microwave-pilot__question { margin-top:1.5rem; }
-.microwave-pilot fieldset { border:0; padding:0; margin:0; }
-.microwave-pilot legend { font-weight:700; font-size:1.1rem; line-height:1.45; }
-.microwave-pilot__option { display:flex; gap:.65rem; align-items:flex-start; margin-top:.75rem; padding:.8rem; border:1px solid var(--kairus-line, var(--border)); border-radius:var(--kairus-radius-sm, var(--radius-sm)); }
-.microwave-pilot__option:has(input:checked) { border-color:var(--kairus-teal, var(--primary)); background:var(--kairus-teal-soft, var(--primary-light)); }
-.microwave-pilot__option input { flex:0 0 auto; margin-top:.25rem; accent-color:var(--kairus-teal, var(--primary)); }
-.microwave-pilot__feedback { margin-top:1rem; padding:1rem; border-left:3px solid var(--kairus-amber, var(--accent)); background:var(--kairus-amber-soft, var(--accent-light)); }
-.microwave-pilot__validation { min-height:1.5em; margin:.75rem 0; font-weight:700; }
-.microwave-pilot__source { font-size:.9rem; }
-.microwave-pilot__resume { scroll-margin-top:6rem; }
-.microwave-pilot [hidden] { display:none !important; }
-@media (max-width:480px) { .microwave-pilot { margin-inline:-.25rem; padding:1rem; } .microwave-pilot__actions > * { width:100%; } }
-@media (prefers-reduced-motion: reduce) { .microwave-pilot * { scroll-behavior:auto; transition:none !important; animation:none !important; } }
+.microwave-pilot {
+  --pilot-teal: var(--kairus-teal, var(--primary, #087f79));
+  --pilot-deep: var(--kairus-teal-deep, var(--primary-dark, #075e59));
+  --pilot-soft: var(--kairus-teal-soft, var(--primary-light, #e5f4f2));
+  --pilot-line: var(--kairus-line, var(--border, #cbd5d9));
+  position: relative;
+  margin: 2.5rem 0;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid var(--pilot-line);
+  border-top: 4px solid var(--pilot-teal);
+  border-radius: var(--kairus-radius-md, var(--radius-md, 16px));
+  background: var(--kairus-surface-raised, #fff);
+  color: var(--kairus-ink, var(--ink, #17212b));
+  box-shadow: 0 8px 28px rgb(15 45 49 / 5%);
+}
+.microwave-pilot, .microwave-pilot * { box-sizing: border-box; }
+.microwave-pilot__intro { display: flow-root; }
+.microwave-pilot__illustration { float: right; width: clamp(100px, 20vw, 156px); height: auto; margin: 0 0 1rem 1.25rem; color: var(--pilot-teal); }
+.microwave-pilot__eyebrow, .microwave-pilot__progress { margin: 0 0 .75rem; font: 700 .75rem/1.5 var(--kairus-font-interface, var(--font-ui, system-ui, sans-serif)); letter-spacing: .07em; text-transform: uppercase; color: var(--pilot-deep); }
+.microwave-pilot h2 { margin: 0 0 1rem; font-family: var(--kairus-font-display, var(--font-display, Georgia, serif)); font-size: clamp(1.65rem, 1.25rem + 1vw, 2.25rem); line-height: 1.18; text-wrap: balance; }
+.microwave-pilot p { max-width: 68ch; line-height: 1.65; }
+.microwave-pilot__actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 1.5rem; clear: both; }
+.microwave-pilot__button { display: inline-flex; gap: .75rem; align-items: center; justify-content: center; min-height: 2.875rem; padding: .8rem 1.15rem; border: 1px solid var(--pilot-deep); border-radius: var(--kairus-radius-sm, var(--radius-sm, 8px)); background: transparent; color: var(--pilot-deep); font: 700 .95rem/1.4 var(--kairus-font-interface, var(--font-ui, system-ui, sans-serif)); text-align: center; text-decoration: none; cursor: pointer; }
+.microwave-pilot__button--primary { background: var(--pilot-deep); color: #fff; }
+.microwave-pilot__button--primary:not(:disabled):hover { filter: brightness(.9); }
+.microwave-pilot__button:disabled { opacity: .55; cursor: not-allowed; }
+.microwave-pilot__skip { display: inline-flex; align-items: center; min-height: 2.875rem; padding: .5rem .25rem; color: var(--pilot-deep); font-weight: 700; text-underline-offset: .2em; }
+.microwave-pilot :focus-visible { outline: 3px solid var(--pilot-deep); outline-offset: 4px; }
+.microwave-pilot__question { margin-top: 1rem; }
+.microwave-pilot fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.microwave-pilot legend { padding: 0; margin-bottom: .5rem; font-weight: 700; font-size: 1.15rem; line-height: 1.5; }
+.microwave-pilot__option { display: flex; gap: .85rem; align-items: flex-start; margin-top: .85rem; padding: 1rem; border: 1px solid var(--pilot-line); border-radius: var(--kairus-radius-sm, var(--radius-sm, 8px)); line-height: 1.55; cursor: pointer; }
+.microwave-pilot__option:has(input:checked) { border-color: var(--pilot-deep); background: var(--pilot-soft); box-shadow: inset 3px 0 var(--pilot-deep); }
+.microwave-pilot__option:has(input:focus-visible) { outline: 3px solid var(--pilot-deep); outline-offset: 3px; }
+.microwave-pilot__option input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: .25rem 0 0; accent-color: var(--pilot-deep); }
+.microwave-pilot__feedback { margin-top: 1.25rem; padding: 1.25rem; border-left: 3px solid var(--kairus-amber, var(--accent, #986000)); border-radius: 0 8px 8px 0; background: var(--kairus-amber-soft, var(--accent-light, #fff3d6)); }
+.microwave-pilot__feedback > :first-child { margin-top: 0; font-weight: 700; }
+.microwave-pilot__validation { min-height: 1.5em; margin: .75rem 0; font-weight: 700; }
+.microwave-pilot__source { font-size: .9rem; overflow-wrap: anywhere; }
+.microwave-pilot__source a, .microwave-pilot__noscript a { color: var(--pilot-deep); text-underline-offset: .2em; }
+.microwave-pilot__closing { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--pilot-line); }
+.microwave-pilot__noscript { margin-top: 1rem; }
+.microwave-pilot__noscript summary { padding: .75rem 0; cursor: pointer; font-weight: 700; }
+.microwave-pilot__resume, .microwave-pilot-reading-target { scroll-margin-top: 7rem; }
+.microwave-pilot__resume-note { padding: .75rem 1rem; border-left: 3px solid #087f79; background: #e5f4f2; color: #075e59; font: 700 .9rem/1.5 system-ui, sans-serif; }
+.microwave-pilot__resume-note[hidden], .microwave-pilot [hidden] { display: none !important; }
+.microwave-pilot-reading-target:focus { outline: 3px solid var(--kairus-teal-deep, var(--primary-dark, #075e59)); outline-offset: 6px; }
+@media (max-width: 480px) {
+  .microwave-pilot { padding: 1.1rem; }
+  .microwave-pilot__illustration { float: none; display: block; width: 104px; margin: 0 0 1rem; }
+  .microwave-pilot__actions > * { width: 100%; }
+  .microwave-pilot__option { padding: .85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .microwave-pilot *, .microwave-pilot__resume, .microwave-pilot-reading-target { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

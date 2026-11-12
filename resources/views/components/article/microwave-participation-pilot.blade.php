@@ -1,11 +1,19 @@
 <section class="microwave-pilot" data-microwave-pilot aria-labelledby="microwave-pilot-title">
   <div class="microwave-pilot__intro" data-pilot-intro>
-    <p class="microwave-pilot__eyebrow">Pilot partecipativo</p>
-    <h2 id="microwave-pilot-title">Secondo te cosa succede?</h2>
-    <p>Usiamo il microonde quasi senza pensarci. Ma sapremmo prevedere come scalda davvero?</p>
-    <p>Tre domande, circa due minuti. Scegli una risposta prima di leggere la spiegazione. Puoi anche saltare direttamente all’articolo.</p>
+    <svg class="microwave-pilot__illustration" viewBox="0 0 180 130" aria-hidden="true" focusable="false">
+      <rect x="12" y="20" width="156" height="94" rx="16" fill="none" stroke="currentColor" stroke-width="3"/>
+      <rect x="24" y="32" width="106" height="66" rx="8" fill="currentColor" opacity=".08"/>
+      <ellipse cx="77" cy="82" rx="35" ry="7" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M53 76c0-17 48-17 48 0M65 60c-8-9 8-12 0-21M80 60c-8-9 8-12 0-21M95 60c-8-9 8-12 0-21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="148" cy="51" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M143 76h10m-10 10h10M33 114v5m114-5v5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <p class="microwave-pilot__eyebrow">Fermati un momento · 3 domande</p>
+    <h2 id="microwave-pilot-title">Il timer suona. Ma il centro è davvero caldo?</h2>
+    <p>Secondo te cosa succede? Metti alla prova un’intuizione quotidiana, poi scopri che cosa c’è dietro.</p>
+    <p>Tre domande, circa due minuti. Nessun voto: scegli, scopri la spiegazione e torna alla lettura quando vuoi.</p>
     <div class="microwave-pilot__actions">
-      <button type="button" class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" data-pilot-start>Inizia</button>
+      <button type="button" class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" data-pilot-start>Proviamo <span aria-hidden="true">&rarr;</span></button>
       <a class="microwave-pilot__skip kairus-focusable" href="#microwave-pilot-resume" data-pilot-skip>Salta alla lettura</a>
     </div>
   </div>
@@ -87,10 +95,11 @@
       <p class="microwave-pilot__eyebrow">Una cosa da portare con te</p>
       <p>Scaldare un alimento significa trasferire energia: conta dove viene assorbita e come si redistribuisce. Il suono del timer non racconta tutta la storia.</p>
       <div class="microwave-pilot__actions">
-        <a class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" href="#microwave-pilot-resume" data-pilot-resume>Continua la lettura: scopri che cosa accade dentro il forno</a>
+        <a class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" href="#microwave-pilot-resume" data-pilot-resume>Ora entra nel forno: continua la lettura</a>
         <button type="button" class="microwave-pilot__button kairus-focusable" data-pilot-restart>Riprova</button>
       </div>
     </section>
   </div>
 </section>
-<div id="microwave-pilot-resume" class="microwave-pilot__resume" tabindex="-1"></div>
+<div id="microwave-pilot-resume" class="microwave-pilot__resume" tabindex="-1"><p class="microwave-pilot__resume-note" data-pilot-resume-note hidden role="status">Riprendi da qui: dentro il forno.</p></div>
+

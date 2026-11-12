@@ -7,7 +7,9 @@
   const intro = pilot.querySelector('[data-pilot-intro]');
   const closing = pilot.querySelector('[data-pilot-closing]');
   const resume = document.getElementById('microwave-pilot-resume');
-  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const resumeHeading = resume?.nextElementSibling;
+  const resumeTarget = resumeHeading?.matches('h2') ? resumeHeading : resume;
+  const resumeNote = resume?.querySelector('[data-pilot-resume-note]');
 
   // Con JavaScript disponibile l'introduzione è il primo stato; senza
   // JavaScript non viene eseguita questa riga e tutte le domande restano leggibili.
@@ -15,8 +17,13 @@
 
   const goToResume = (event) => {
     event.preventDefault();
-    resume?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    resume?.focus({ preventScroll: true });
+    if (!resumeTarget) return;
+    if (resumeNote) resumeNote.hidden = false;
+    resumeTarget.setAttribute('tabindex', '-1');
+    resumeTarget.classList.add('microwave-pilot-reading-target');
+    resumeTarget.focus({ preventScroll: true });
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    (resume || resumeTarget).scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
   };
 
   pilot.querySelectorAll('[data-pilot-skip], [data-pilot-resume]').forEach((control) => {
@@ -73,6 +80,7 @@
       question.querySelector('[data-pilot-validation]').textContent = '';
     });
     intro.hidden = false;
+    if (resumeNote) resumeNote.hidden = true;
     closing.hidden = true;
     questions.forEach((question) => { question.hidden = true; });
     pilot.querySelector('[data-pilot-start]')?.focus();
@@ -87,3 +95,4 @@
   });
 })();
 </script>
+
