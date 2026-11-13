@@ -50,7 +50,7 @@ class ContentClusterCompletionModeTest extends TestCase
         $future = $this->article('Tappa centrale futura riservata', true);
         $cluster->articles()->attach([
             $first->id => ['position' => 10, 'role' => 'step', 'is_primary' => true, 'transition_text' => 'Prosegui.'],
-            $later->id => ['position' => 20, 'role' => 'step', 'is_primary' => false],
+            $later->id => ['position' => 20, 'role' => 'step', 'is_primary' => false, 'transition_text' => null],
         ]);
         $before = $cluster->fresh()->getRawOriginal();
         $memberships = DB::table('article_content_cluster')->where('content_cluster_id', $cluster->id)->orderBy('article_id')->get()->toArray();
