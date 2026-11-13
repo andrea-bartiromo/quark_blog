@@ -101,3 +101,72 @@ Rollback dei dati editoriali, rollback del codice e rollback dello schema restan
 - verifica editoriale di #15, #19 e #23, incluse le membership primary correnti;
 - verifica di stato/data effettivi prima di ogni transizione e collegamento;
 - approvazione editoriale separata dell'applicazione dei nove Percorsi.
+
+## Follow up del 13 novembre 2026
+
+La simulazione sopra descrive il limite del codice precedente. Il follow-up
+introduce `content_clusters.completion_mode`, senza applicare il piano:
+
+- `automatic`: comportamento storico, default per tutte le righe esistenti;
+- `editorial`: nessuna promozione automatica da updating a complete. La
+  redazione conclude esplicitamente quando considera finita la sequenza.
+
+Il campo non è un terzo stato del Percorso e non modifica la visibilità.
+Un Percorso già concluso non viene riaperto. Un valore sconosciuto non
+può autorizzare una conclusione automatica.
+
+Dopo un eventuale rilascio validato, il piano dati dovrà includere la scelta
+editoriale per IA spiegata, Spazio e Salute e corpo mentre attendono tappe
+centrali non associate. Per Natura e ambiente, la scelta dipende dal piano:
+una tappa futura terminale può già restare associata senza nascondere le
+precedenti; se si sceglie di lasciarla non associata e attendere comunque
+la sua uscita prima della chiusura, usare la modalità editoriale.
+Energia può restare complete; nessuna riapertura automatica è prevista.
+I due Percorsi vuoti programmati mantengono date, associazioni e lifecycle.
+
+Quando le tappe diventano realmente pubbliche, ripetere snapshot e
+simulazione prima dell'inserimento nelle posizioni approvate. Non usare
+approfondimenti fittizi o bozze segnaposto per controllare il lifecycle.
+Quando tutte le tappe previste sono inserite, la redazione può scegliere
+complete oppure tornare esplicitamente alla modalità automatic: non
+esiste un passaggio automatico da editorial ad automatic.
+
+Il reconciler usa un aggiornamento condizionato da stato updating e
+modalità automatic: una scelta editorial salvata mentre viene calcolato
+il prefisso impedisce la promozione. Il risultato concurrent_change non
+registra una promozione riuscita. Questo non risolve ogni possibile
+modifica concorrente alle associazioni: lo snapshot e la transazione del
+futuro piano dati restano necessari.
+
+### Baseline verificata prima del follow up
+
+Commit `9241c7e41296dde0fc841d425d3884437bde7eb8`, Windows isolato,
+SQLite in-memory e mailer array:
+
+- 61 test passati, 311 assertion; nessun warning riportato;
+- Pint PASS sui 22 file PHP della PR;
+- diff PR PASS e checkout pulito.
+
+Questa baseline comprende il test che riproduce la chiusura di un Percorso
+con futura tappa non associata. Quel caso resta corretto per automatic;
+i nuovi test devono verificare il comportamento alternativo editorial.
+
+### Verifiche del follow up ancora richieste
+
+PHP/Pint non disponibili nell'ambiente di modifica. Nuovi test aggiunti,
+non dichiarati eseguiti: default automatic, apertura editoriale con tappe
+pubbliche successive preservate, comando ripetibile, chiusura manuale,
+validazione admin, update senza campo, ritorno automatic esplicito,
+modalità anomala, cambio di modalità durante il calcolo, Percorsi vuoti
+programmati e migration up/down.
+
+Nel checkout locale isolato, aggiungere al filtro precedente:
+
+```powershell
+php artisan test --filter='ContentClusterCompletionModeTest|ContentClusterCompletionModeMigrationTest|ContentClusterLifecycleTest|ContentClusterMembershipRoleTest|ContentClusterMembershipRoleMigrationTest|ContentClusterAdminTest|ContentClusterPublicTest|ArticlePathNavigationTest' --display-warnings
+```
+
+La prova del cambio intercalato usa un mock controllato, non dimostra una
+concorrenza multi-processo MariaDB. Rimangono verifica visuale del form,
+CI completa e tutte le verifiche del futuro piano dati. Nessun merge,
+deploy, migration reale, riclassificazione o invio eseguito.

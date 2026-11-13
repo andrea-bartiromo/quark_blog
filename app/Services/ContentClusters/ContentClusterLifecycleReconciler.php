@@ -9,11 +9,13 @@ use App\Models\ContentCluster;
  *
  * Promotes a Percorso from lifecycle_status=updating to complete, and
  * ONLY in that direction, the instant every configured member has become
- * part of the continuous public prefix (ContentClusterPublicSequence — the
- * single source of truth for article-prefix visibility, never
- * reconstructed here). lifecycle_status remains purely editorial metadata:
- * this service never touches is_active/publish_at, and reconcile() itself
- * has zero effect on what the public site actually shows.
+ * part of the continuous public prefix, unless editorial completion is
+ * selected. Planned but unassociated articles never need placeholder
+ * memberships that would block current reading.
+ * ContentClusterPublicSequence remains the source of truth for prefix
+ * visibility. This service never changes is_active, publish_at or article
+ * memberships. The lifecycle controls continuation messaging, not whether
+ * an article is publicly readable.
  *
  * One-way only: an already-complete Percorso that later gains a hidden
  * member is NEVER silently reopened back to updating by this service — see
@@ -54,6 +56,14 @@ class ContentClusterLifecycleReconciler
             return new LifecycleReconciliationResult($previous, $previous, false, 'not_updating', $publicPrefixLength, $totalStepCount, $hasHiddenRemainder);
         }
 
+        if ($cluster->completion_mode !== ContentCluster::COMPLETION_AUTOMATIC) {
+            $reason = $cluster->completion_mode === ContentCluster::COMPLETION_EDITORIAL
+                ? 'editorial_completion'
+                : 'unsupported_completion_mode';
+
+            return new LifecycleReconciliationResult($previous, $previous, false, $reason, $publicPrefixLength, $totalStepCount, $hasHiddenRemainder);
+        }
+
         if ($totalStepCount === 0) {
             return new LifecycleReconciliationResult($previous, $previous, false, 'no_members', 0, 0, false);
         }
@@ -66,8 +76,19 @@ class ContentClusterLifecycleReconciler
             return new LifecycleReconciliationResult($previous, $previous, false, 'hidden_remainder', $publicPrefixLength, $totalStepCount, true);
         }
 
-        $cluster->lifecycle_status = ContentCluster::LIFECYCLE_COMPLETE;
-        $cluster->save();
+        // A policy/lifecycle change made while resolving the prefix must win
+        // over this automatic transition. The guarded update is atomic.
+        $changed = ContentCluster::query()
+            ->whereKey($cluster->getKey())
+            ->where('lifecycle_status', ContentCluster::LIFECYCLE_UPDATING)
+            ->where('completion_mode', ContentCluster::COMPLETION_AUTOMATIC)
+            ->update(['lifecycle_status' => ContentCluster::LIFECYCLE_COMPLETE]);
+
+        $cluster->refresh();
+
+        if ($changed === 0) {
+            return new LifecycleReconciliationResult($previous, $cluster->lifecycle_status, false, 'concurrent_change', $publicPrefixLength, $totalStepCount, $hasHiddenRemainder);
+        }
 
         return new LifecycleReconciliationResult($previous, ContentCluster::LIFECYCLE_COMPLETE, true, 'continuous_public_prefix_covers_all_steps', $publicPrefixLength, $totalStepCount, false);
     }

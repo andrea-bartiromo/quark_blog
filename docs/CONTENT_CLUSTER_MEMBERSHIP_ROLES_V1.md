@@ -85,3 +85,60 @@ Con sole associazioni `step`, il rollback dello schema resta tecnicamente possib
 ## Limiti
 
 La capacità tecnica non impone un massimo di tappe e non applica alcun piano ai Percorsi esistenti, inclusi quelli programmati e vuoti.
+
+## Conclusione editoriale e seconda migration
+
+Il follow-up del 13 novembre aggiunge la migration
+`2026_11_13_090000_add_completion_mode_to_content_clusters_table`.
+Usa il default letterale storico `automatic`, indipendente dal modello.
+Aggiunge soltanto la colonna; non modifica lifecycle, date, tappe o primary.
+
+Il form admin separa lo stato attuale dalla modalità di conclusione:
+
+- automatic: updating diventa complete quando il prefisso copre tutte le
+  tappe configurate, come prima;
+- editorial: solo la redazione imposta complete, anche quando tutte le
+  tappe attualmente associate sono pubbliche.
+
+La modalità è validata lato server. Un update che non invia il campo
+preserva la scelta esistente; una creazione senza campo usa automatic.
+Non viene attivata editorial automaticamente per nessuno dei nove Percorsi.
+
+Un futuro deploy deve eseguire entrambe le migration additive dalla
+release candidata prima dello switch del codice. Nessuna migration reale
+è autorizzata da questa documentazione. Il piano dati successivo dovrà
+prevedere esplicitamente la modalità editoriale dove necessaria, insieme
+alle verifiche e al backup dei campi precedenti.
+
+### Rollback di codice e schema
+
+Oltre al controllo dei ruoli, verificare le modalità prima del rollback:
+
+```bash
+php artisan tinker --execute='
+$rows = \Illuminate\Support\Facades\DB::table("content_clusters")
+    ->select("completion_mode")
+    ->selectRaw("COUNT(*) AS total")
+    ->where(function ($query) {
+        $query->whereNull("completion_mode")
+            ->orWhere("completion_mode", "!=", "automatic");
+    })
+    ->groupBy("completion_mode")
+    ->get();
+echo json_encode($rows, JSON_PRETTY_PRINT).PHP_EOL;
+'
+```
+
+Il comando presuppone che la colonna sia stata migrata; non eseguirlo prima.
+Un risultato non vuoto blocca il rollback a codice che ignora completion_mode:
+lasciare la colonna presente non impedirebbe a quel codice di concludere i
+Percorsi editoriali. Non convertire automaticamente editorial in automatic,
+non modificare lifecycle per aggirare il blocco e non eliminare righe.
+Serve una decisione editoriale distinta. La stessa guardia è nel down()
+della nuova migration e include valori inattesi o nulli. Lo schema normale
+non ammette NULL. Con sole righe automatic il down è consentito.
+
+Il controllo del ruolo su article_content_cluster rimane indipendente e
+necessario: entrambi devono consentire l'operazione. Anche il rollback
+parziale che rimuove soltanto la seconda migration deve rispettare questo
+vincolo di compatibilità.

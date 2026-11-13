@@ -20,6 +20,14 @@ class ContentCluster extends Model
 
     public const MEMBERSHIP_ROLE_FURTHER_READING = 'further_reading';
 
+    public const COMPLETION_AUTOMATIC = 'automatic';
+
+    public const COMPLETION_EDITORIAL = 'editorial';
+
+    protected $attributes = [
+        'completion_mode' => self::COMPLETION_AUTOMATIC,
+    ];
+
     protected $fillable = [
         'name',
         'slug',
@@ -32,6 +40,7 @@ class ContentCluster extends Model
         'is_active',
         'publish_at',
         'lifecycle_status',
+        'completion_mode',
         'sort_order',
         'takeaways',
         'guiding_questions',
@@ -68,6 +77,15 @@ class ContentCluster extends Model
         return [
             self::MEMBERSHIP_ROLE_STEP => 'Tappa della lettura guidata',
             self::MEMBERSHIP_ROLE_FURTHER_READING => 'Approfondimento',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function completionModeOptions(): array
+    {
+        return [
+            self::COMPLETION_AUTOMATIC => 'Automatica quando tutte le tappe configurate sono pubbliche',
+            self::COMPLETION_EDITORIAL => 'Editoriale: conclude la redazione',
         ];
     }
 

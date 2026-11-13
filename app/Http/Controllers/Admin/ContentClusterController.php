@@ -253,6 +253,7 @@ class ContentClusterController extends Controller
             'publish_date' => ['nullable', 'date_format:Y-m-d', 'required_with:publish_time'],
             'publish_time' => ['nullable', 'date_format:H:i', 'required_with:publish_date'],
             'lifecycle_status' => ['nullable', Rule::in([ContentCluster::LIFECYCLE_UPDATING, ContentCluster::LIFECYCLE_COMPLETE])],
+            'completion_mode' => ['sometimes', 'required', Rule::in(array_keys(ContentCluster::completionModeOptions()))],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'takeaways' => ['nullable', 'array', 'max:4'],
             'takeaways.*' => ['nullable', 'string', 'max:320'],
