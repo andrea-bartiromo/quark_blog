@@ -62,14 +62,15 @@ for (const width of [390, 1440]) {
     });
 }
 
-test('microwave pilot explanations remain available without JavaScript', async ({ browser }) => {
+test('microwave pilot explanations remain available without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({
+        baseURL,
         javaScriptEnabled: false,
         viewport: { width: 390, height: 900 },
     });
     try {
         const page = await context.newPage();
-        await page.goto(`http://127.0.0.1:8031${articlePath}`);
+        await page.goto(articlePath);
         const questions = page.locator('[data-pilot-question]');
         await expect(questions).toHaveCount(3);
 
