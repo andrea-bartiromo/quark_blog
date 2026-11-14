@@ -95,7 +95,7 @@
       <p class="microwave-pilot__eyebrow">Una cosa da portare con te</p>
       <p>Scaldare un alimento significa trasferire energia: conta dove viene assorbita e come si redistribuisce. Il suono del timer non racconta tutta la storia.</p>
       <div class="microwave-pilot__actions">
-        <a class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" href="#microwave-pilot-resume" data-pilot-resume>Ora entra nel forno: continua la lettura</a>
+        <a class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" href="#microwave-pilot-resume" data-pilot-resume style="color:#fff !important;-webkit-text-fill-color:#fff !important;background-color:#075e59 !important;">Ora entra nel forno: continua la lettura</a>
         <button type="button" class="microwave-pilot__button kairus-focusable" data-pilot-restart>Riprova</button>
       </div>
     </section>

@@ -54,3 +54,17 @@
 @media (prefers-reduced-motion: reduce) {
   .microwave-pilot *, .microwave-pilot__resume, .microwave-pilot-reading-target { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* pilot-primary-link-contrast */
+.microwave-pilot a.microwave-pilot__button--primary,
+.microwave-pilot a.microwave-pilot__button--primary:link,
+.microwave-pilot a.microwave-pilot__button--primary:visited,
+.microwave-pilot a.microwave-pilot__button--primary:hover,
+.microwave-pilot a.microwave-pilot__button--primary:focus,
+.microwave-pilot a.microwave-pilot__button--primary:active {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background-color: #075e59 !important;
+  border-color: #075e59;
+  text-decoration: none;
+}
