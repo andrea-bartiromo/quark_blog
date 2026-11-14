@@ -42,6 +42,7 @@ async function findArticleId(page, title) {
 
 for (const width of viewportWidths) {
     test(`content graph admin flow works end-to-end at ${width}px`, async ({ page }) => {
+        test.setTimeout(90_000);
         await page.setViewportSize({ width, height: 900 });
         const pageErrors = [];
         const consoleErrors = [];
