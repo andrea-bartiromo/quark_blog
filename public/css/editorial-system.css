@@ -1812,7 +1812,7 @@ html.kairus-study-mode .kairus-article-body .kairus-inline-media > p {
   padding: clamp(1.25rem, 3vw, 2.5rem);
   border: 1px solid var(--kairus-line, #dce3d8);
   border-radius: var(--kairus-radius-lg, 20px);
-  background: var(--kairus-surface-sage, #eaf0e6);
+  background: var(--kairus-surface-raised, #ffffff);
   color: var(--kairus-ink, #1b241f);
 }
 

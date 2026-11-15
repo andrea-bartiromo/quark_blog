@@ -198,6 +198,6 @@ gtag('config', '{{ config('analytics.measurement_id') }}', {
     finché nessuna vista referenzia queste classi. Vedi
     docs/KAIRUS_EDITORIAL_DESIGN_SYSTEM_V1.md.
 --}}
-<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/editorial-system.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/editorial-system.css').'&h='.hash_file('sha256', public_path('css/editorial-system.css')) }}">
 
 @yield('head')
