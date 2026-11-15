@@ -1806,6 +1806,20 @@ html.kairus-study-mode .kairus-article-body .kairus-inline-media > p {
   margin-top: var(--kairus-space-xl);
 }
 
+/* Category continue-exploring panel */
+.kairus-continue-exploring .kairus-continue-exploring__container {
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--kairus-line, #dce3d8);
+  border-radius: var(--kairus-radius-lg, 20px);
+  background: var(--kairus-surface-sage, #eaf0e6);
+  color: var(--kairus-ink, #1b241f);
+}
+
+.kairus-continue-exploring__grid > * {
+  min-width: 0;
+}
+
 .kairus-continue-exploring__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

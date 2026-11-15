@@ -96,6 +96,7 @@
   @endif
 
   {{-- Numeri pagina --}}
+  @if ($showNumbers ?? true)
   @foreach ($elements as $element)
     @if (is_string($element))
       <span class="pagination__ellipsis" aria-hidden="true">…</span>
@@ -111,6 +112,8 @@
       @endforeach
     @endif
   @endforeach
+
+  @endif
 
   {{-- Successiva --}}
   @if ($paginator->hasMorePages())

@@ -251,7 +251,7 @@
 
         @if($articles->hasPages())
         <div style="margin-top:2rem;">
-          {{ $articles->links('components.pagination', ['firstPageUrl' => $firstPageUrl]) }}
+          {{ $articles->links('components.pagination', ['firstPageUrl' => $firstPageUrl, 'showNumbers' => false, 'showDisabled' => false]) }}
         </div>
         @endif
 
