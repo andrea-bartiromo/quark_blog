@@ -1917,3 +1917,20 @@ html.kairus-study-mode .kairus-article-body p {
 .kairus-continue-exploring {
   margin-bottom: clamp(2.5rem, 5vw, 4rem);
 }
+
+/* Author archive: stacked cards on mobile */
+@media (max-width: 600px) {
+  .public-page--author .public-result-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+  }
+
+  .public-page--author .public-result-card__media {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .public-page--author .public-result-card__body {
+    padding: .25rem .5rem .75rem;
+  }
+}
