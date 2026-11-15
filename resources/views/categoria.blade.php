@@ -250,7 +250,7 @@
         </div>
 
         @if($articles->hasPages())
-        <div style="margin-top:2rem;">
+        <div class="kairus-category-pagination">
           {{ $articles->links('components.pagination', ['firstPageUrl' => $firstPageUrl, 'showNumbers' => false, 'showDisabled' => false]) }}
         </div>
         @endif
