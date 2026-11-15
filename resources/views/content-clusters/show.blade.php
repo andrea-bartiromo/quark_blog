@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters.css') }}">
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-detail.css') }}">
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-narrative.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-further-reading.css') }}">
 <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 @endsection
 
@@ -288,9 +289,9 @@
           </div>
           <p>Articoli collegati al tema, separati dalla lettura guidata.</p>
         </header>
-        <div class="kairus-article-grid">
+        <div class="path-further-reading-list">
           @foreach($furtherReading as $article)
-            <x-kairus.article-card
+            <x-kairus.article-card variant="list"
               :href="route('articolo', $article->slug)"
               :title="$article->title"
               :excerpt="$article->excerpt"
@@ -302,13 +303,28 @@
                     :diskName="$article->cover_image"
                     :src="asset('assets/img/'.$article->cover_image)"
                     alt=""
-                    :sizes="'(max-width: 768px) 100vw, 480px'"
+                    :sizes="'(max-width: 480px) 72px, 96px'"
                   />
                 </x-slot:image>
               @endif
             </x-kairus.article-card>
           @endforeach
         </div>
+        @if($furtherReadingPagination->hasPages())
+          <nav class="path-further-reading-pagination" aria-label="Paginazione approfondimenti">
+            @if($furtherReadingPagination->onFirstPage())
+              <span aria-disabled="true">Precedente</span>
+            @else
+              <a class="kairus-focusable" href="{{ $furtherReadingPagination->previousPageUrl() }}" rel="prev">Precedente</a>
+            @endif
+            <span>Pagina {{ $furtherReadingPagination->currentPage() }} di {{ $furtherReadingPagination->lastPage() }}</span>
+            @if($furtherReadingPagination->hasMorePages())
+              <a class="kairus-focusable" href="{{ $furtherReadingPagination->nextPageUrl() }}" rel="next">Successiva</a>
+            @else
+              <span aria-disabled="true">Successiva</span>
+            @endif
+          </nav>
+        @endif
       </section>
     @endif
 

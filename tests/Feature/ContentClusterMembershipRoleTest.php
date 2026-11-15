@@ -35,6 +35,84 @@ class ContentClusterMembershipRoleTest extends TestCase
         parent::tearDown();
     }
 
+    private function paginationFixture(int $count = 8): array
+    {
+        $cluster = $this->cluster();
+        $step = $this->article('Pagination guided step', Article::STATUS_PUBLISHED, now()->subDay(), 3);
+        $cluster->articles()->attach($step->id, ['position' => 10, 'is_primary' => false]);
+
+        $readings = collect();
+        for ($index = 1; $index <= $count; $index++) {
+            $article = $this->article('Pagination reading '.$index);
+            $cluster->articles()->attach($article->id, [
+                'position' => 100 + $index,
+                'is_primary' => false,
+                'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+            ]);
+            $readings->push($article);
+        }
+
+        $hidden = $this->article('Pagination hidden scheduled article', Article::STATUS_SCHEDULED, now()->addDay());
+        $cluster->articles()->attach($hidden->id, [
+            'position' => 99,
+            'is_primary' => false,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        return [$cluster, $step, $readings, $hidden];
+    }
+
+    public function test_further_reading_pagination_keeps_steps_and_metadata_unchanged(): void
+    {
+        [$cluster, $step, $readings, $hidden] = $this->paginationFixture();
+        $url = route('percorsi.show', $cluster->slug);
+
+        $first = $this->get($url)->assertOk();
+        $first->assertViewHas('furtherReading', fn ($items) => $items->pluck('id')->all() === $readings->take(6)->pluck('id')->all());
+        $first->assertViewHas('furtherReadingPagination', fn ($pager) => $pager->total() === 8 && $pager->lastPage() === 2);
+        $first->assertSee('approfondimenti=2#further-reading-title', false);
+
+        $second = $this->get($url.'?approfondimenti=2')->assertOk();
+        $second->assertViewHas('furtherReading', fn ($items) => $items->pluck('id')->all() === $readings->slice(6)->pluck('id')->all());
+        $second->assertSee('approfondimenti=1#further-reading-title', false);
+
+        foreach ([$first, $second] as $response) {
+            $response->assertViewHas('articles', fn ($items) => $items->pluck('id')->all() === [$step->id]);
+            $response->assertViewHas('canonical', $url);
+            $response->assertViewHas('structuredData', fn ($data) => $data['mainEntity']['numberOfItems'] === 1);
+            $response->assertSee('3 min di lettura');
+            $response->assertDontSee($hidden->title);
+            $response->assertDontSee($hidden->slug);
+        }
+    }
+
+    public function test_further_reading_pagination_normalizes_invalid_and_excessive_pages(): void
+    {
+        [$cluster, $step, $readings] = $this->paginationFixture();
+        $url = route('percorsi.show', $cluster->slug);
+
+        foreach (['0', '-2', 'invalid'] as $page) {
+            $this->get($url.'?approfondimenti='.$page)
+                ->assertOk()
+                ->assertViewHas('furtherReadingPagination', fn ($pager) => $pager->currentPage() === 1);
+        }
+
+        $this->get($url.'?approfondimenti=999')
+            ->assertOk()
+            ->assertViewHas('furtherReadingPagination', fn ($pager) => $pager->currentPage() === 2)
+            ->assertViewHas('furtherReading', fn ($items) => $items->count() === 2);
+    }
+
+    public function test_further_reading_pagination_controls_are_absent_with_six_items(): void
+    {
+        [$cluster] = $this->paginationFixture(6);
+
+        $this->get(route('percorsi.show', $cluster->slug))
+            ->assertOk()
+            ->assertViewHas('furtherReading', fn ($items) => $items->count() === 6)
+            ->assertDontSee('aria-label="Paginazione approfondimenti"', false);
+    }
+
     public function test_legacy_memberships_default_to_guided_steps(): void
     {
         $cluster = $this->cluster();
