@@ -73,12 +73,15 @@ class ScheduledSeasonalThemeTest extends TestCase
         $theme = $this->theme(['enabled' => false]);
         $response = $this->actingAs($editor)->get(route('home', ['seasonal_theme_preview' => $theme->id]));
         $response->assertOk();
+        $response->assertSee('Il Natale della curiosità');
         $response->assertHeader('Cache-Control');
         $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=0', (string) $response->headers->get('Cache-Control'));
         $this->app['auth']->forgetGuards();
-        $this->get(route('home', ['seasonal_theme_preview' => $theme->id]))->assertDontSee('seasonal-theme--christmas', false);
+        $this->get(route('home', ['seasonal_theme_preview' => $theme->id]))
+            ->assertDontSee('seasonal-theme--christmas', false)
+            ->assertDontSee('Il Natale della curiosità');
     }
 
     public function test_admin_posts_rome_dates_as_utc_and_public_transitions_and_stylesheet_follow_them(): void
@@ -98,13 +101,19 @@ class ScheduledSeasonalThemeTest extends TestCase
         $this->assertSame('2027-01-06 23:00:00', $theme->ends_at->utc()->format('Y-m-d H:i:s'));
 
         Carbon::setTestNow(Carbon::parse('2026-11-30 23:59:59', 'Europe/Rome'));
-        $this->get(route('home'))->assertDontSee('seasonal-theme-christmas.css', false);
+        $this->get(route('home'))
+            ->assertDontSee('seasonal-theme-christmas.css', false)
+            ->assertDontSee('Il Natale della curiosità');
 
         Carbon::setTestNow(Carbon::parse('2026-12-01 00:00:00', 'Europe/Rome'));
-        $this->get(route('home'))->assertSee('seasonal-theme-christmas.css', false);
+        $this->get(route('home'))
+            ->assertSee('seasonal-theme-christmas.css', false)
+            ->assertSee('Il Natale della curiosità');
 
         Carbon::setTestNow(Carbon::parse('2027-01-07 00:00:00', 'Europe/Rome'));
-        $this->get(route('home'))->assertDontSee('seasonal-theme-christmas.css', false);
+        $this->get(route('home'))
+            ->assertDontSee('seasonal-theme-christmas.css', false)
+            ->assertDontSee('Il Natale della curiosità');
     }
 
     public function test_summer_form_dates_are_converted_from_rome_to_utc(): void
