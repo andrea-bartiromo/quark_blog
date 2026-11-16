@@ -1,7 +1,6 @@
 /* Seasonal presentation only: deliberately scoped to the public layout. */
 .seasonal-theme--christmas {
   --kairus-seasonal-paper: #fff8e8;
-  --kairus-seasonal-paper-deep: #f1e2bf;
   --kairus-seasonal-ink: #10251a;
   --kairus-seasonal-green: #14532d;
   --kairus-seasonal-green-deep: #092b19;
@@ -10,44 +9,26 @@
 }
 
 /*
-  Christmas edition: the shared header receives only a restrained print
-  signature. It remains quiet because ticker, category navigation and the
-  editorial marker already establish a strong vertical rhythm.
+  The shared header stays legible and calm. Christmas is concentrated in the
+  single special-edition masthead below the existing navigation.
 */
 .seasonal-theme--christmas .site-header {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  border-top: 4px solid var(--kairus-seasonal-green-deep);
-  border-bottom: 2px solid var(--kairus-seasonal-red);
-  background: linear-gradient(90deg, var(--kairus-seasonal-paper), #fff 32%, var(--kairus-seasonal-paper));
-  box-shadow: 0 2px 10px rgba(9, 43, 25, .10);
+  border-top: 3px solid var(--kairus-seasonal-green-deep);
+  border-bottom: 1px solid var(--kairus-seasonal-gold);
+  background: #fff;
 }
 
-.seasonal-theme--christmas .site-header::before,
 .seasonal-theme--christmas .site-header::after {
   position: absolute;
-  z-index: 0;
+  right: 18%;
+  bottom: 4px;
+  left: 18%;
+  height: 1px;
   pointer-events: none;
   content: "";
-}
-
-.seasonal-theme--christmas .site-header::before {
-  inset: 0;
-  background:
-    radial-gradient(circle at 4% 30%, var(--kairus-seasonal-gold) 0 2px, transparent 3px),
-    radial-gradient(circle at 7% 68%, var(--kairus-seasonal-red) 0 2px, transparent 3px),
-    radial-gradient(circle at 93% 68%, var(--kairus-seasonal-red) 0 2px, transparent 3px),
-    radial-gradient(circle at 96% 30%, var(--kairus-seasonal-gold) 0 2px, transparent 3px);
-  opacity: .85;
-}
-
-.seasonal-theme--christmas .site-header::after {
-  right: 13%;
-  bottom: 5px;
-  left: 13%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(20, 83, 45, .52), transparent);
+  background: linear-gradient(90deg, transparent, rgba(20, 83, 45, .38), transparent);
 }
 
 .seasonal-theme--christmas .site-header .container {
@@ -55,15 +36,20 @@
   z-index: 1;
 }
 
-/* A light, framed marker: editorial edition rather than a fourth navigation bar. */
+/*
+  A single printed special-edition masthead: deep green holds the composition,
+  while the ivory field carries the editorial reading. It avoids introducing
+  another navigation-like bar.
+*/
 .seasonal-theme--christmas .seasonal-christmas-band {
   position: relative;
   isolation: isolate;
-  padding: .35rem 0;
-  color: var(--kairus-seasonal-ink);
-  background: var(--kairus-seasonal-paper);
-  border-top: 1px solid var(--kairus-seasonal-green);
-  border-bottom: 2px solid var(--kairus-seasonal-red);
+  padding: .55rem 0;
+  color: var(--kairus-seasonal-paper);
+  background:
+    linear-gradient(115deg, #082517, var(--kairus-seasonal-green-deep) 54%, #0d3a22);
+  border-top: 1px solid var(--kairus-seasonal-red);
+  border-bottom: 2px solid var(--kairus-seasonal-gold);
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__inner {
@@ -71,75 +57,104 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .75rem;
-  min-height: 68px;
-  padding: .65rem 2.25rem .7rem;
+  min-height: 112px;
+  padding: 1rem clamp(2.4rem, 7vw, 6.5rem);
   overflow: clip;
-  border-top: 2px solid var(--kairus-seasonal-green);
-  border-bottom: 2px solid var(--kairus-seasonal-green);
   color: var(--kairus-seasonal-ink);
   text-align: center;
   background:
-    linear-gradient(90deg, rgba(20, 83, 45, .04), transparent 23%, transparent 77%, rgba(20, 83, 45, .04)),
+    radial-gradient(circle at 8% 20%, rgba(215, 166, 61, .32) 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 76%, rgba(159, 47, 47, .22) 0 1px, transparent 2px),
+    linear-gradient(90deg, rgba(215, 166, 61, .10), transparent 20%, transparent 80%, rgba(215, 166, 61, .10)),
     var(--kairus-seasonal-paper);
+  border: 1px solid var(--kairus-seasonal-gold);
+  box-shadow:
+    inset 0 0 0 3px var(--kairus-seasonal-green-deep),
+    inset 0 0 0 5px rgba(159, 47, 47, .78);
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__inner::before,
 .seasonal-theme--christmas .seasonal-christmas-band__inner::after {
   position: absolute;
-  bottom: -1px;
-  width: 38px;
-  height: 22px;
+  top: 50%;
+  width: clamp(38px, 8vw, 112px);
+  height: 82px;
   pointer-events: none;
   content: "";
+  opacity: .76;
+  transform: translateY(-50%);
   background:
-    linear-gradient(145deg, transparent 0 42%, rgba(20, 83, 45, .75) 43% 51%, transparent 52%) 0 0 / 14px 13px repeat-x,
-    linear-gradient(35deg, transparent 0 42%, rgba(20, 83, 45, .54) 43% 51%, transparent 52%) 7px 0 / 14px 13px repeat-x;
+    radial-gradient(ellipse at 30% 72%, var(--kairus-seasonal-green) 0 20%, transparent 21%) 0 50% / 28px 12px repeat-x,
+    radial-gradient(ellipse at 70% 28%, var(--kairus-seasonal-green) 0 20%, transparent 21%) 12px 35% / 28px 12px repeat-x,
+    linear-gradient(45deg, transparent 48%, var(--kairus-seasonal-green) 49% 51%, transparent 52%);
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__inner::before {
-  left: 0;
+  left: 1.1rem;
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__inner::after {
-  right: 0;
-  transform: scaleX(-1);
+  right: 1.1rem;
+  transform: translateY(-50%) scaleX(-1);
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__eyebrow {
-  margin: 0 0 .1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+  margin: 0 0 .3rem;
   color: var(--kairus-seasonal-red);
-  font-size: .6rem;
+  font-size: .63rem;
   font-weight: 800;
-  letter-spacing: .13em;
+  letter-spacing: .19em;
   text-transform: uppercase;
+}
+
+.seasonal-theme--christmas .seasonal-christmas-band__eyebrow::before,
+.seasonal-theme--christmas .seasonal-christmas-band__eyebrow::after {
+  width: clamp(26px, 6vw, 74px);
+  height: 1px;
+  content: "";
+  background: var(--kairus-seasonal-gold);
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band h2 {
   margin: 0;
   color: var(--kairus-seasonal-ink);
   font-family: Fraunces, Georgia, serif;
-  font-size: clamp(1.1rem, 2vw, 1.4rem);
-  line-height: 1.08;
-}
-
-.seasonal-theme--christmas .seasonal-christmas-band p:not(.seasonal-christmas-band__eyebrow) {
-  max-width: 62ch;
-  margin: .18rem 0 0;
-  font-size: .8rem;
-  line-height: 1.3;
-}
-
-.seasonal-theme--christmas .seasonal-christmas-band__sparkle {
-  position: relative;
-  z-index: 1;
-  flex: 0 0 auto;
-  color: var(--kairus-seasonal-gold);
-  font-size: 1rem;
+  font-size: clamp(1.45rem, 2.65vw, 2.2rem);
+  font-weight: 900;
+  letter-spacing: -.035em;
   line-height: 1;
 }
 
-/* The shared footer becomes the printed cover's dark-green closing page. */
+.seasonal-theme--christmas .seasonal-christmas-band p:not(.seasonal-christmas-band__eyebrow) {
+  max-width: 61ch;
+  margin: .48rem auto 0;
+  font-size: clamp(.75rem, 1.3vw, .88rem);
+  line-height: 1.35;
+}
+
+.seasonal-theme--christmas .seasonal-christmas-band__sparkle {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  color: var(--kairus-seasonal-gold);
+  font-size: 1.05rem;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.seasonal-theme--christmas .seasonal-christmas-band__sparkle:first-child {
+  left: clamp(1rem, 11vw, 11rem);
+}
+
+.seasonal-theme--christmas .seasonal-christmas-band__sparkle:last-child {
+  right: clamp(1rem, 11vw, 11rem);
+}
+
+/* The shared footer remains the printed cover's dark-green closing page. */
 .seasonal-theme--christmas .site-footer {
   position: relative;
   isolation: isolate;
@@ -186,41 +201,6 @@
   outline-offset: 3px;
 }
 
-@media (max-width: 600px) {
-  .seasonal-theme--christmas .site-header::after {
-    height: 9px;
-    background-size: 22px 14px, 22px 14px;
-  }
-
-  .seasonal-theme--christmas .seasonal-christmas-band {
-    padding: .7rem .35rem;
-  }
-
-  .seasonal-theme--christmas .seasonal-christmas-band__inner {
-    min-height: 112px;
-    gap: .55rem;
-    padding: .9rem 2.6rem 1rem;
-    outline-offset: 3px;
-  }
-
-  .seasonal-theme--christmas .seasonal-christmas-band__sparkle {
-    font-size: 1.05rem;
-  }
-
-  .seasonal-theme--christmas .seasonal-christmas-band h2 {
-    font-size: 1.28rem;
-  }
-
-  .seasonal-theme--christmas .seasonal-christmas-band p:not(.seasonal-christmas-band__eyebrow) {
-    font-size: .82rem;
-  }
-
-  .seasonal-theme--christmas .site-footer::before {
-    inset: 5px;
-  }
-}
-
-
 /* Editor-only: remains outside normal navigation and leaves the public edition uncluttered. */
 .seasonal-theme-preview-control {
   position: fixed;
@@ -256,6 +236,50 @@
 }
 
 @media (max-width: 600px) {
+  .seasonal-theme--christmas .site-header::after {
+    right: 26%;
+    left: 26%;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band {
+    padding: .4rem 0;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band__inner {
+    min-height: 124px;
+    padding: 1rem 2.7rem;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band__inner::before,
+  .seasonal-theme--christmas .seasonal-christmas-band__inner::after {
+    width: 38px;
+    opacity: .54;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band__inner::before {
+    left: .45rem;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band__inner::after {
+    right: .45rem;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band h2 {
+    font-size: 1.58rem;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band p:not(.seasonal-christmas-band__eyebrow) {
+    font-size: .78rem;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band__sparkle {
+    display: none;
+  }
+
+  .seasonal-theme--christmas .site-footer::before {
+    inset: 5px;
+  }
+
   .seasonal-theme-preview-control {
     right: .5rem;
     bottom: .5rem;
