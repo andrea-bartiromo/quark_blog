@@ -1,5 +1,5 @@
-{{-- The public layout always includes this partial; only the resolved Christmas presentation emits markup. --}}
-@if(($seasonalTheme['class'] ?? null) === 'seasonal-theme--christmas')
+{{-- The resolver catalog currently exposes only the Christmas presentation. --}}
+@if($seasonalTheme)
   <section class="seasonal-christmas-band" aria-labelledby="seasonal-christmas-title">
     <div class="container seasonal-christmas-band__inner">
       <span class="seasonal-christmas-band__sparkle" aria-hidden="true">✦</span>
