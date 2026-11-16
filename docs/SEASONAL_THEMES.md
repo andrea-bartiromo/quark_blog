@@ -23,7 +23,7 @@ Quando il resolver seleziona `christmas`, il layout pubblico aggiunge:
 
 La scelta è condivisa dal layout pubblico: Home, articoli, categorie, Percorsi, ricerca e pagine statiche ricevono il medesimo perimetro stagionale. Il contenuto editoriale interno di tali superfici non viene riscritto dal tema.
 
-La fascia e le decorazioni non sono renderizzate con il tema normale. La presentazione `christmas` dichiara esplicitamente `editorial_band`; la vista usa quel dato risolto dal catalogo, quindi una futura presentazione non riceverà la fascia senza opt-in esplicito. La fascia è presente anche nella preview editor autorizzata, perché la preview passa dallo stesso resolver. Gli elementi ornamentali sono pseudo-elementi con `pointer-events: none`; le stelle della fascia sono `aria-hidden`.
+La fascia e le decorazioni non sono renderizzate con il tema normale. La presentazione `christmas` dichiara esplicitamente `editorial_band`; la vista usa quel dato risolto dal catalogo, quindi una futura presentazione non riceverà la fascia senza opt-in esplicito. La fascia è presente anche nella preview editor autorizzata, perché la preview passa dallo stesso resolver. Avviata dalla pagina admin, la preview è memorizzata soltanto nella sessione dell’editor: resta quindi visibile durante la navigazione fra Home, articoli, categorie, Percorsi, ricerca e pagine statiche, ma non viene aggiunta agli URL pubblici e non è visibile alle richieste anonime. Il controllo discreto «Esci dall’anteprima» svuota esplicitamente quella sessione. Gli elementi ornamentali sono pseudo-elementi con `pointer-events: none`; le stelle della fascia sono `aria-hidden`.
 
 Il foglio `public/css/seasonal-theme-christmas.css` è un asset stagionale autonomo e viene caricato condizionalmente dal layout tramite `VersionedAsset`. Non è una sorgente dei bundle generati `public/css/public-base.css` o `public/css/public-surface.css`: non modificare questi bundle per cambiare il tema. Le loro sorgenti e la pipeline restano definite in `scripts/build-public-css.mjs`.
 
@@ -42,7 +42,7 @@ I test di `ScheduledSeasonalThemeTest` coprono la finestra, il blocco manuale, a
 
 ## Cache e rollback
 
-L'anteprima richiede autenticazione editor e usa `Cache-Control: private, no-store`; non deve essere condivisa da proxy/CDN. Il tema pubblico non aggiunge una cache applicativa. Prima della pubblicazione verificare separatamente configurazione CDN/server, perché i sorgenti non certificano la configurazione di produzione.
+L'anteprima richiede autenticazione editor e usa `Cache-Control: private, no-store` sia sulla richiesta iniziale sia durante la sessione di preview; non deve essere condivisa da proxy/CDN. Il tema pubblico non aggiunge una cache applicativa. Prima della pubblicazione verificare separatamente configurazione CDN/server, perché i sorgenti non certificano la configurazione di produzione.
 
 Rollback operativo: disabilitare manualmente la ricorrenza dall'admin; è immediato alla richiesta successiva. Non occorre rimuovere la configurazione né il CSS. Se serve un rollback del codice, mantenere migration e record: il resolver gestisce l'assenza di una tabella solo come fallback di disponibilità, non come procedura di rilascio.
 
