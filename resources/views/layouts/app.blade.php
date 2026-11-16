@@ -1,5 +1,8 @@
 {{-- Kairus — Blog di divulgazione scientifica --}}
-@php($seasonalTheme = app(\App\Services\SeasonalThemeResolver::class)->forRequest(request()))
+@php
+  $seasonalTheme = app(\App\Services\SeasonalThemeResolver::class)->forRequest(request());
+  $showChristmasEditorialBand = ($seasonalTheme['class'] ?? null) === 'seasonal-theme--christmas';
+@endphp
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -13,7 +16,7 @@
 @include('components.header')
 @include('components.ticker')
 @include('components.category-bar')
-@if(($seasonalTheme['class'] ?? null) === 'seasonal-theme--christmas')
+@if($showChristmasEditorialBand)
   @include('components.seasonal.christmas-editorial-band')
 @endif
 @include('components.newsletter-alert')
