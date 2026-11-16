@@ -13,6 +13,9 @@
 @include('components.header')
 @include('components.ticker')
 @include('components.category-bar')
+@if(($seasonalTheme['theme']->theme ?? null) === 'christmas')
+  @include('components.seasonal.christmas-editorial-band')
+@endif
 @include('components.newsletter-alert')
 
 <main id="main-content" tabindex="-1">
