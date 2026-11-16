@@ -1,55 +1,61 @@
 /* Seasonal presentation only: deliberately scoped to the public layout. */
 .seasonal-theme--christmas {
   --kairus-seasonal-green: #14532d;
-  --kairus-seasonal-green-deep: #0c3620;
+  --kairus-seasonal-green-deep: #092b19;
   --kairus-seasonal-red: #9f2f2f;
-  --kairus-seasonal-gold: #d7a63d;
+  --kairus-seasonal-gold: #e5b94f;
   --kairus-seasonal-cream: #fff9ec;
 }
 
 /*
-  The decorations sit inside the existing header/footer footprints: no new
-  positioned nodes, no remote images and no interaction layer. The header
-  content is raised above the ornamental pseudo-elements.
+  The header and footer are shared by every public surface. The ornaments stay
+  behind their existing interactive content: they are static, local CSS only
+  and never make a hit target.
 */
 .seasonal-theme--christmas .site-header {
   position: relative;
   isolation: isolate;
   overflow: clip;
-  border-top: 4px solid var(--kairus-seasonal-green);
-  border-bottom: 2px solid var(--kairus-seasonal-red);
+  border-top: 6px solid var(--kairus-seasonal-green-deep);
+  border-bottom: 3px solid var(--kairus-seasonal-red);
   background:
-    linear-gradient(90deg, rgba(255, 249, 236, .96), rgba(255, 255, 255, .98) 24%, rgba(255, 249, 236, .96));
-  box-shadow: 0 3px 14px rgba(12, 54, 32, .10);
+    linear-gradient(90deg, rgba(255, 249, 236, .98), rgba(255, 255, 255, .98) 24%, rgba(255, 249, 236, .98));
+  box-shadow: 0 4px 18px rgba(9, 43, 25, .14);
 }
 
 .seasonal-theme--christmas .site-header::before,
 .seasonal-theme--christmas .site-header::after {
   position: absolute;
-  inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   content: "";
 }
 
 .seasonal-theme--christmas .site-header::before {
+  inset: 0 0 auto;
+  height: 30px;
   background:
-    radial-gradient(circle at 6% 24%, rgba(215, 166, 61, .90) 0 2px, transparent 3px),
-    radial-gradient(circle at 12% 58%, rgba(159, 47, 47, .78) 0 2px, transparent 3px),
-    radial-gradient(circle at 18% 32%, rgba(215, 166, 61, .82) 0 2px, transparent 3px),
-    radial-gradient(circle at 82% 32%, rgba(215, 166, 61, .82) 0 2px, transparent 3px),
-    radial-gradient(circle at 88% 58%, rgba(159, 47, 47, .78) 0 2px, transparent 3px),
-    radial-gradient(circle at 94% 24%, rgba(215, 166, 61, .90) 0 2px, transparent 3px);
-  opacity: .95;
+    radial-gradient(circle at 4% 52%, var(--kairus-seasonal-gold) 0 3px, transparent 4px),
+    radial-gradient(circle at 10% 30%, rgba(159, 47, 47, .92) 0 3px, transparent 4px),
+    radial-gradient(circle at 17% 60%, var(--kairus-seasonal-gold) 0 3px, transparent 4px),
+    radial-gradient(circle at 83% 60%, var(--kairus-seasonal-gold) 0 3px, transparent 4px),
+    radial-gradient(circle at 90% 30%, rgba(159, 47, 47, .92) 0 3px, transparent 4px),
+    radial-gradient(circle at 96% 52%, var(--kairus-seasonal-gold) 0 3px, transparent 4px),
+    linear-gradient(148deg, transparent 0 43%, rgba(20, 83, 45, .93) 44% 52%, transparent 53%) 0 0 / 32px 24px repeat-x,
+    linear-gradient(32deg, transparent 0 43%, rgba(20, 83, 45, .75) 44% 52%, transparent 53%) 16px 0 / 32px 24px repeat-x;
+  opacity: .88;
 }
 
 .seasonal-theme--christmas .site-header::after {
   inset: auto 0 0;
-  height: 18px;
-  background:
-    linear-gradient(145deg, transparent 0 44%, rgba(20, 83, 45, .92) 45% 50%, transparent 51%) 0 0 / 26px 18px repeat-x,
-    linear-gradient(35deg, transparent 0 44%, rgba(20, 83, 45, .78) 45% 50%, transparent 51%) 13px 0 / 26px 18px repeat-x;
-  opacity: .72;
+  height: 10px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--kairus-seasonal-green) 0 24px,
+    #207341 24px 48px,
+    var(--kairus-seasonal-red) 48px 53px
+  );
+  opacity: .9;
 }
 
 .seasonal-theme--christmas .site-header .container {
@@ -57,35 +63,65 @@
   z-index: 1;
 }
 
-/* Compact editorial marker after the site navigation, not an announcement. */
+/*
+  A fixed seasonal editorial interlude, not an announcement: it makes the
+  preview recognisable without naming promotions, events or timed offers.
+*/
 .seasonal-theme--christmas .seasonal-christmas-band {
   position: relative;
+  isolation: isolate;
   overflow: clip;
   color: var(--kairus-seasonal-cream);
   background:
-    radial-gradient(circle at 12% 50%, rgba(215, 166, 61, .32) 0 2px, transparent 3px),
-    radial-gradient(circle at 88% 50%, rgba(215, 166, 61, .32) 0 2px, transparent 3px),
-    linear-gradient(100deg, var(--kairus-seasonal-green-deep), var(--kairus-seasonal-green) 50%, #1b5f35);
-  border-bottom: 3px solid var(--kairus-seasonal-gold);
+    linear-gradient(110deg, #082517, var(--kairus-seasonal-green-deep) 34%, #175b31 70%, #0a321d);
+  border-top: 1px solid rgba(255, 249, 236, .35);
+  border-bottom: 4px solid var(--kairus-seasonal-gold);
+  box-shadow: inset 0 1px rgba(255, 249, 236, .18), 0 4px 12px rgba(9, 43, 25, .12);
+}
+
+.seasonal-theme--christmas .seasonal-christmas-band::before,
+.seasonal-theme--christmas .seasonal-christmas-band::after {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+}
+
+.seasonal-theme--christmas .seasonal-christmas-band::before {
+  inset: 0;
+  background:
+    radial-gradient(circle at 8% 32%, rgba(229, 185, 79, .95) 0 3px, transparent 4px),
+    radial-gradient(circle at 14% 70%, rgba(229, 185, 79, .70) 0 2px, transparent 3px),
+    radial-gradient(circle at 86% 32%, rgba(229, 185, 79, .95) 0 3px, transparent 4px),
+    radial-gradient(circle at 92% 70%, rgba(229, 185, 79, .70) 0 2px, transparent 3px),
+    linear-gradient(145deg, transparent 0 45%, rgba(45, 132, 72, .85) 46% 52%, transparent 53%) 0 100% / 34px 26px repeat-x,
+    linear-gradient(35deg, transparent 0 45%, rgba(45, 132, 72, .64) 46% 52%, transparent 53%) 17px 100% / 34px 26px repeat-x;
+}
+
+.seasonal-theme--christmas .seasonal-christmas-band::after {
+  inset: 9px 20px auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(229, 185, 79, .78), transparent);
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .85rem;
-  min-height: 74px;
-  padding-top: .65rem;
-  padding-bottom: .65rem;
+  gap: 1.15rem;
+  min-height: 96px;
+  padding: 1rem 1.5rem 1.15rem;
   text-align: center;
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__eyebrow {
-  margin: 0 0 .12rem;
-  color: #f5d58a;
+  margin: 0 0 .22rem;
+  color: #f8d987;
   font-size: .68rem;
   font-weight: 800;
-  letter-spacing: .12em;
+  letter-spacing: .14em;
   text-transform: uppercase;
 }
 
@@ -93,45 +129,66 @@
   margin: 0;
   color: inherit;
   font-family: Fraunces, Georgia, serif;
-  font-size: clamp(1.1rem, 2vw, 1.45rem);
-  line-height: 1.1;
+  font-size: clamp(1.3rem, 2.4vw, 1.72rem);
+  line-height: 1.08;
+  text-shadow: 0 1px rgba(0, 0, 0, .22);
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band p:not(.seasonal-christmas-band__eyebrow) {
   max-width: 62ch;
-  margin: .25rem 0 0;
-  font-size: .86rem;
-  line-height: 1.35;
+  margin: .36rem 0 0;
+  font-size: .9rem;
+  line-height: 1.4;
 }
 
 .seasonal-theme--christmas .seasonal-christmas-band__sparkle {
   flex: 0 0 auto;
   color: var(--kairus-seasonal-gold);
-  font-size: 1.15rem;
+  font-size: 1.65rem;
   line-height: 1;
+  text-shadow: 0 0 14px rgba(229, 185, 79, .62);
 }
 
-/* Footer retains its navigation contrast; green, red and gold stay ornamental. */
+/* Footer keeps its navigation contrast while becoming visibly seasonal. */
 .seasonal-theme--christmas .site-footer {
   position: relative;
+  isolation: isolate;
   overflow: clip;
-  border-top: 4px solid var(--kairus-seasonal-green);
-  border-bottom: 3px solid var(--kairus-seasonal-red);
+  border-top: 6px solid var(--kairus-seasonal-green);
+  border-bottom: 4px solid var(--kairus-seasonal-red);
   background:
-    radial-gradient(circle at 4% 18%, rgba(215, 166, 61, .55) 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 96% 22%, rgba(215, 166, 61, .55) 0 1.5px, transparent 2.5px),
-    linear-gradient(110deg, #0a2619, #101d31 46%, #0c3320);
+    linear-gradient(110deg, #061b11, #0a351f 36%, #10223a 64%, #092b19);
+}
+
+.seasonal-theme--christmas .site-footer::before,
+.seasonal-theme--christmas .site-footer::after {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
 }
 
 .seasonal-theme--christmas .site-footer::before {
-  position: absolute;
   inset: 0 0 auto;
-  height: 16px;
-  pointer-events: none;
-  content: "";
+  height: 28px;
   background:
-    linear-gradient(145deg, transparent 0 44%, rgba(36, 126, 68, .80) 45% 50%, transparent 51%) 0 0 / 26px 16px repeat-x,
-    linear-gradient(35deg, transparent 0 44%, rgba(36, 126, 68, .62) 45% 50%, transparent 51%) 13px 0 / 26px 16px repeat-x;
+    radial-gradient(circle at 4% 38%, rgba(229, 185, 79, .88) 0 2px, transparent 3px),
+    radial-gradient(circle at 15% 62%, rgba(229, 185, 79, .68) 0 2px, transparent 3px),
+    radial-gradient(circle at 85% 62%, rgba(229, 185, 79, .68) 0 2px, transparent 3px),
+    radial-gradient(circle at 96% 38%, rgba(229, 185, 79, .88) 0 2px, transparent 3px),
+    linear-gradient(145deg, transparent 0 44%, rgba(37, 119, 64, .86) 45% 52%, transparent 53%) 0 0 / 32px 24px repeat-x,
+    linear-gradient(35deg, transparent 0 44%, rgba(37, 119, 64, .65) 45% 52%, transparent 53%) 16px 0 / 32px 24px repeat-x;
+}
+
+.seasonal-theme--christmas .site-footer::after {
+  inset: auto 0 12px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(229, 185, 79, .56), transparent);
+}
+
+.seasonal-theme--christmas .site-footer .container {
+  position: relative;
+  z-index: 1;
 }
 
 .seasonal-theme--christmas .site-header a:focus-visible,
@@ -143,20 +200,35 @@
 
 @media (max-width: 600px) {
   .seasonal-theme--christmas .site-header::before {
-    opacity: .65;
+    height: 23px;
+    opacity: .72;
+    background-size: auto, auto, auto, auto, auto, auto, 26px 20px, 26px 20px;
+  }
+
+  .seasonal-theme--christmas .site-header::after {
+    height: 7px;
   }
 
   .seasonal-theme--christmas .seasonal-christmas-band__inner {
-    min-height: 0;
-    padding-right: 1rem;
-    padding-left: 1rem;
+    min-height: 112px;
+    padding: 1rem 2.7rem 1.3rem;
   }
 
   .seasonal-theme--christmas .seasonal-christmas-band__sparkle {
-    display: none;
+    display: block;
+    font-size: 1.15rem;
+  }
+
+  .seasonal-theme--christmas .seasonal-christmas-band h2 {
+    font-size: 1.32rem;
   }
 
   .seasonal-theme--christmas .seasonal-christmas-band p:not(.seasonal-christmas-band__eyebrow) {
-    font-size: .8rem;
+    font-size: .83rem;
+  }
+
+  .seasonal-theme--christmas .site-footer::before {
+    height: 22px;
+    background-size: auto, auto, auto, auto, 26px 20px, 26px 20px;
   }
 }
