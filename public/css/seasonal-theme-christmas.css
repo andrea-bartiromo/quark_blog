@@ -219,3 +219,47 @@
     inset: 5px;
   }
 }
+
+
+/* Editor-only: remains outside normal navigation and leaves the public edition uncluttered. */
+.seasonal-theme-preview-control {
+  position: fixed;
+  z-index: 80;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  max-width: calc(100vw - 2rem);
+  padding: .5rem .6rem .5rem .75rem;
+  color: #fff8e8;
+  font: 700 .75rem/1.2 "Plus Jakarta Sans", sans-serif;
+  background: var(--kairus-seasonal-green-deep);
+  border: 1px solid var(--kairus-seasonal-gold);
+  border-radius: .25rem;
+  box-shadow: 0 5px 18px rgba(9, 43, 25, .24);
+}
+
+.seasonal-theme-preview-control button {
+  padding: .42rem .6rem;
+  color: var(--kairus-seasonal-ink);
+  font: inherit;
+  background: var(--kairus-seasonal-paper);
+  border: 0;
+  border-radius: .16rem;
+  cursor: pointer;
+}
+
+.seasonal-theme-preview-control button:focus-visible {
+  outline: 3px solid var(--kairus-seasonal-gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .seasonal-theme-preview-control {
+    right: .5rem;
+    bottom: .5rem;
+    left: .5rem;
+    justify-content: space-between;
+  }
+}
