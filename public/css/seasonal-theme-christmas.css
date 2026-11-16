@@ -161,10 +161,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .seasonal-theme--christmas *,
-  .seasonal-theme--christmas *::before,
-  .seasonal-theme--christmas *::after {
-    scroll-behavior: auto;
-  }
-}
