@@ -85,6 +85,52 @@ class ScheduledSeasonalThemeTest extends TestCase
             ->assertDontSee('Il Natale della curiosità');
     }
 
+    public function test_editor_preview_persists_across_public_pages_until_explicitly_ended(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $theme = $this->theme(['enabled' => false]);
+
+        $this->actingAs($editor)
+            ->get(route('admin.seasonal-themes.preview', $theme))
+            ->assertRedirect(route('home'));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('seasonal-theme--christmas', false)
+            ->assertSee('Il Natale della curiosità')
+            ->assertSee('Anteprima editoriale')
+            ->assertHeader('Cache-Control');
+
+        $this->get(route('privacy'))
+            ->assertOk()
+            ->assertSee('seasonal-theme--christmas', false)
+            ->assertSee('Il Natale della curiosità')
+            ->assertHeader('Cache-Control');
+
+        $this->post(route('admin.seasonal-themes.preview.end'))
+            ->assertRedirect(route('home'));
+
+        $this->get(route('privacy'))
+            ->assertOk()
+            ->assertDontSee('seasonal-theme--christmas', false)
+            ->assertDontSee('Il Natale della curiosità')
+            ->assertDontSee('Anteprima editoriale');
+    }
+
+    public function test_preview_session_does_not_leak_to_anonymous_requests(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $theme = $this->theme(['enabled' => false]);
+
+        $this->actingAs($editor)->get(route('admin.seasonal-themes.preview', $theme));
+        $this->post(route('admin.logout'));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('seasonal-theme--christmas', false)
+            ->assertDontSee('Il Natale della curiosità');
+    }
+
     public function test_admin_posts_rome_dates_as_utc_and_public_transitions_and_stylesheet_follow_them(): void
     {
         $editor = User::factory()->create(['role' => 'editor']);
