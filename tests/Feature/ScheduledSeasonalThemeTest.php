@@ -55,6 +55,7 @@ class ScheduledSeasonalThemeTest extends TestCase
 
         $this->assertSame($winner->id, $result['theme']->id);
         $this->assertNotSame($blocked->id, $result['theme']->id);
+        $this->assertTrue($result['editorial_band']);
     }
 
     public function test_invalid_dates_are_rejected_and_only_editors_can_manage_or_preview(): void
