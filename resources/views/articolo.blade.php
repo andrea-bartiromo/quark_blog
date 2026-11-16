@@ -16,6 +16,9 @@
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox-trigger.css') }}">
 <meta name="media-viewer-dialog-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}">
 <noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}"></noscript>
+@if($microwaveParticipationEnabled ?? false)
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/microwave-participation-pilot.css') }}">
+@endif
 @if($pathNavigation)
 <meta name="path-continuation-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}">
 <noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}"></noscript>
@@ -125,6 +128,15 @@
             $mainBodyWithTocIds
         );
     }
+
+    // Pilot #1: l'HTML viene inserito davanti all'h2 editoriale specifico,
+    // senza alterare article.body. Se l'ancora non esiste, non appare nulla.
+    if (($microwaveParticipationEnabled ?? false) && $isHtml) {
+        $mainBodyWithTocIds = app(\App\Services\MicrowaveParticipationPilot::class)->insertBeforeAnchor(
+            $mainBodyWithTocIds,
+            view('components.article.microwave-participation-pilot')->render(),
+        );
+    }
 @endphp
 
 <div class="public-shell">
@@ -178,4 +190,7 @@
     @include('partials.content-clusters-analytics')
     @include('partials.reading-progress-script')
     @include('partials.study-mode-script')
+    @if($microwaveParticipationEnabled ?? false)
+        @include('articles.partials.microwave-participation-pilot-script')
+    @endif
 @endpush

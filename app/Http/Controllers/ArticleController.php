@@ -16,6 +16,7 @@ use App\Services\CategoryDiscoveryPageData;
 use App\Services\CategoryHubCtrBenchmarkService;
 use App\Services\ContentGraph\ContentGraphService;
 use App\Services\ContinuationAnalyticsService;
+use App\Services\MicrowaveParticipationPilot;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
@@ -135,6 +136,8 @@ class ArticleController extends Controller
             $ctrBenchmark->recordClickThrough($categoryHubSlug, $isInternalAudit);
         }
 
+        $microwaveParticipationEnabled = app(MicrowaveParticipationPilot::class)->isEnabledFor($article);
+
         $pathNavigation = app(ArticlePathNavigation::class)->forArticle($article);
         $excludeFromRelated = collect([
             $pathNavigation['previous'] ?? null,
@@ -225,6 +228,7 @@ class ArticleController extends Controller
 
         return view('articolo', [
             'article' => $article,
+            'microwaveParticipationEnabled' => $microwaveParticipationEnabled,
 
             // Correlati multi-categoria: condivide almeno una categoria
             // principale o secondaria con l'articolo corrente. Le tappe

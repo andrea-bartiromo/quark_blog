@@ -18,7 +18,6 @@ return [
         'placeholder-1.svg',
         'hero-placeholder.svg',
         'turing/portraits/alan-turing-portrait.png',
-        'turing/portraits/alan-turing-portrait.webp',
 
         // Default/fallback hardcoded in TuringPageController (mai in un
         // campo DB, quindi mai scoperti da MediaReferenceService — sono

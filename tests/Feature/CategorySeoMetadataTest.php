@@ -31,16 +31,16 @@ class CategorySeoMetadataTest extends TestCase
         }
     }
 
-    public function test_ai_category_renders_specific_seo_title_and_description(): void
+    public function test_ai_category_preserves_live_seo_title_and_description(): void
     {
         $this->createPublishedArticles(1);
 
         $response = $this->get(route('categoria', 'intelligenza-artificiale'));
 
-        $description = "LLM, IA generativa, diagnosi medica e robotica: guide chiare per capire come funziona l\u{2019}intelligenza artificiale e dove viene applicata.";
+        $description = "Tutti gli articoli di Kairus su Intelligenza Artificiale: scienza, tecnologia e innovazione spiegate in modo moderno.";
 
         $response->assertOk()
-            ->assertSee('<title>Intelligenza artificiale: guide e applicazioni | Kairus</title>', false)
+            ->assertSee('<title>Intelligenza Artificiale — Kairus</title>', false)
             ->assertSee('<meta name="description" content="'.$description.'">', false);
     }
 
@@ -53,10 +53,10 @@ class CategorySeoMetadataTest extends TestCase
             'page' => 2,
         ]));
 
-        $description = "LLM, IA generativa, diagnosi medica e robotica: guide chiare per capire come funziona l\u{2019}intelligenza artificiale e dove viene applicata. Pagina 2.";
+        $description = "Tutti gli articoli di Kairus su Intelligenza Artificiale: scienza, tecnologia e innovazione spiegate in modo moderno. Pagina 2.";
 
         $response->assertOk()
-            ->assertSee('<title>Intelligenza artificiale: guide e applicazioni | Kairus — Pagina 2</title>', false)
+            ->assertSee('<title>Intelligenza Artificiale — Pagina 2 — Kairus</title>', false)
             ->assertSee('<meta name="description" content="'.$description.'">', false);
     }
 }

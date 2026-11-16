@@ -22,7 +22,7 @@ class CachedConfigPathAuditTest extends TestCase
 
         $this->assertTrue($report['ok']);
         $this->assertSame([], $report['problems']);
-        $this->assertSame(rtrim(storage_path(), '/'), $report['expected_prefix']);
+        $this->assertSame(rtrim(str_replace('\\', '/', storage_path()), '/'), $report['expected_prefix']);
     }
 
     public function test_flags_a_config_value_that_points_outside_the_real_storage_path(): void

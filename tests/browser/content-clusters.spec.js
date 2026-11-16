@@ -42,7 +42,7 @@ for (const width of viewportWidths) {
         await expect(page.getByRole('heading', { level: 1, name: 'Percorsi' })).toBeVisible();
         await expect(page.getByText('Archivio editoriale')).toBeVisible();
         await expect(page.getByRole('link', { name: 'IA spiegata' }).first()).toBeVisible();
-        await expect(page.getByText('2 articoli')).toBeVisible();
+        await expect(page.locator('.path-card').filter({ hasText: 'IA spiegata' }).getByText('1 articolo', { exact: true })).toBeVisible();
         await expect(page.getByText('Articolo programmato da non mostrare')).toHaveCount(0);
         await expect(page.locator('.path-card')).toHaveCount(6);
         await expect(page.getByRole('navigation', { name: 'Paginazione Percorsi' })).toBeVisible();
@@ -149,7 +149,8 @@ for (const width of viewportWidths) {
         await expect(page.getByText('quando il lavoro editoriale sarà pronto')).toHaveCount(0);
         await expect(continuation.getByRole('button', { name: 'Avvisami quando continua' })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Turing e il browser regression harness' }).first()).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Dalle macchine ai modelli moderni' }).first()).toBeVisible();
+        await expect(page.locator('.path-steps .kairus-path-step')).toHaveCount(1);
+        await expect(page.locator('.path-steps').getByRole('link', { name: 'Dalle macchine ai modelli moderni' })).toHaveCount(0);
         await expect(page.getByText('Articolo programmato da non mostrare')).toHaveCount(0);
         await expect(page.locator('link[href*="content-clusters-detail.css"]')).toHaveCount(1);
         await expect(page.locator('link[href*="media-lightbox-trigger.css"]')).toHaveCount(1);

@@ -14,7 +14,7 @@
       <figure class="turing-portrait-card" aria-label="Ritratto editoriale di Alan Turing">
         <div class="turing-portrait-card__image">
           <img class="turing-portrait-card__photo"
-               src="{{ asset('assets/img/turing/portraits/alan-turing-portrait.webp') }}"
+               src="{{ asset('assets/img/turing/portraits/alan-turing-portrait.png') }}"
                alt="Alan Mathison Turing"
                width="1122"
                height="1402"
