@@ -7,7 +7,7 @@ for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.addInitScript(() => {
-            localStorage.setItem('newsletter_dismissed', String(Date.now()));
+            localStorage.setItem('newsletter_dismissed', String(Date.now() + 6 * 24 * 60 * 60 * 1000));
         });
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));

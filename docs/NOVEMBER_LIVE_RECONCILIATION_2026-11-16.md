@@ -62,3 +62,12 @@ Chromium:
 - Tema natalizio PR #720 resta separato da questa integrazione.
 - Rilascio, aggiornamento HEAD/REVISION server e integrazione su main
   non eseguiti da questo lavoro.
+
+## Verifica successiva: movimento normale del pilot
+- Corretta la fixture newsletter: newsletter_dismissed contiene una
+  scadenza futura, non il timestamp corrente.
+- Ripetuto il pilot con reducedMotion: no-preference:
+  3 test passati, flussi interattivi a 390 e 1440 px e fallback senza JS.
+- Questa verifica chiude il limite sul movimento normale indicato sopra.
+- Nessuna modifica al comportamento newsletter o al codice pubblico.
+- Test temporaneo rimosso; preferenza corretta conservata nel test stabile.
