@@ -13,7 +13,7 @@
 @include('components.header')
 @include('components.ticker')
 @include('components.category-bar')
-@if(($seasonalTheme['theme']->theme ?? null) === 'christmas')
+@if($seasonalTheme !== null && $seasonalTheme['theme']->theme === 'christmas')
   @include('components.seasonal.christmas-editorial-band')
 @endif
 @include('components.newsletter-alert')
