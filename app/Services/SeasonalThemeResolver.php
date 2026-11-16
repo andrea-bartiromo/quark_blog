@@ -16,12 +16,13 @@ class SeasonalThemeResolver
 
     private const REQUEST_VALUE_ATTRIBUTE = '_kairus.seasonal_theme.value';
 
-    /** @var array<string, array{label: string, class: string, stylesheet: string}> */
+    /** @var array<string, array{label: string, class: string, stylesheet: string, editorial_band: bool}> */
     private const CATALOG = [
         'christmas' => [
             'label' => 'Natale sobrio',
             'class' => 'seasonal-theme--christmas',
             'stylesheet' => 'css/seasonal-theme-christmas.css',
+            'editorial_band' => true,
         ],
     ];
 
@@ -33,7 +34,7 @@ class SeasonalThemeResolver
         )->all();
     }
 
-    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string}|null */
+    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string, editorial_band: bool}|null */
     public function forRequest(Request $request, ?CarbonInterface $now = null): ?array
     {
         $memoize = $now === null;
@@ -78,7 +79,7 @@ class SeasonalThemeResolver
         return $result;
     }
 
-    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string} */
+    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string, editorial_band: bool} */
     private function presentation(SeasonalTheme $theme): array
     {
         $definition = self::CATALOG[$theme->theme];
@@ -87,6 +88,7 @@ class SeasonalThemeResolver
             'theme' => $theme,
             'class' => $definition['class'],
             'stylesheet' => $definition['stylesheet'],
+            'editorial_band' => $definition['editorial_band'],
         ];
     }
 
