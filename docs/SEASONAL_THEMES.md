@@ -17,8 +17,8 @@ I campi del form sono interpretati come orari civili `Europe/Rome` e convertiti 
 
 Quando il resolver seleziona `christmas`, il layout pubblico aggiunge:
 
-- un trattamento **“Carta e stampa”** nel perimetro esistente di header e footer: carta avorio, verde abete, rosso e oro caldo; rami geometrici e stelle sono esclusivamente CSS locale;
-- una fascia editoriale incorniciata, **“Il Natale della curiosità”**, senza offerte, countdown o promessa di contenuti stagionali;
+- un trattamento **“Carta e stampa”** nel perimetro esistente di header e footer: carta avorio, verde abete, rosso e oro caldo; rami geometrici e stelle sono esclusivamente CSS locale. L'header resta deliberatamente leggero per non sommare ornamenti a ticker e navigazione;
+- una fascia editoriale leggera e incorniciata, **“Il Natale della curiosità”**, senza offerte, countdown o promessa di contenuti stagionali;
 - un footer scuro come pagina di chiusura dell’edizione, con cornice stampata verde/rosso/oro.
 
 La scelta è condivisa dal layout pubblico: Home, articoli, categorie, Percorsi, ricerca e pagine statiche ricevono il medesimo perimetro stagionale. Il contenuto editoriale interno di tali superfici non viene riscritto dal tema.
