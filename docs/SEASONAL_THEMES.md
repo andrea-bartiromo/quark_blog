@@ -21,7 +21,7 @@ Quando il resolver seleziona `christmas`, il layout pubblico aggiunge:
 - una fascia editoriale compatta, **“Il Natale della curiosità”**, senza offerte, countdown o promessa di contenuti stagionali;
 - un trattamento coordinato verde abete, rosso e oro caldo.
 
-La fascia e le decorazioni non sono renderizzate con il tema normale. Sono invece presenti nella preview editor autorizzata, perché la preview passa dallo stesso resolver. Gli elementi ornamentali sono pseudo-elementi con `pointer-events: none`; le stelle della fascia sono `aria-hidden`.
+La fascia e le decorazioni non sono renderizzate con il tema normale. La presentazione `christmas` dichiara esplicitamente `editorial_band`; la vista usa quel dato risolto dal catalogo, quindi una futura presentazione non riceverà la fascia senza opt-in esplicito. La fascia è presente anche nella preview editor autorizzata, perché la preview passa dallo stesso resolver. Gli elementi ornamentali sono pseudo-elementi con `pointer-events: none`; le stelle della fascia sono `aria-hidden`.
 
 Il foglio `public/css/seasonal-theme-christmas.css` è un asset stagionale autonomo e viene caricato condizionalmente dal layout tramite `VersionedAsset`. Non è una sorgente dei bundle generati `public/css/public-base.css` o `public/css/public-surface.css`: non modificare questi bundle per cambiare il tema. Le loro sorgenti e la pipeline restano definite in `scripts/build-public-css.mjs`.
 
