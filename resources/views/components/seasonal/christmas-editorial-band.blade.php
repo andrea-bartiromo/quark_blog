@@ -1,5 +1,5 @@
-{{-- The resolver catalog currently exposes only the Christmas presentation. --}}
-@if($seasonalTheme)
+{{-- The resolver explicitly marks only the Christmas presentation for this band. --}}
+@if(($seasonalTheme['editorial_band'] ?? false) === true)
   <section class="seasonal-christmas-band" aria-labelledby="seasonal-christmas-title">
     <div class="container seasonal-christmas-band__inner">
       <span class="seasonal-christmas-band__sparkle" aria-hidden="true">✦</span>
