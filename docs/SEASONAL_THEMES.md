@@ -17,9 +17,11 @@ I campi del form sono interpretati come orari civili `Europe/Rome` e convertiti 
 
 Quando il resolver seleziona `christmas`, il layout pubblico aggiunge:
 
-- decorazioni statiche nel perimetro esistente di header e footer: abete geometrico, luci calde e stelle, esclusivamente via CSS locale;
-- una fascia editoriale compatta, **“Il Natale della curiosità”**, senza offerte, countdown o promessa di contenuti stagionali;
-- un trattamento coordinato verde abete, rosso e oro caldo.
+- un trattamento **“Carta e stampa”** nel perimetro esistente di header e footer: carta avorio, verde abete, rosso e oro caldo; rami geometrici e stelle sono esclusivamente CSS locale;
+- una fascia editoriale incorniciata, **“Il Natale della curiosità”**, senza offerte, countdown o promessa di contenuti stagionali;
+- un footer scuro come pagina di chiusura dell’edizione, con cornice stampata verde/rosso/oro.
+
+La scelta è condivisa dal layout pubblico: Home, articoli, categorie, Percorsi, ricerca e pagine statiche ricevono il medesimo perimetro stagionale. Il contenuto editoriale interno di tali superfici non viene riscritto dal tema.
 
 La fascia e le decorazioni non sono renderizzate con il tema normale. La presentazione `christmas` dichiara esplicitamente `editorial_band`; la vista usa quel dato risolto dal catalogo, quindi una futura presentazione non riceverà la fascia senza opt-in esplicito. La fascia è presente anche nella preview editor autorizzata, perché la preview passa dallo stesso resolver. Gli elementi ornamentali sono pseudo-elementi con `pointer-events: none`; le stelle della fascia sono `aria-hidden`.
 
