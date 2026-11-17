@@ -71,3 +71,32 @@ Chromium:
 - Questa verifica chiude il limite sul movimento normale indicato sopra.
 - Nessuna modifica al comportamento newsletter o al codice pubblico.
 - Test temporaneo rimosso; preferenza corretta conservata nel test stabile.
+
+## Diagnosi MariaDB e fusi — 17 novembre 2026
+- Candidato esaminato: 63474e5c3945ac699321ed19845aa2f1d9e5124e.
+- Directory isolata: /home/xkairust/kairus_validation/reconcile-63474e5-TCF9F3.
+- MariaDB 11.4.13, PHP 8.4.27, database test xkairust_pv621f6.
+- Configurazione originale: 350 test, 1382 asserzioni, 1 errore
+  sull'inserimento di un TIMESTAMP durante il salto di ora primaverile.
+- Variante diagnostica con timezone +00:00 nella sola connessione mariadb:
+  350 test superati, 1384 asserzioni.
+- Questo risultato non certifica il candidato originale invariato.
+- Il live usa invece il driver mysql, app UTC e sessione database SYSTEM.
+- I confronti di sola lettura mostrano epoch invariati ma rappresentazioni
+  diverse di una o due ore per le date campionate.
+- TIMESTAMP presenti anche in storico, comunicazioni, consensi e statistiche.
+- Nessuna modifica al database pubblico o al suo fuso globale.
+- La ricorrenza Natale ID 1 risulta ancora disabilitata.
+
+### Intervento separato sui fusi
+Prima di qualsiasi cambio live:
+1. Stabilire per ciascun campo se preservare l'istante effettivo oppure
+   l'orario editoriale previsto; non applicare uno spostamento indiscriminato.
+2. Provare su ripristino isolato di un backup, considerando ora legale,
+   pubblicazioni future, storico e scadenze.
+3. Verificare entrambe le connessioni mysql e mariadb e i relativi test.
+4. Preparare confronto prima/dopo, backup e rollback coordinato codice/dati.
+5. Riconfermare gli orari Natale prima dell'abilitazione.
+
+La correzione dei fusi non è inclusa automaticamente nel rilascio #721.
+La validazione MariaDB equivalente alla configurazione live resta aperta.
