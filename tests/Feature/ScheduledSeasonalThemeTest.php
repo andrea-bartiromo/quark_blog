@@ -131,6 +131,17 @@ class ScheduledSeasonalThemeTest extends TestCase
             ->assertDontSee('Il Natale della curiosità');
     }
 
+    public function test_editor_dashboard_links_to_seasonal_theme_management(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($editor)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(route('admin.seasonal-themes.index'), false)
+            ->assertSee('Temi stagionali');
+    }
+
     public function test_admin_posts_rome_dates_as_utc_and_public_transitions_and_stylesheet_follow_them(): void
     {
         $editor = User::factory()->create(['role' => 'editor']);
