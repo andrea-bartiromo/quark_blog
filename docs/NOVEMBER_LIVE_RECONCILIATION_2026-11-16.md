@@ -100,3 +100,33 @@ Prima di qualsiasi cambio live:
 
 La correzione dei fusi non è inclusa automaticamente nel rilascio #721.
 La validazione MariaDB equivalente alla configurazione live resta aperta.
+
+## Suite PHP estesa — 18 novembre 2026
+
+Esecuzione locale Windows, PHP 8.4.6, SQLite in memoria:
+- 5427 test, 20271 asserzioni, 55 skipped, exit code 0.
+- Nessun errore o fallimento nella selezione eseguita.
+- I 55 test saltati non sono dichiarati verificati.
+- Log locale: phpunit-final-pass-20261118-074054.log.
+
+Escluse dalla sola esecuzione Windows tre classi, verificate
+separatamente su Linux nella copia isolata reconcile-63474e5-TCF9F3:
+- PublicAssetDriftDetectorTest: 17 test, 48 asserzioni.
+- DeployAssetDriftReportCommandTest: 6 test, 8 asserzioni.
+- ReleaseRegistryTest: 11 test, 32 asserzioni.
+- Tutte superate; problemi Windows su permessi Unix e creazione symlink.
+- La copia Linux conserva la variante diagnostica UTC descritta sopra:
+  questi risultati non chiudono la validazione equivalente al live.
+
+Correzioni ai soli test:
+- ArticlesIndexTest attende il fallback SVG esistente, anziché il JPG.
+  Classe verificata: 22 test, 57 asserzioni.
+- EditorialOpportunityDecisionServiceTest imposta esplicitamente
+  brand_terms=['kairus'] nella prova brand.
+  Classe verificata: 5 test, 11 asserzioni.
+- Nessuna modifica alla configurazione o al codice pubblico.
+
+La verifica estesa locale è completata con le esclusioni e gli skipped
+indicati. Non equivale a CI completa o a una suite MariaDB completa.
+Restano aperti i limiti sui fusi, i controlli di rilascio e gli altri
+debiti già documentati. Nessun merge o deploy eseguito.

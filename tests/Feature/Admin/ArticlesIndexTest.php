@@ -62,7 +62,7 @@ class ArticlesIndexTest extends TestCase
         $response = $this->actingAs($editor)->get(route('admin.articles'));
 
         $response->assertOk();
-        $response->assertSee('placeholder-1.jpg', false);
+        $response->assertSee('placeholder-1.svg', false);
     }
 
     public function test_author_cannot_access_the_admin_articles_list(): void
