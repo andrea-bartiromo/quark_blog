@@ -201,3 +201,87 @@ Manifest conservati sul server:
 removed-transfer-archives-YhaP4v.txt e
 removed-duplicate-images-20261118-115819-e447da.json,
 entrambi sotto /home/xkairust/kairus_validation.
+
+
+## Estensione dell'inventario: categorie e revisioni — 18 novembre
+
+La successiva lettura della copia ripristinata ha individuato:
+- categories #8 mente-comportamento: scheduled, is_active=1,
+  published_at UTC 2027-04-05 12:00:00, epoch 1806926400;
+- categories #9 scienza-metodo: scheduled, is_active=1,
+  published_at UTC 2027-06-10 12:00:00, epoch 1812628800.
+
+Le categorie hanno gli stessi istanti dei due Percorsi futuri.
+La proposta che preserva le attivazioni alle 16:00 Europe/Rome deve
+includerle, portando a 19 i valori futuri principali (prima erano 17).
+I due valori aggiuntivi non sono ancora coperti dalla prova applicativa
+dei 118 controlli descritta sopra. Status e is_active devono restare
+invariati nella conversione; verificare scopePubliclyVisible e
+isPubliclyVisible prima, alla soglia e dopo.
+
+### Revisioni e ripristino editoriale
+
+ArticleRevisionService::restore copia published_at dalla revisione
+all'articolo, oltre a status e altri campi; registra inoltre snapshot
+e activity log. Una revisione puo quindi ripristinare una programmazione.
+Non eseguire restore reale solo per ispezionare le date.
+
+Nella copia risultano 32 revisioni con published_at valorizzato:
+- 11 con data futura al momento della ricognizione, tutte scheduled
+  e con lo stesso epoch dell'articolo corrente scheduled;
+- 21 con data non futura. Cinque fra queste conservano una data diversa
+  da quella dell'articolo corrente: revisioni #28 (articolo #1),
+  #11 (articolo #11), #12 (articolo #16), #29 (articolo #26),
+  #30 (articolo #39).
+
+Gli 11 record futuri appartengono a nove articoli distinti:
+
+| Articolo | Revisioni |
+| --- | --- |
+| 44 | 10 |
+| 45 | 20, 21 |
+| 46 | 22 |
+| 47 | 23 |
+| 48 | 24 |
+| 49 | 25, 26 |
+| 50 | 27 |
+| 51 | 35 |
+| 54 | 36 |
+
+Per preservare l'orario editoriale dopo il cambio di connessione, la
+proposta deve considerare anche questi 11 published_at con precondizione
+sull'epoch iniziale, non soltanto i 13 articoli correnti.
+Sono valori di snapshot, non 11 nuove pubblicazioni da programmare.
+
+Non sostituire published_at di ogni revisione con quello dell'articolo
+attuale. Le cinque differenze storiche sono evidenze da conservare.
+La decisione su come interpretare e rappresentare lo storico resta
+aperta; questa ricognizione non autorizza a convertire tutte le revisioni.
+
+### Altri campi selezionati
+
+Sulla copia, alla rilevazione:
+- comm_campaigns.scheduled_at: nessun valore;
+- communication_deliveries.claimed_at/sent_at: nessun valore;
+- comm_sends.queued_at: 13 valori, nessuno futuro;
+- newsletter_consent_events.occurred_at: 16 valori, nessuno futuro;
+- newsletter_reconfirmations: 3 sent_at, 3 expires_at, un confirmed_at,
+  nessuno futuro;
+- comm_subscribers.confirmed_at/unsubscribed_at e
+  content_cluster_subscribers.unsubscribed_at: nessun valore;
+- seasonal_themes.manual_disabled_at: nessun valore.
+
+Il conteggio dei valori futuri non certifica lo stato operativo delle
+entita o la completa assenza di scadenze attive. La ricerca ha selezionato
+nomi di colonne timestamp/datetime: non copre scadenze in epoch interi,
+JSON, altri nomi, cache o sessioni. Per i datetime il confronto non
+dimostra una semantica epoch. I dati sono quelli del backup, non una
+nuova ricognizione live.
+
+### Prossima prova delimitata
+
+Due categorie e 11 date di revisione: 13 valori aggiuntivi da verificare
+in transazione isolata, con annullamento e fingerprint prima/dopo.
+Non dichiarata eseguita in questo documento. Il totale proposto diventa
+19 valori futuri principali piu 11 valori di snapshot; rimangono 17
+valori e 118 controlli effettivamente provati nella fase precedente.
