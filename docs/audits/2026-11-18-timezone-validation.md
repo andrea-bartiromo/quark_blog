@@ -1,0 +1,203 @@
+# Fusi orari: validazione isolata — 18 novembre 2026
+
+## Stato e provenienza delle evidenze
+
+Resoconto delle esecuzioni guidate effettuate dall'utente via SSH e dei
+risultati restituiti in sessione. Non è un deploy né una certificazione CI.
+Branch di consolidamento prima di questo documento:
+`2a3f951c4309958a47ba4abcbb99ca72c10fd881`, PR draft #721.
+Il lavoro natalizio #720 resta separato.
+
+Codice della prova server:
+`/home/xkairust/kairus_validation/reconcile-63474e5-TCF9F3`,
+candidato originario `63474e5c3945ac699321ed19845aa2f1d9e5124e`.
+Questa copia conserva la modifica diagnostica della connessione mariadb
+già documentata; la nuova prova applicativa usa invece il driver mysql
+con timezone UTC impostata nel solo processo. Non è una nuova prova
+integrale dell'HEAD corrente della #721.
+
+## Diagnosi
+
+Produzione rilevata: app UTC, driver mysql, sessione database SYSTEM,
+server con ora civile italiana e campi temporali di tipo TIMESTAMP.
+Le connessioni mysql e mariadb del candidato non dichiarano timezone.
+Il form articoli converte Europe/Rome in UTC; il cast Eloquent interpreta
+i valori letti nel fuso dell'app. I confronti SQL dello scheduler passano
+now() alla stessa connessione.
+
+Una stringa UTC inserita in un TIMESTAMP con sessione SYSTEM viene
+interpretata come ora civile del server. I campioni mostrano un istante
+memorizzato anticipato rispetto a quello editoriale desiderato.
+Questo non dimostra, da solo, una pubblicazione live anticipata: confronti
+SQL e letture applicative possono compensare in parte il disallineamento.
+Cambiare soltanto la connessione può cambiare tale comportamento.
+
+## Prova sintetica su tabella temporanea
+
+Database test xkairust_pv621f6; nessun dato applicativo modificato.
+Date generate con DateTimeImmutable Europe/Rome, poi serializzate UTC.
+
+| Caso | Sessione SYSTEM | Sessione +00:00 |
+| --- | --- | --- |
+| 19 novembre 2026, 15:30 Roma | Epoch anticipato di 3600 secondi | Epoch atteso |
+| 5 aprile 2027, 16:00 Roma | Epoch anticipato di 7200 secondi | Epoch atteso |
+| 1 dicembre 2026, 00:00 Roma | Epoch anticipato di 3600 secondi | Epoch atteso |
+| 29 marzo 2026, 04:30 Roma, serializzato come 02:30 UTC | SQLSTATE 22007, codice 1292 | Epoch atteso |
+
+La 02:30 serializzata viene interpretata da SYSTEM come ora locale
+inesistente nel salto primaverile. La tabella temporanea è stata rimossa.
+
+## Backup e ripristino isolato
+
+Backup V2 creato dal live senza modifica dei dati applicativi:
+- Directory privata:
+  /home/xkairust/kairus_validation/timezone-backup-20261118-112220-6a50899a
+- Artefatto:
+  mariadb-65914b7dd02ebeda-20261118T112220Z-periodic-f2a5493732e806aa.sql
+- SHA256:
+  ec7231c8a733728b71098ec837a8c92f5181cf8d59029804bf4c007cafe6939e
+- Dimensione: 4153248 byte.
+- Validazione iniziale: basic-sql-validated; nessun warning.
+- Destinazione dedicata di ripristino: xkairust_tz1811.
+- Utente dedicato con privilegi sulla sola destinazione, credenziali
+  conservate sul server in file privato fuori da Git e document root.
+
+Prima dell'importazione: checksum verificato, identità e destinazione
+vuota controllate; dump controllato per gestione/selezione di database
+e oggetti eseguibili rilevabili dalla scansione del comando.
+Importazione terminata: 81 tabelle, 55 articoli, una ricorrenza stagionale.
+La scansione preventiva non è un parser SQL completo; il perimetro
+principale è l'utente dedicato al database di ripristino.
+
+Sette controlli sui campioni sono passati:
+epoch articolo #44, Percorsi #7/#8/#9, inizio/fine Natale #1,
+ricorrenza disabilitata. Il confronto non certifica ogni riga ripristinata.
+
+## Trattamento proposto delle programmazioni future
+
+Preservare l'orario editoriale approvato, correggendo l'istante memorizzato
+insieme all'uso di una connessione UTC. Non è una conversione già
+applicata in modo permanente.
+
+| Campo / record | Obiettivo civile | Variazione epoch proposta |
+| --- | --- | --- |
+| articles.published_at, ID 44–56, 13 programmati | Date CMS attuali, 15:30 Europe/Rome | +3600 secondi |
+| content_clusters.publish_at, ID 8 | 5 aprile 2027, 16:00 Europe/Rome | +7200 secondi |
+| content_clusters.publish_at, ID 9 | 10 giugno 2027, 16:00 Europe/Rome | +7200 secondi |
+| seasonal_themes.starts_at, ID 1 | 1 dicembre 2026, 00:00 Europe/Rome | +3600 secondi |
+| seasonal_themes.ends_at, ID 1 | 7 gennaio 2027, 00:00 Europe/Rome escluso | +3600 secondi |
+
+Il Percorso storico #7 è escluso dagli aggiornamenti.
+Le variazioni sono specifiche dei campioni e dei relativi calendari:
+non costituiscono una regola generale +1/+2 ore per ogni TIMESTAMP.
+
+## Prova SQL transazionale
+
+Sulla sola copia xkairust_tz1811:
+- Tre tabelle verificate InnoDB.
+- Controllo degli epoch iniziali prima degli UPDATE.
+- Tutti i 17 valori corretti temporaneamente.
+- Confronti SQL <= verificati un secondo prima, alla soglia e dopo.
+- Rollback eseguito.
+- Fingerprint dell'intero contenuto delle tre tabelle, ordinato per ID,
+  identico prima e dopo.
+- Risultato: 17 valori verificati, rollback true, errore null.
+
+Questa verifica non esegue il comando di pubblicazione e non testa tutte
+le altre tabelle.
+
+## Prova applicativa isolata
+
+Ambiente testing con credenziali impostate prima del bootstrap,
+assenza di cache config verificata, driver mysql e sessione effettiva
++00:00 controllati. Cache, sessioni e mail configurati array.
+Nessun server web, scheduler, worker o comando di pubblicazione avviato.
+Non è una certificazione generale dell'assenza di qualunque effetto
+possibile dei provider: la prova usa soltanto il percorso descritto.
+
+Risultato: **118 controlli superati**, errore null,
+rollback delle tre tabelle identiche true.
+
+Copertura:
+- Aggiornamento temporaneo dei 13 articoli scheduled con controllo
+  dell'epoch iniziale e del numero di righe interessate.
+- Article::publishedAtForEditors(): orario atteso per i 13 articoli.
+- Article::scheduledAtFromEditorialInput(): istante coerente.
+- Predicato SQL di selezione delle pubblicazioni dovute prima, alla
+  soglia e dopo; confronto Carbon isFuture prima e dopo.
+- Aggiornamento temporaneo dei due campi dei Percorsi estivi:
+  non certifica ogni scope o controller pubblico dei Percorsi.
+- Resolver stagionale: assenza del tema quando disabled; presenza
+  all'inizio incluso e durante, assenza prima e alla fine esclusa/dopo.
+- Ricorrenza #1 abilitata solo nella transazione del database isolato
+  per provare il resolver; nessuna abilitazione nel database live.
+- Clock di prova ripristinato e transazione annullata.
+
+Non sono stati esercitati il comando completo PublishScheduledArticles
+con tutti i suoi effetti, richieste HTTP admin, invii o job.
+Il controllo del metodo usato dall'admin non equivale a una nuova prova
+browser del form.
+
+## Storico e altri timestamp: decisione ancora aperta
+
+L'inventario live include TIMESTAMP anche in revisioni, attività,
+statistiche, consensi, comunicazioni, token e scadenze.
+Il solo mantenimento degli epoch preserva gli istanti del database,
+ma cambiando sessione può cambiare la loro interpretazione applicativa
+e visualizzazione. Il mantenimento delle vecchie stringhe applicative
+cambierebbe invece gli epoch: non è una scelta neutra.
+
+Prima di una modifica live:
+1. Classificare i campi per dominio: istante osservato, orario editoriale,
+   scadenza o dato derivato; individuare gli scrittori e le fonti disponibili.
+2. Proporre per ciascuno la regola da preservare e motivare le eccezioni.
+   Non dedurre il momento reale di un evento dal solo TIMESTAMP ambiguo.
+3. Provare sul ripristino anche storico, intervalli a cavallo della
+   mezzanotte, ora legale, filtri, scadenze e riconciliazioni collegate.
+4. Preparare un piano applicabile una sola volta con controllo
+   dell'identità DB, precondizioni e log prima/dopo per campo.
+5. Provare rollback coordinato di codice e dati su una copia. Il rollback
+   transazionale di questa sessione non è un rollback di un deploy
+   già committato con nuove scritture concorrenti.
+6. Prevedere una finestra controllata per impedire scritture con
+   convenzioni diverse durante la transizione.
+7. Validare configurazione mysql e mariadb, persistente e in cache,
+   sul candidato finale. Nessun SET GLOBAL time_zone.
+8. Riconfermare orari e stato disabled di Natale prima di qualsiasi
+   decisione distinta di rilascio e abilitazione.
+
+## Limiti e stato finale
+
+- Nessuna correzione di config/database.php nel repository distribuita.
+- Nessuna conversione permanente dei 17 campi sul ripristino.
+- Nessuna modifica di dati, timezone globale o connessione live.
+- PR #721 ancora draft; CI completa non attestata.
+- La prova non chiude lo storico né autorizza un cambio globale.
+- Conservare dump, metadata, credenziali private e copia di validazione;
+  non esporre un'applicazione web al database ripristinato.
+- Fonte tecnica precedente:
+  docs/NOVEMBER_LIVE_RECONCILIATION_2026-11-16.md.
+- Calendario:
+  docs/EDITORIAL_CALENDAR_RECONCILIATION_2026-11-18.md.
+- Natale e sua procedura: PR #720, separata.
+
+## Pulizia disco eseguita nella stessa sessione
+
+Rimossi soltanto:
+- Tre archivi di trasferimento gia estratti: circa 367 MB.
+- Vendor delle due vecchie validazioni pilot-6716e51 e percorsi-ee621f6:
+  circa 170 MB, dopo controllo dell'indipendenza del vendor attuale.
+- 262 immagini duplicate nelle vecchie validazioni, confrontate per
+  percorso e SHA256 con la copia attuale: 236,78 MB di contenuto.
+- Cache scaricamenti Composer: circa 29 MB.
+
+Le due vecchie copie non sono piu eseguibili senza reinstallare vendor;
+le loro immagini rimosse restano nella copia attuale. Non usare i loro
+vecchi percorsi vendor/autoload.php nei prossimi comandi.
+Codice, log e credenziali delle vecchie copie conservati.
+Backup e file live non eliminati. Recupero complessivo indicativo:
+circa 803 MB; du finale della home 1004M.
+Manifest conservati sul server:
+removed-transfer-archives-YhaP4v.txt e
+removed-duplicate-images-20261118-115819-e447da.json,
+entrambi sotto /home/xkairust/kairus_validation.
