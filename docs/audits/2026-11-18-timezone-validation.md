@@ -285,3 +285,39 @@ in transazione isolata, con annullamento e fingerprint prima/dopo.
 Non dichiarata eseguita in questo documento. Il totale proposto diventa
 19 valori futuri principali piu 11 valori di snapshot; rimangono 17
 valori e 118 controlli effettivamente provati nella fase precedente.
+
+
+## Esito della prova aggiuntiva — 18 novembre
+
+Esecuzione dell'utente sul ripristino xkairust_tz1811, codice nella copia
+reconcile-63474e5-TCF9F3, driver mysql e sessione +00:00:
+- 13 valori aggiuntivi verificati: due date categorie e 11 date revisioni;
+- 51 controlli superati, errore null;
+- fingerprint delle intere tabelle categories, article_revisions e articles
+  identico prima e dopo il rollback.
+
+La prova ha verificato:
+- precondizioni su identita DB, motore InnoDB, ID, slug, stato, is_active
+  e valore iniziale dei timestamp delle categorie;
+- visualizzazione editoriale delle categorie alle 16:00 Europe/Rome;
+- scopePubliclyVisible e isPubliclyVisible un secondo prima, alla soglia
+  e un secondo dopo le due attivazioni;
+- precondizioni su revisione, articolo associato, stato e timestamp;
+- cast delle 11 date convertite e assegnazione a un Article non salvato,
+  con visualizzazione alle 15:30 Europe/Rome;
+- altre revisioni invariate anche durante la transazione;
+- tutti gli articoli invariati anche durante la transazione.
+
+Non e stato invocato ArticleRevisionService::restore: non sono coperti
+da questa prova snapshot automatico, activity log, observer o altri
+effetti del ripristino completo. Nessun invio o pubblicazione eseguito.
+
+Le due prove applicative contano 118 + 51 = 169 controlli, in esecuzioni
+separate, su 30 valori distinti proposti: 19 valori futuri principali
+e 11 date di snapshot. Non sono 169 test PHPUnit ne una singola prova
+atomica di tutti i 30 aggiornamenti. Entrambe hanno annullato le scritture.
+La fase dei confronti mirati e conclusa nel perimetro indicato; nessun
+file di configurazione live o dato permanente e stato modificato.
+Restano aperti classificazione dello storico, scadenze non coperte
+dall'inventario selettivo e preparazione di codice/piano di conversione
+e rollback distribuibili. Non autorizza un cambio UTC globale.
