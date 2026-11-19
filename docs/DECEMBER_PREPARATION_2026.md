@@ -169,3 +169,33 @@ Intervento CMS del 19 novembre 2026, con commit confermato:
 - Riesaminare chiusure e indicatori "In arrivo": annunciare nuove tappe
   soltanto quando esiste una prosecuzione effettivamente pianificata.
 - Queste rifiniture non sono state applicate.
+
+### Esito delle rifiniture IA e Spazio
+
+Aggiornamenti CMS del 19 novembre 2026, con commit confermati.
+
+IA spiegata:
+- completato il punto troncato nei risultati attesi;
+- sostituito il testo conclusivo, eliminando la promessa di crescita continua;
+- stato complete già presente, non modificato dall'aggiornamento dei testi;
+- HTTP 200 e presenza dei due testi aggiornati verificati.
+
+Spazio:
+- riallineati descrizione breve, descrizione, nota del curatore,
+  risultati attesi e domande alle quattro tappe effettive;
+- impostato lifecycle_status=complete, mantenendo completion_mode=editorial;
+- titolo e testo conclusivo preesistenti conservati;
+- HTTP 200, presentazione, nota e conclusione verificati;
+- assenza della precedente intestazione di prosecuzione verificata.
+
+Copie originali e ricevute conservate privatamente sul server.
+Nessun articolo, associazione o data modificato da queste rifiniture.
+Nessun deploy di codice eseguito.
+
+Questi esiti aggiornano le voci precedenti relative a IA e Spazio.
+Le chiusure degli altri Percorsi non sono state riesaminate in questa fase.
+Il limite di tre approfondimenti resta una regola editoriale:
+non è stato introdotto un blocco automatico nel CMS.
+
+Articolo 48: proposta di body approvata e conservata localmente;
+inserimento nel CMS e verifica visiva della cover ancora da completare.
