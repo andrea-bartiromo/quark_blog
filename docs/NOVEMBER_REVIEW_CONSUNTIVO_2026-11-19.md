@@ -1,9 +1,12 @@
-# Novembre 2026 — proposta di consuntivo al 19 novembre
+# Novembre 2026 — consuntivo approvato il 19 novembre
 
-## Decisione proposta
+## Decisione approvata
 
-Chiusura della raccolta e revisione documentale con riserve esplicite.
-Da confermare da Andrea dopo la revisione di questo consuntivo.
+Andrea ha approvato il 19 novembre 2026 la chiusura della raccolta
+e revisione documentale di novembre, con i residui elencati ancora aperti.
+
+L'approvazione non autorizza pubblicazione su GitHub, merge, deploy,
+abilitazione del tema natalizio o cambiamenti dei fusi sul live.
 
 Non equivale alla chiusura di ogni finding, alla certificazione della
 produzione o all'approvazione di un rilascio funzionale.
