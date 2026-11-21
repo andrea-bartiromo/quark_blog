@@ -336,3 +336,29 @@ Prima dell'esperimento:
 Nessuna implementazione, attivazione di tracciamenti o modifica
 al sito effettuata per questo intervento.
 La preparazione complessiva di dicembre non è dichiarata conclusa.
+
+## Decisioni integrative approvate il 21 novembre 2026
+
+Completata la classificazione editoriale delle 22 voci residue
+del primo piano, con approvazione di Andrea.
+
+- Voce 21 associata al pubblicato 4, dedicato a PRISMA.
+- Voce 14 accorpata alla voce 3, articolo 13.
+- Voce 29 accorpata alla voce 1, articolo 12.
+- Le altre 19 voci restano in riserva, senza nuove scadenze.
+- Nessuna uscita aggiunta al calendario di dicembre.
+- Nessuna nuova commissione automatica.
+- Riepilogo delle 50 voci: 20 associate a published,
+  7 a scheduled, 4 accorpate e 19 in riserva.
+- Gli articoli distinti associati sono 27, non 31.
+- Il primo piano dei 50 non è dichiarato integralmente completato.
+
+La classificazione supera le precedenti annotazioni sulle
+22 voci ancora da revisionare; le fotografie storiche restano valide
+per la rispettiva data di rilevazione.
+
+Dettagli ed evidenze:
+EDITORIAL_CALENDAR_RECONCILIATION_2026-11-18.md,
+sezione delle decisioni integrative del 21 novembre.
+
+Nessuna modifica al CMS o alle date di pubblicazione eseguita.

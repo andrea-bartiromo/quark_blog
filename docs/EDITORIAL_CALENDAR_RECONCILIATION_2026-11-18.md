@@ -177,3 +177,68 @@ in corso non è ancora dichiarata completata né equivalente a CI completa.
 4. Completare la validazione #721 e salvare le correzioni locali ai test
    in commit separati; non includere le immagini fixture generate.
 5. Nessun merge, deploy o nuovo lancio è eseguito da questa registrazione.
+
+## Decisioni integrative approvate il 21 novembre 2026
+
+Andrea approva un nuovo abbinamento e due accorpamenti dopo
+il confronto delle 22 voci residue con il catalogo esportato
+il 21 novembre. Le precedenti fotografie restano conservate.
+
+### Decisioni
+
+| Voce del piano | Decisione | Evidenza editoriale |
+| --- | --- | --- |
+| 14 — ChatGPT ha superato il Test di Turing? | Accorpare alla voce 3, articolo 13 | Il testo tratta la domanda, il protocollo e i limiti del concetto di superamento; l'articolo 14 offre un approfondimento collegato |
+| 21 — Come funzionano i satelliti iperspettrali di PRISMA | Associare al pubblicato 4 | Missione PRISMA, bande spettrali, riconoscimento dei materiali e applicazioni |
+| 29 — Come morirà Betelgeuse e cosa vedremo dalla Terra? | Accorpare alla voce 1, articolo 12 | Supernova, incertezza sui tempi e visibilità dalla Terra |
+
+Le decisioni riguardano la copertura editoriale del piano.
+Non costituiscono una nuova certificazione scientifica dei testi,
+delle fonti o delle affermazioni contenute negli articoli esistenti.
+Gli accorpamenti non aggiungono pubblicazioni e non cancellano
+la storia delle voci originarie.
+
+### Riepilogo aggiornato sul denominatore di 50 voci
+
+| Classificazione | Voci |
+| --- | ---: |
+| Associate ad articoli con stato published | 20 |
+| Associate ad articoli con stato scheduled | 7 |
+| Accorpate senza nuova pubblicazione | 4 |
+| In riserva, senza abbinamento sufficiente e senza nuove scadenze | 19 |
+| Totale | 50 |
+
+Gli abbinamenti rappresentano 27 articoli distinti:
+20 con stato published e 7 con stato scheduled.
+Non dichiarare 31 uscite o il completamento del primo piano.
+
+### Diciannove voci in riserva
+
+16, 18, 19, 20, 24, 25, 26, 27, 30, 31, 32, 34, 37,
+40, 42, 44, 46, 49 e 50.
+
+Andrea approva il mantenimento in riserva, senza nuove scadenze
+e senza aggiungere uscite al dicembre già programmato.
+Non sono automaticamente 19 nuovi articoli da commissionare.
+Eventuali richiami parziali nei testi esistenti non bastano
+a considerarne completata la copertura.
+
+### Fotografia del catalogo del 21 novembre
+
+L'esportazione contiene 54 record: 42 con stato published
+e 12 con stato scheduled. Sono conteggi CMS dell'intero catalogo,
+distinti dal denominatore delle 50 voci del piano storico.
+Non costituiscono una verifica HTTP di tutte le pagine.
+
+La bozza 57, presente nell'inventario precedente, non compare
+nell'esportazione attuale. Non è stata ricostruita la causa
+della sua assenza e non è stata eseguita una nuova cancellazione
+nell'ambito di questa revisione.
+
+Fonte: calendar-reconciliation-20261121-121558.json,
+raccolto in sola lettura e fornito da Andrea.
+
+Nessuna modifica a contenuti, date, stati, associazioni CMS,
+Percorsi o progetti. Nessun merge, deploy o invio.
+Questo aggiornamento prevale sui precedenti conteggi delle
+22 voci residue e delle 26 corrispondenze, senza alterarli retroattivamente.
