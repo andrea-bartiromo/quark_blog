@@ -199,3 +199,87 @@ non è stato introdotto un blocco automatico nel CMS.
 
 Articolo 48: proposta di body approvata e conservata localmente;
 inserimento nel CMS e verifica visiva della cover ancora da completare.
+
+### Esito revisione articoli dicembre 48-56
+
+Riepilogo degli interventi CMS e dei controlli completati
+il 19-21 novembre 2026.
+
+#### Articolo 48 — Distanza delle stelle
+
+- Inserito il body approvato, sostituendo il precedente HTML
+  contenente elementi estranei provenienti dall'interfaccia di chat.
+- Aggiornati testo alternativo e didascalia della cover esistente.
+- Immagine esaminata e qualificata come illustrazione concettuale,
+  non in scala.
+- Aggiunto un collegamento interno all'articolo 21.
+- Commit CMS confermati; controllo di completezza: ready, 17/17.
+- Ultimo SHA256 del body:
+  1e8b6e20ec25c7322c0b043be997afd4ce7ad9b35d12c63fcd4cf6a32e6b5a5a
+
+#### Articolo 49 — Energia oscura
+
+- Inserito il body approvato e aggiornati testo alternativo
+  e didascalia della cover esistente.
+- Immagine esaminata e dichiarata illustrazione concettuale
+  generata con IA.
+- Collegamento interno all'articolo 42 presente.
+- Commit CMS e verifica da nuova connessione confermati.
+- Controllo di completezza: ready, 17/17.
+- SHA256 del body:
+  3602adff679e8bc8464d7dd490f26f894ae57d3b53190b1f899b270295733c5e
+
+#### Revisione in blocco degli articoli 50-56
+
+Applicazione del pacchetto approvato il 21 novembre 2026,
+con commit unico e verifica dei dati da nuova connessione.
+
+- Articolo 50: eliminata la duplicazione iniziale del sommario,
+  precisate alcune formulazioni sulla diffusione della luce
+  e integrata la bibliografia visibile.
+- Articolo 54: rimosso HTML superfluo, sostituiti due collegamenti
+  DOE non pertinenti con il riferimento IEA e chiarito l'ambito
+  del ciclo a compressione di vapore descritto.
+- Articolo 55: anticipata la precisazione sull'ambito del titolo,
+  distinguendo il particolato invernale dall'ozono estivo.
+- Aggiornati esclusivamente i body di 50, 54 e 55.
+- Articoli 51, 52, 53 e 56 integralmente invariati.
+- Tutti e sette gli articoli: ready, 17/17 controlli applicabili,
+  nessuna segnalazione di completezza.
+- Copia privata e confronto completo prima/dopo conservati sul server.
+- SHA256 della copia preparatoria:
+  efa9c9ccebcfbcd1e29a97e653df84456c9da65973a5a883a3a69762f63df1c1
+
+#### Controllo visivo delle cover 50-56
+
+Esaminate insieme le sette immagini scaricate dal sito e i relativi
+testi alternativi, didascalie e crediti forniti nel dossier.
+
+- Immagini coerenti con i rispettivi temi.
+- Nessuna sostituzione o modifica ai metadati proposta.
+- Le immagini concettuali sono accompagnate da indicazioni
+  che ne distinguono la funzione illustrativa dai dati osservativi,
+  dagli schemi tecnici e dalle immagini sperimentali.
+- Controllo riferito ai file delle cover: non costituisce una verifica
+  del ritaglio o della resa nei diversi layout del sito.
+
+#### Limiti e verifiche ancora aperte
+
+- Gli articoli 48-56 restano programmati; nessuna pubblicazione
+  anticipata eseguita.
+- Date di pubblicazione e stato scientifico unverified invariati.
+- I controlli 17/17 attestano la completezza editoriale automatica,
+  non certificano l'accuratezza scientifica.
+- La revisione non equivale alla verifica integrale di ogni fonte.
+- I campi primary_sources dedicati non sono stati riallineati
+  automaticamente alle bibliografie presenti nei body.
+- Verificare prima della pubblicazione la disponibilità pubblica
+  dell'articolo 45, destinazione dei link presenti in 50 e 55.
+- Gli aggiornamenti diretti al database non hanno creato nuove
+  revisioni tramite il normale flusso di salvataggio del CMS.
+- Gli interventi descritti hanno conservato updated_at:
+  non attestano la registrazione della freschezza editoriale.
+- Nessun deploy di codice o intervento sul fuso orario eseguito.
+- Il presente esito aggiorna le precedenti annotazioni che indicavano
+  ancora da inserire nel CMS la proposta dell'articolo 48.
+- La preparazione di dicembre non è dichiarata integralmente conclusa.
