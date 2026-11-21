@@ -283,3 +283,56 @@ testi alternativi, didascalie e crediti forniti nel dossier.
 - Il presente esito aggiorna le precedenti annotazioni che indicavano
   ancora da inserire nel CMS la proposta dell'articolo 48.
 - La preparazione di dicembre non è dichiarata integralmente conclusa.
+
+### Metadati editoriali e intervento di prosecuzione in coda
+
+Aggiornamento CMS del 21 novembre 2026, con commit confermato
+e confronto dei dati dopo riconnessione.
+
+- Fonti dedicate degli articoli 48 e 49 riallineate alle bibliografie
+  presenti nei rispettivi testi.
+- Registrata la data di revisione editoriale 2026-11-21 nei profili
+  di ricerca degli articoli 48-56.
+- Aggiornate le note di freschezza, precisando ambito e limiti
+  della revisione svolta.
+- Per gli articoli 50 e 55 resta da verificare prima della pubblicazione
+  la disponibilità dell'articolo meteorologico collegato.
+- Testi, stati e date di pubblicazione invariati.
+- Stato scientifico unverified mantenuto per tutti e nove gli articoli.
+- Nessuna verifica integrale di tutte le fonti attestata.
+- Nessun deploy di codice eseguito.
+- Copia privata: december-metadata-20261121-110335-ecd6a76b/prepared.json
+- SHA256:
+  beb198133dfc26745bec6da7a916ae7ba019efdef74d3d46855de983d9cb9465
+
+Questo esito aggiorna le precedenti annotazioni sulla mancata
+registrazione della revisione editoriale e sul disallineamento
+delle fonti dedicate di 48 e 49. I timestamp updated_at sono stati
+conservati; la revisione è registrata nel campo dedicato del profilo.
+
+#### Intervento in coda — Prosecuzione della lettura
+
+Andrea ha richiesto di rinviare questo intervento e continuare
+prima gli aggiornamenti editoriali in corso.
+
+Obiettivo da affrontare successivamente:
+favorire il passaggio a una seconda lettura pertinente e il ritorno
+dei lettori, senza aumentare artificialmente la lunghezza dei contenuti.
+
+Ipotesi da valutare:
+- una prossima lettura scelta editorialmente e motivata;
+- collegamenti contestuali nei punti in cui nasce una nuova domanda;
+- presentazione dei Percorsi con promessa e impegno di lettura chiari;
+- un primo esperimento su cinque articoli pubblicati con traffico;
+- misurazione dei clic verso la lettura successiva, delle sessioni
+  con più articoli e dei lettori di ritorno.
+
+Prima dell'esperimento:
+- distinguere impressioni, clic, visite e letture effettive;
+- verificare quali misure siano disponibili e affidabili;
+- definire periodo di osservazione e confronto per provenienza;
+- rispettare il limite editoriale di tre approfondimenti per Percorso.
+
+Nessuna implementazione, attivazione di tracciamenti o modifica
+al sito effettuata per questo intervento.
+La preparazione complessiva di dicembre non è dichiarata conclusa.
