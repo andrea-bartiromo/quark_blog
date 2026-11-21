@@ -1880,3 +1880,10 @@ html.kairus-study-mode .kairus-article-body blockquote {
 html.kairus-study-mode .kairus-article-body p {
   margin: 1.8rem 0;
 }
+
+/* Home grids: remove decorative list markers.
+   Preserve the existing ul/li structure, grid geometry and spacing. */
+.kairus-latest-articles__grid,
+.kairus-home-paths__grid {
+  list-style: none;
+}
