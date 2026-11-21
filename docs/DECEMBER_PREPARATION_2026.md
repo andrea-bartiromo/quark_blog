@@ -362,3 +362,59 @@ EDITORIAL_CALENDAR_RECONCILIATION_2026-11-18.md,
 sezione delle decisioni integrative del 21 novembre.
 
 Nessuna modifica al CMS o alle date di pubblicazione eseguita.
+
+### Consolidamento revisione codice e Discovery del 21 novembre 2026
+
+Correzioni completate e registrate sul branch locale
+reconcile/november-live-20261116.
+
+#### Presentazione e controlli browser
+
+- Commit 9f90b3f: rimossi i marcatori delle liste nelle griglie
+  degli articoli recenti e dei Percorsi della homepage.
+- Conservate struttura ul/li, geometria delle griglie e spaziature.
+- Controllo mirato superato a 390, 768 e 1440 pixel:
+  marcatori assenti e nessun overflow orizzontale rilevato.
+- Suite browser precedente: 20 test superati su layout autore,
+  navigazione da tastiera e pannello pubblico delle fonti.
+- I controlli coprono gli scenari eseguiti; non costituiscono
+  una certificazione completa di accessibilità o resa grafica.
+
+#### Homepage e notifiche dei Percorsi
+
+- Commit 84f5e3e: notifiche di prosecuzione limitate alle associazioni
+  con ruolo step; la pubblicazione di un approfondimento non genera
+  da sola una notifica di nuova tappa.
+- Selezione dei Percorsi della homepage eseguita in blocchi da dieci,
+  interrompendo la ricerca dopo due Percorsi con sequenza pubblica.
+- Conservato il comportamento di arresto alla prima tappa non pubblica.
+- Suite mirata: 57 test superati, 279 asserzioni.
+- Controlli di stile e diff superati.
+
+#### Audit Discovery
+
+- Commit f293164: conteggiati anche gli approfondimenti pubblici
+  raggiungibili dalla pagina di un Percorso.
+- Esclusi i Percorsi inattivi e quelli con pubblicazione futura.
+- Le tappe successive alla prima interruzione della sequenza
+  continuano a non essere conteggiate come raggiungibili.
+- Gli approfondimenti pubblici restano indipendenti da tale interruzione.
+- Suite Discovery, Ricerca organica e Percorsi:
+  88 test superati, 364 asserzioni.
+- Controlli di stile e diff superati.
+- Nessuna associazione editoriale aggiunta per eliminare segnalazioni.
+- Il limite editoriale di tre approfondimenti per Percorso resta valido.
+
+#### Ambiente e stato del rilascio
+
+- Test PHP eseguiti localmente su SQLite in memoria.
+- Configurazione temporanea rimossa al termine dei controlli.
+- Le sei immagini fixture non tracciate sono escluse dai commit.
+- Nessuna modifica al CMS, invio reale o deploy eseguito
+  nell'ambito di queste correzioni.
+- Le verifiche locali non sostituiscono la matrice CI, inclusa MariaDB.
+- L'ultimo tentativo CI esaminato non ha avviato i job:
+  GitHub ha segnalato un blocco di fatturazione o limite di spesa.
+- Merge funzionale e rilascio restano subordinati alla CI.
+- L'intervento sulla prosecuzione della lettura resta in coda.
+- La preparazione complessiva di dicembre non è dichiarata conclusa.
