@@ -418,3 +418,66 @@ reconcile/november-live-20261116.
 - Merge funzionale e rilascio restano subordinati alla CI.
 - L'intervento sulla prosecuzione della lettura resta in coda.
 - La preparazione complessiva di dicembre non è dichiarata conclusa.
+
+### Revisione integrativa degli articoli 45-47
+
+Interventi CMS approvati ed eseguiti il 21 novembre 2026,
+con commit confermati e confronto completo dopo riconnessione.
+
+#### Testi e fonti
+
+- Articolo 45: convertito in HTML il collegamento alle città più calde;
+  rimosso il collegamento generico sui satelliti diretto a PRISMA.
+- Articolo 46: precisati i limiti delle immagini degli esopianeti
+  e distinta la luce riflessa dalla radiazione termica terrestre;
+  ricollocato il collegamento al Sole su un passaggio pertinente;
+  aggiunta alle fonti dedicate la fonte ESA già presente nel body.
+- Articolo 47: precisata la descrizione dell'apprendimento
+  auto-supervisionato e di wav2vec 2.0; corretto un refuso;
+  ricollocato il collegamento sulle allucinazioni in un nuovo
+  passaggio pertinente agli errori di trascrizione.
+- Controllo di completezza dopo la revisione dei body:
+  ready, 17/17 per ciascuno, nessuna segnalazione.
+- Il controllo automatico non certifica l'accuratezza scientifica.
+
+SHA256 dei body aggiornati:
+- 45: 2f615e286185baa1e7c1df1a3a9939d92c06decf0aef640a66e8f1194afbdd32
+- 46: 1cd43f4acc8100e301a008c98de629b2ec584eb6e7267c07cfa3dbf3b8db7e39
+- 47: 5efd44749abe234d12d2e82a4350d12d01ff650a9a98a3fa3771f48083660bc8
+
+Copia privata dei testi:
+articles-45-47-20261121-180727-b84c6491/prepared.json
+SHA256: d46421724a221660175b21d7efd09491e7a311eea46d91f525c51abaf2af9c47
+
+#### Copertine
+
+- Esaminate insieme le tre immagini originali e i relativi metadati.
+- File e crediti conservati.
+- Aggiornati esclusivamente cover_alt e cover_caption per ciascuno.
+- Articolo 45: esplicitata la natura illustrativa della composizione.
+- Articolo 46: evitata la presentazione della scena come schema tecnico
+  di una specifica configurazione strumentale.
+- Articolo 47: corretto il riferimento allo smartphone, sostituito
+  dall'altoparlante intelligente effettivamente rappresentato;
+  chiarita la funzione simbolica delle sovrapposizioni grafiche.
+- Dichiarata nelle didascalie la natura concettuale delle immagini
+  generate con IA.
+- Controllo dei file originali: ritagli e resa nei layout non verificati.
+
+Copia privata dei metadati:
+covers-45-47-20261121-181213-3d42a0ff/prepared.json
+SHA256: bdb6733bd997b00a084d15a91ee96401f26a865dda14a4aee5761a1f460b64ea
+
+#### Stato e verifiche residue
+
+- Tutti e tre gli articoli restano scheduled e unverified.
+- Date SQL conservate: 45 il 23 novembre, 46 il 26 novembre,
+  47 il 30 novembre 2026, tutti alle 14:30.
+- Nessuna modifica alle associazioni dei Percorsi.
+- updated_at conservato; nessuna nuova data di revisione registrata
+  nei profili di ricerca da questi interventi.
+- Aggiornamenti diretti al database, senza nuove revisioni create
+  dal normale flusso di salvataggio del CMS.
+- Verificare dopo la pubblicazione la disponibilità pubblica
+  dell'articolo 45, collegato dagli articoli 50 e 55.
+- Nessun deploy di codice eseguito.
