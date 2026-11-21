@@ -5,7 +5,11 @@ namespace Tests\Feature;
 use App\Models\Article;
 use App\Models\ContentCluster;
 use App\Models\User;
+use App\Services\ContentClusters\ContentClusterPublicSequence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ContentClusterPublicTest extends TestCase
@@ -369,6 +373,106 @@ class ContentClusterPublicTest extends TestCase
             ->assertSee('4 articoli')
             ->assertDontSee($spazioScheduled->title)
             ->assertDontSee($vitaScheduled->title);
+    }
+
+    public function test_homepage_scans_bounded_batches_and_stops_after_two_public_paths(): void
+    {
+        Mail::fake();
+        Queue::fake();
+
+        $resolver = new class extends ContentClusterPublicSequence
+        {
+            public array $batchIds = [];
+
+            public function resolvePage(
+                \Illuminate\Database\Eloquent\Collection $clusters
+            ): Collection {
+                $this->batchIds[] = $clusters->modelKeys();
+
+                return parent::resolvePage($clusters);
+            }
+        };
+
+        $this->app->instance(
+            ContentClusterPublicSequence::class,
+            $resolver,
+        );
+
+        $hiddenFirst = $this->article(
+            'Future first step',
+            Article::STATUS_SCHEDULED,
+            now()->addDay(),
+        );
+        $afterGap = $this->article(
+            'Published after gap',
+            Article::STATUS_PUBLISHED,
+            now()->subDay(),
+        );
+
+        for ($i = 0; $i < 13; $i++) {
+            $blocked = ContentCluster::factory()->create([
+                'name' => sprintf('Blocked %02d', $i),
+                'is_active' => true,
+                'publish_at' => null,
+                'sort_order' => 0,
+            ]);
+            $blocked->articles()->attach([
+                $hiddenFirst->id => ['position' => 10],
+                $afterGap->id => ['position' => 20],
+            ]);
+        }
+
+        $step = $this->article(
+            'Eligible home step',
+            Article::STATUS_PUBLISHED,
+            now()->subDay(),
+        );
+        $expectedIds = [];
+
+        // Same priority: the name ordering must prevail over insertion order.
+        foreach (['Zulu eligible', 'Alpha eligible', 'Beta eligible'] as $name) {
+            $cluster = ContentCluster::factory()->create([
+                'name' => $name,
+                'is_active' => true,
+                'publish_at' => null,
+                'sort_order' => 1,
+            ]);
+            $cluster->articles()->attach($step->id, ['position' => 10]);
+            $expectedIds[$name] = $cluster->id;
+        }
+
+        $tail = [];
+        for ($i = 0; $i < 20; $i++) {
+            $tail[] = ContentCluster::factory()->create([
+                'name' => sprintf('Tail %02d', $i),
+                'is_active' => true,
+                'publish_at' => null,
+                'sort_order' => 2,
+            ])->id;
+        }
+
+        $response = $this->get(route('home'));
+        $response->assertOk();
+
+        $homePaths = $response->viewData('homePaths');
+
+        $this->assertSame([
+            $expectedIds['Alpha eligible'],
+            $expectedIds['Beta eligible'],
+        ], $homePaths->modelKeys());
+
+        $this->assertSame(
+            [1, 1],
+            $homePaths->pluck('published_articles_count')->all(),
+        );
+
+        $this->assertCount(2, $resolver->batchIds);
+        foreach ($resolver->batchIds as $ids) {
+            $this->assertLessThanOrEqual(10, count($ids));
+        }
+
+        $resolvedIds = array_merge(...$resolver->batchIds);
+        $this->assertNotContains($tail[19], $resolvedIds);
     }
 
     private function pathCard(string $html, ContentCluster $cluster): string

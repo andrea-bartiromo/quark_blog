@@ -416,6 +416,68 @@ class PathContinuationNotificationTest extends TestCase
         });
     }
 
+    public function test_further_reading_publication_creates_no_delivery_or_notification_job(): void
+    {
+        Queue::fake();
+
+        $cluster = $this->updatingCluster();
+        $subscriber = CommunicationSubscriber::factory()->confirmed()->create();
+        ContentClusterSubscriber::factory()->create([
+            'subscriber_id' => $subscriber->id,
+            'content_cluster_id' => $cluster->id,
+        ]);
+
+        $article = $this->draftArticle('Optional reading');
+        $article->contentClusters()->attach($cluster->id, [
+            'position' => 10,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        $this->publish($article);
+
+        $this->assertSame(0, CommunicationDelivery::count());
+        Queue::assertNotPushed(SendPathContinuationNotification::class);
+        Mail::assertNothingSent();
+    }
+
+    public function test_mixed_membership_notifies_only_the_path_where_the_article_is_a_step(): void
+    {
+        Queue::fake();
+
+        $guided = $this->updatingCluster();
+        $optional = $this->updatingCluster();
+        $subscriber = CommunicationSubscriber::factory()->confirmed()->create();
+
+        foreach ([$guided, $optional] as $cluster) {
+            ContentClusterSubscriber::factory()->create([
+                'subscriber_id' => $subscriber->id,
+                'content_cluster_id' => $cluster->id,
+            ]);
+        }
+
+        $article = $this->draftArticle('Mixed membership');
+        $article->contentClusters()->attach([
+            $guided->id => [
+                'position' => 10,
+                'role' => ContentCluster::MEMBERSHIP_ROLE_STEP,
+            ],
+            $optional->id => [
+                'position' => 10,
+                'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+            ],
+        ]);
+
+        $this->publish($article);
+
+        $this->assertSame(1, CommunicationDelivery::count());
+        $this->assertSame(
+            $guided->id,
+            (int) CommunicationDelivery::firstOrFail()->notifiable_id,
+        );
+        Queue::assertPushed(SendPathContinuationNotification::class, 1);
+        Mail::assertNothingSent();
+    }
+
     /**
      * I job SendPathContinuationNotification finiscono nella coda
      * 'database' (QUEUE_CONNECTION di test = sync per il resto della

@@ -41,6 +41,7 @@ class PathContinuationNotifier
             || ! Schema::hasTable('article_content_cluster')
             || ! Schema::hasColumn('content_clusters', 'lifecycle_status')
             || ! Schema::hasColumn('article_content_cluster', 'transition_text')
+            || ! Schema::hasColumn('article_content_cluster', 'role')
         ) {
             return;
         }
@@ -50,6 +51,7 @@ class PathContinuationNotifier
         // partire un invio (Parti 14/15), anche se l'articolo che ha
         // appena raggiunto lo stato pubblicato vi appartiene.
         $clusters = $article->contentClusters()
+            ->wherePivot('role', ContentCluster::MEMBERSHIP_ROLE_STEP)
             ->where('content_clusters.is_active', true)
             ->where('content_clusters.lifecycle_status', ContentCluster::LIFECYCLE_UPDATING)
             ->get(['content_clusters.id']);

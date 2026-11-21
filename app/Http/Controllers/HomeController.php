@@ -15,6 +15,7 @@ use App\Models\Category;
 use App\Models\ContentCluster;
 use App\Models\SpecialPage;
 use App\Services\ContentClusters\ContentClusterPublicSequence;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 class HomeController extends Controller
@@ -100,24 +101,34 @@ class HomeController extends Controller
             }
         }
 
-        $homePathCandidates = ContentCluster::query()
+        $homePaths = new Collection;
+
+        // Preserve editorial ordering, resolving memberships in bounded batches.
+        // Stop scanning as soon as two public guided prefixes are available.
+        ContentCluster::query()
             ->publiclyVisible()
             ->ordered()
-            ->get();
+            ->orderBy('content_clusters.id')
+            ->chunk(10, function ($candidates) use ($publicSequence, $homePaths): bool {
+                $sequences = $publicSequence->resolvePage($candidates);
 
-        $homePathSequences = $publicSequence->resolvePage($homePathCandidates);
+                foreach ($candidates as $cluster) {
+                    $articles = $sequences->get($cluster->id)['articles'];
 
-        $homePaths = $homePathCandidates
-            ->filter(fn (ContentCluster $cluster) => $homePathSequences->get($cluster->id)['articles']->isNotEmpty())
-            ->take(2)
-            ->values();
+                    if ($articles->isEmpty()) {
+                        continue;
+                    }
 
-        $homePaths->each(function (ContentCluster $cluster) use ($homePathSequences): void {
-            $cluster->setAttribute(
-                'published_articles_count',
-                $homePathSequences->get($cluster->id)['articles']->count(),
-            );
-        });
+                    $cluster->setAttribute('published_articles_count', $articles->count());
+                    $homePaths->push($cluster);
+
+                    if ($homePaths->count() === 2) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
 
         $turingHome = $this->turingHomeTeaser();
 
