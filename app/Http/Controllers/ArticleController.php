@@ -8,9 +8,9 @@ use App\Models\Category;
 use App\Services\ArticleContinuationService;
 use App\Services\ArticleManualSourcesDetector;
 use App\Services\ArticlePathNavigation;
-use App\Services\ArticlePrimarySourcesParser;
 use App\Services\ArticleRelatedService;
 use App\Services\ArticleRevisionTransparencyService;
+use App\Services\ArticleSourcesPresentation;
 use App\Services\ArticleViewTrackingService;
 use App\Services\CategoryDiscoveryPageData;
 use App\Services\CategoryHubCtrBenchmarkService;
@@ -279,9 +279,10 @@ class ArticleController extends Controller
             // questa modifica), senza reinterpretarlo come dato
             // strutturato. Vedi App\Services\ArticlePrimarySourcesParser
             // e components/article/primary-sources.blade.php.
-            'primarySources' => app(ArticlePrimarySourcesParser::class)->parse($article->primary_sources),
+            'primarySources' => app(ArticleSourcesPresentation::class)
+                ->resolve($article->body, $article->primary_sources)['items'],
 
-            // Nasconde solo il pannello duplicato: body e primary_sources restano invariati.
+            // Selects the supplementary heading; stored fields remain unchanged.
             'hasManualSourcesSection' => app(ArticleManualSourcesDetector::class)->hasManualSourcesSection($article->body),
 
             // Trust Layer — trasparenza revisioni: null a meno che

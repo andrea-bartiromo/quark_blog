@@ -164,8 +164,8 @@ class ContentSourcesRadarServiceTest extends TestCase
     /**
      * Codex (PR #609, P1): un articolo con una sezione "Fonti" scritta
      * a mano nel corpo (heading h1-h6, riconosciuta da
-     * ArticleManualSourcesDetector — lo stesso identico segnale usato
-     * da articolo.blade.php per sopprimere il pannello pubblico) ma
+     * ArticleManualSourcesDetector — segnale condiviso con la
+     * presentazione pubblica) ma
      * primary_sources mai compilato è il caso reale più comune: prima
      * del fix veniva contato come "senza fonti", un falso negativo
      * sistematico.
@@ -184,14 +184,7 @@ class ContentSourcesRadarServiceTest extends TestCase
         $this->assertSame(1, $report['articles_with_body_only_sources']);
     }
 
-    /**
-     * Codex (PR #609, P1), metà "inversa": quando esiste una sezione
-     * Fonti manuale a heading nel corpo, articolo.blade.php sopprime il
-     * pannello pubblico di primary_sources — i suoi URL, anche se il
-     * campo è compilato, non sono mai visibili al lettore reale e non
-     * devono contribuire al conteggio domini del radar.
-     */
-    public function test_a_manual_heading_sources_section_suppresses_the_primary_sources_domain_from_the_radar(): void
+    public function test_additional_public_references_contribute_to_the_radar(): void
     {
         $this->article([
             'primary_sources' => 'https://nature.com/a',
@@ -201,9 +194,9 @@ class ContentSourcesRadarServiceTest extends TestCase
         $report = $this->service()->report();
 
         $this->assertSame(1, $report['articles_with_sources']);
-        $this->assertSame(1, $report['articles_with_body_only_sources']);
-        $this->assertSame(0, $report['distinct_domains']);
-        $this->assertSame([], $report['top_domains']);
+        $this->assertSame(0, $report['articles_with_body_only_sources']);
+        $this->assertSame(1, $report['distinct_domains']);
+        $this->assertSame([['domain' => 'nature.com', 'article_count' => 1]], $report['top_domains']);
     }
 
     /**
@@ -225,5 +218,20 @@ class ContentSourcesRadarServiceTest extends TestCase
         $this->assertSame(1, $report['articles_with_sources']);
         $this->assertSame(0, $report['articles_without_sources']);
         $this->assertSame(1, $report['articles_with_body_only_sources']);
+    }
+
+    public function test_manual_and_additional_links_count_each_domain_once_per_article(): void
+    {
+        $this->article([
+            'body' => '<h2>Fonti</h2><p><a href="https://nature.com/a">A</a><a href="https://nature.com/b">B</a></p>',
+            'primary_sources' => "https://nature.com/a\nhttps://nature.com/c\nhttps://example.org/a",
+        ]);
+
+        $report = $this->service()->report();
+
+        $this->assertSame(1, $report['articles_with_sources']);
+        $this->assertSame(2, $report['distinct_domains']);
+        $domains = array_column($report['top_domains'], 'article_count', 'domain');
+        $this->assertSame(['nature.com' => 1, 'example.org' => 1], $domains);
     }
 }
