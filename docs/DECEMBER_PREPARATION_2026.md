@@ -481,3 +481,45 @@ SHA256: bdb6733bd997b00a084d15a91ee96401f26a865dda14a4aee5761a1f460b64ea
 - Verificare dopo la pubblicazione la disponibilità pubblica
   dell'articolo 45, collegato dagli articoli 50 e 55.
 - Nessun deploy di codice eseguito.
+
+### Riconciliazione della presentazione delle fonti — 22 novembre 2026
+
+Correzione locale registrata nel commit fe33eff.
+
+- Conservata la bibliografia manuale nel body.
+- Gli elementi dedicati non coincidenti vengono presentati come
+  "Riferimenti aggiuntivi", anziché essere nascosti dalla sola
+  presenza di un'intestazione Fonti.
+- Confronto prudenziale degli URL esatti e dei testi coincidenti.
+- Nessuna equivalenza dedotta da somiglianza o redirect.
+- Nessuna rimozione dei duplicati già presenti dentro il body.
+- Parser e trattamento sicuro del testo dedicato conservati.
+- Radar interno allineato ai riferimenti manuali riconosciuti
+  e ai riferimenti aggiuntivi resi pubblici.
+- I conteggi del radar possono cambiare per effetto della copertura
+  dei collegamenti manuali prima esclusi.
+
+Verifiche locali:
+- 72 test PHP superati, 180 asserzioni.
+- Sintassi, Pint e controllo diff superati.
+- 11 test Chromium superati.
+- Casi aggiuntivi e coincidenti verificati a 390, 768 e 1440 pixel.
+- Nessun collegamento esatto ripetuto dal pannello aggiuntivo
+  nei casi di prova; nessun pannello vuoto e nessun overflow rilevato.
+- Cinque test precedenti delle fonti superati, inclusi i controlli
+  esistenti sul canonical e sul JSON-LD.
+- I test browser non equivalgono a una verifica visiva completa.
+- Primo avvio fermato da configurazione reporter non valida;
+  secondo avvio scaduto sul controllo di disponibilità.
+- Esecuzione riuscita usando robots.txt come indirizzo di readiness;
+  le pagine articolo sono state poi verificate dai test.
+
+Evidenze locali:
+sources-browser-d70711d10b8b4a5aa8b2cd97430ce853/
+report-ready-250b17f5240e4a64b498c4e51321506a.json
+
+Test browser eseguiti su una copia SQLite con fixture temporanee.
+Nessuna modifica ai dati CMS, alle date editoriali, al SEO
+o ai tracciamenti introdotta dalla correzione.
+Nessun deploy eseguito; CI completa e verifica dopo il rilascio
+restano da completare.
