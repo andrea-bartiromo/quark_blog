@@ -49,12 +49,12 @@ use App\Http\Controllers\Admin\PublicHealthDashboardController;
 use App\Http\Controllers\Admin\ReleaseRegistryController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ScheduledPublicationsReportController;
-use App\Http\Controllers\Admin\SeasonalThemeController;
 use App\Http\Controllers\Admin\SearchCannibalizationController;
 use App\Http\Controllers\Admin\SearchConsoleBaselineReportController;
 use App\Http\Controllers\Admin\SearchConsoleCoverageController;
 use App\Http\Controllers\Admin\SearchOpportunityController;
 use App\Http\Controllers\Admin\SearchZeroResultDiagnosticsController;
+use App\Http\Controllers\Admin\SeasonalThemeController;
 use App\Http\Controllers\Admin\SecondReadAnalyticsController;
 use App\Http\Controllers\Admin\SocialDistributionController;
 use App\Http\Controllers\Admin\StatsController;
@@ -297,6 +297,8 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::post('/suggerimenti/{suggestion}/approva', [SuggestionController::class, 'approve'])->name('suggestions.approve');
     Route::post('/suggerimenti/{suggestion}/pubblica', [SuggestionController::class, 'publish'])->name('suggestions.publish');
     Route::delete('/suggerimenti/{suggestion}', [SuggestionController::class, 'destroy'])->name('suggestions.destroy');
+    Route::delete('/suggerimenti/scartati/selezionati/elimina', [SuggestionController::class, 'permanentlyDeleteSelected'])->name('suggestions.permanently-delete-selected');
+    Route::delete('/suggerimenti/{suggestion}/elimina-definitivamente', [SuggestionController::class, 'permanentlyDelete'])->name('suggestions.permanently-delete');
 
     // Speciali editoriali
     Route::get('/turing', [TuringController::class, 'edit'])->name('turing');
