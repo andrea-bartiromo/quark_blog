@@ -618,3 +618,36 @@ emersa dalle verifiche eseguite. Non viene dichiarato concluso
 l'intero Design System: specifiche residue, media reali,
 CI e verifica dopo il rilascio restano separati.
 Nessuna modifica al codice applicativo o al CMS online.
+
+### Collegamenti contestuali 39-44 e 40-45 — 23 novembre 2026
+
+Due interventi editoriali approvati da Andrea e applicati nel CMS:
+- Articolo 39: collegata la dicitura esistente "un laser"
+  all'articolo 44, senza cambiare il testo leggibile.
+- Articolo 40: aggiunto un breve passaggio che distingue misurazione
+  del caldo urbano e previsione del tempo, con link all'articolo 45.
+
+Controlli:
+- Hash originali dei quattro articoli verificati prima dell'intervento.
+- Backup privato verificato tramite SHA256.
+- Commit database confermato e confronto completo dei quattro record
+  dopo riconnessione.
+- Modificati soltanto i body 39 e 40; destinazioni 44 e 45 invariate.
+- Conservati updated_at, profili e date di revisione.
+- Aggiornamento diretto, senza nuove revisioni del normale flusso CMS.
+- Verifica pubblica: origini e destinazioni HTTP 200.
+- Un collegamento con il testo approvato presente in ciascuna origine.
+- Nessuna modifica a Percorsi, calendario, codice o tracciamenti.
+
+Backup server:
+internal-links-39-40-20261123-165948-2b464c2a/prepared.json
+SHA256:
+a38f6c848ab7c7c1a20bbbd9d820080028a1cff74bb9384a36bc1eb37c051d19
+
+Ricevuta locale:
+storage/app/editorial-review/internal-links-apply-fee49881765a4388969d3b12d7659686/receipt.json
+
+Materia oscura e vaccini restano da valutare per collegamenti
+pertinenti: nessuna associazione forzata introdotta.
+L'audit aggregato dopo l'intervento non e ancora stato rieseguito;
+non vengono dichiarati nuovi conteggi o stati di Ricerca organica.
