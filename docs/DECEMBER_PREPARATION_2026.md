@@ -583,3 +583,38 @@ Kairus_verifica_card-5898733c7c914a11bb3111fd65313788.zip
 
 Il consolidamento complessivo del Design System resta aperto.
 Nessun merge, deploy o aggiornamento CMS effettuato.
+
+### Verifica locale metadati e Fonti — 23 novembre 2026
+
+- Otto test Chromium superati: tre controlli responsive e cinque
+  regressioni esistenti del pannello Fonti primarie.
+- Verificati metadati e pannello a 390, 768 e 1440 pixel.
+- Nei casi provati: contenimento orizzontale, data e tempo di lettura
+  presenti, pannello unico e collegamento atteso disponibile.
+- Superati i controlli esistenti su articolo senza fonti,
+  canonical e struttura JSON-LD.
+- Il test esistente del focus usa focus() programmatico:
+  non dimostra da solo una traversata Tab o un indicatore visibile.
+- Esaminate sei catture di dettaglio: metadati leggibili,
+  fonti distinte e URL lungo correttamente mandato a capo.
+- A 390 pixel alcuni separatori dei metadati iniziano una nuova riga:
+  possibile rifinitura non bloccante, non implementata.
+- Il contatore visualizzazioni varia durante le richieste locali;
+  non rappresenta lettori unici o una misura di apprendimento.
+- Nessuna revisione editoriale mostrata nella fixture:
+  il ramo "Aggiornato il" non e verificato da queste catture.
+- Catture limitate a metadati e Fonti primarie della fixture:
+  esclusi layout completo, media reali, riferimenti aggiuntivi,
+  contrasto misurato e certificazione WCAG.
+
+Rapporto locale:
+storage/app/editorial-review/design-article-bc5cd657093a490babbfcb6cfb92d36f/report.json
+
+Archivio esaminato:
+Kairus_verifica_metadati_fonti-b52e99babed842019d09f07cc033197b.zip
+
+Conclusione del campione: nessuna correzione funzionale bloccante
+emersa dalle verifiche eseguite. Non viene dichiarato concluso
+l'intero Design System: specifiche residue, media reali,
+CI e verifica dopo il rilascio restano separati.
+Nessuna modifica al codice applicativo o al CMS online.
