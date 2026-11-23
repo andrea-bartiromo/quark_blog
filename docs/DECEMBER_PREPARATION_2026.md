@@ -523,3 +523,63 @@ Nessuna modifica ai dati CMS, alle date editoriali, al SEO
 o ai tracciamenti introdotta dalla correzione.
 Nessun deploy eseguito; CI completa e verifica dopo il rilascio
 restano da completare.
+
+### Verifica locale carousel e tastiera — 23 novembre 2026
+
+Eseguiti sul branch di riconciliazione i test esistenti:
+- home-category-carousel.spec.js: 4 test superati.
+- keyboard-navigation.spec.js: 12 test superati.
+- Totale: 16 test superati, senza modifiche al codice.
+
+Carousel:
+- Contenimento e scorrimento verificati a 390, 768 e 1440 pixel.
+- Frecce destra/sinistra verificate su desktop.
+- Categorie oltre la sesta raggiungibili anche senza JavaScript.
+
+Tastiera:
+- Skip-link e trasferimento del focus al contenuto principale verificati.
+- Indicatori di focus verificati nella traversata campionata fino a
+  35 pressioni Tab per pagina.
+- Superfici: home, ricerca, articolo, autore, categoria e notizie.
+- I test tastiera usano la viewport predefinita della configurazione;
+  non sono stati ripetuti a tutte e tre le larghezze del carousel.
+
+Evidenza locale:
+storage/app/editorial-review/design-keyboard-4e8aca05eca84e0b9a23d98c067d0340/report.json
+
+Esecuzione Chromium su copia del database SQLite locale di prova.
+Le osservazioni storiche sul contenuto parzialmente fuori area non
+richiedono una correzione nei casi coperti da questa esecuzione.
+Non attestati: verifica visiva completa, contrasto, screen reader,
+intero ordine di tabulazione, conformita WCAG o comportamento live.
+Nessun collegamento al CMS online, merge o deploy.
+Il consolidamento complessivo del Design System resta aperto.
+
+### Verifica locale dei titoli nelle card — 23 novembre 2026
+
+- Nove controlli Chromium superati: ricerca, categoria e notizie,
+  ciascuna a 390, 768 e 1440 pixel.
+- Titolo lungo sostituito temporaneamente nel DOM del browser:
+  nessuna modifica al database o al codice applicativo.
+- Controllati contenimento del titolo e della card, assenza di
+  line-clamp, ellissi, overflow e controlli interattivi annidati
+  nella prima card di ciascun caso.
+- Esaminati i nove screenshot: titoli completi e leggibili,
+  gerarchia distinguibile e nessuna sovrapposizione interna
+  osservata nei titoli delle card campione.
+- Le diverse altezze delle card con titoli lunghi sono ammesse:
+  non si introduce troncamento per uniformarle.
+- Il banner cookie copre parte dei metadati in alcune catture:
+  non viene attestata la visibilita completa di tutti gli elementi.
+- Media placeholder: ritagli e qualita delle copertine reali esclusi.
+- Nessuna certificazione complessiva di accessibilita o comportamento
+  live; nessuna correzione funzionale necessaria nei casi verificati.
+
+Rapporto locale:
+storage/app/editorial-review/design-cards-df6a6f5e778a4caca11a48a576461239/report.json
+
+Archivio screenshot esaminato:
+Kairus_verifica_card-5898733c7c914a11bb3111fd65313788.zip
+
+Il consolidamento complessivo del Design System resta aperto.
+Nessun merge, deploy o aggiornamento CMS effettuato.
