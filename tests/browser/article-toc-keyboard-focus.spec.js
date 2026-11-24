@@ -73,6 +73,18 @@ for (const width of [390, 768, 1440]) {
     });
 }
 
+test('indice articolo: preserva un tabindex editoriale già presente', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(articleRoute);
+
+    await page.locator(`#${targetId}`).evaluate(element => element.setAttribute('tabindex', '0'));
+    await reachVisibleTocTargetWithTab(page);
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator(`#${targetId}`)).toBeFocused();
+    await expect(page.locator(`#${targetId}`)).toHaveAttribute('tabindex', '0');
+});
+
 test('indice articolo: reduced motion forza lo scroll immediato via tastiera', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(id => {
