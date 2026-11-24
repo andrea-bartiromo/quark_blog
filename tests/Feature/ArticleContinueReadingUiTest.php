@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\ArticleContinuationEvent;
 use App\Models\ContentCluster;
 use App\Models\User;
+use App\Services\ArticleRelatedService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -178,6 +179,34 @@ class ArticleContinueReadingUiTest extends TestCase
             'source_article_id' => $current->id,
             'target_article_id' => $manual->id,
         ]);
+    }
+
+    public function test_same_category_editorial_target_is_removed_from_related_articles(): void
+    {
+        $current = $this->article('Corrente stessa categoria', 'fisica', now()->subDays(3));
+        $manual = $this->article('Destinazione editoriale stessa categoria', 'fisica', now()->subDay());
+        $otherRelated = $this->article('Altro correlato', 'fisica', now());
+
+        config()->set('article-continuation', [[
+            'source_article_id' => $current->id,
+            'target_article_id' => $manual->id,
+            'reason' => 'Collegamento editoriale nella stessa categoria.',
+        ]]);
+
+        // Senza l'esclusione esplicita del controller, la destinazione è un
+        // correlato davvero eleggibile: non stiamo coprendo un falso positivo
+        // causato dalla differenza di categoria.
+        $this->assertTrue(
+            app(ArticleRelatedService::class)->forArticle($current)->contains('id', $manual->id)
+        );
+
+        $response = $this->get(route('articolo', $current->slug));
+
+        $response->assertOk();
+        $this->assertSame($manual->id, $response->viewData('continuation')->id);
+        $this->assertSame('Collegamento editoriale nella stessa categoria.', $response->viewData('continuationReason'));
+        $this->assertFalse($response->viewData('related')->contains('id', $manual->id));
+        $this->assertTrue($response->viewData('related')->contains('id', $otherRelated->id));
     }
 
     public function test_reason_is_absent_when_an_editorial_association_is_not_applicable(): void
