@@ -651,3 +651,35 @@ Materia oscura e vaccini restano da valutare per collegamenti
 pertinenti: nessuna associazione forzata introdotta.
 L'audit aggregato dopo l'intervento non e ancora stato rieseguito;
 non vengono dichiarati nuovi conteggi o stati di Ricerca organica.
+
+
+### Continua da qui — associazioni editoriali esplicite
+
+Implementazione candidata sul branch `feat/editorial-article-continuation`,
+derivato dalla riconciliazione di novembre. La configurazione
+`config/article-continuation.php` resta vuota: non attiva alcuna coppia
+finché la redazione non approva una destinazione reale.
+
+Formato di una singola voce:
+
+```php
+[
+    'source_article_id' => 123,
+    'target_article_id' => 456,
+    'reason' => 'Motivazione breve in testo semplice.',
+],
+```
+
+Ordine pubblico: prossima tappa pubblica del Percorso, associazione
+editoriale valida, fallback per categoria principale, nessun modulo. La
+destinazione editoriale usa lo stesso scope `Article::published()` della
+pagina pubblica; bozze, programmati, pubblicazioni future, autoreferenze e
+il precedente già mostrato dal Percorso vengono ignorati. Una voce invalida
+non sostituisce il fallback e la motivazione è mostrata solo per una scelta
+editoriale effettivamente applicata, sempre come testo escaped.
+
+I segnali di Second Read restano invariati: l'impression è registrata dal
+server quando il modulo è reso disponibile; `second_read_start` è un
+arrivo attribuito tramite URL firmato. Non misurano visibilità effettiva,
+persone uniche o letture completate. Nessuna voce editoriale è stata
+aggiunta, nessun CMS, tracciamento o dato di produzione è stato modificato.
