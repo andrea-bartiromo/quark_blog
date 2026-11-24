@@ -83,7 +83,7 @@ class BrowserTestSeeder extends Seeder
             'title' => 'Turing e il browser regression harness',
             'slug' => 'browser-turing-article',
             'excerpt' => 'Fixture deterministica per ricerca, archivio, autore e categoria.',
-            'body' => '<h2>Macchine e pensiero</h2><p>Alan Turing guida questa fixture browser deterministica.</p><h3>Un contratto stabile</h3><p>Il contenuto resta locale e non dipende dalla produzione.</p>',
+            'body' => '<h2>Macchine e pensiero</h2><p>Alan Turing guida questa fixture browser deterministica.</p><h2>Un contratto stabile</h2><p>Il contenuto resta locale e non dipende dalla produzione.</p><h2 id="toc-destinazione-browser">Destinazione dell’indice</h2><p><a href="/privacy">Collegamento nel contenuto dopo il titolo</a></p><h2>Conclusione della fixture</h2><p>Sezione finale per rendere stabile l’indice.</p>',
             'category' => 'intelligenza-artificiale',
             'cover_image' => null,
             'status' => 'published',
