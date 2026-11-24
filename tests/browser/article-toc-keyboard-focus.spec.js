@@ -111,16 +111,29 @@ test('indice articolo: preserva un tabindex editoriale già presente', async ({ 
 
 test('indice articolo: reduced motion neutralizza smooth e ripristina lo stile inline', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(id => {
-        document.documentElement.style.setProperty('scroll-behavior', 'smooth', 'important');
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(articleRoute);
+
+    const instrumentation = await page.evaluate(id => {
+        const root = document.documentElement;
+
+        if (!root || typeof Element.prototype.scrollIntoView !== 'function') {
+            throw new Error('Strumentazione scrollIntoView non installabile.');
+        }
+
+        window.__tocScrollCalls = [];
+        root.style.setProperty('scroll-behavior', 'smooth', 'important');
 
         const original = Element.prototype.scrollIntoView;
-        window.__tocScrollCalls = [];
-
         Element.prototype.scrollIntoView = function (options) {
             if (this.id === id) {
-                const root = document.documentElement;
-                window.__tocScrollCalls.push({
+                const calls = window.__tocScrollCalls;
+
+                if (!Array.isArray(calls)) {
+                    throw new Error('Raccolta chiamate scroll non inizializzata.');
+                }
+
+                calls.push({
                     behavior: options?.behavior ?? null,
                     rootComputedScrollBehavior: getComputedStyle(root).scrollBehavior,
                     rootInlineScrollBehavior: root.style.getPropertyValue('scroll-behavior'),
@@ -130,16 +143,33 @@ test('indice articolo: reduced motion neutralizza smooth e ripristina lo stile i
 
             return original.call(this, options);
         };
+
+        return {
+            callsReady: Array.isArray(window.__tocScrollCalls),
+            rootInlineScrollBehavior: root.style.getPropertyValue('scroll-behavior'),
+            rootInlineScrollBehaviorPriority: root.style.getPropertyPriority('scroll-behavior'),
+        };
     }, targetId);
 
-    await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto(articleRoute);
+    expect(instrumentation).toEqual({
+        callsReady: true,
+        rootInlineScrollBehavior: 'smooth',
+        rootInlineScrollBehaviorPriority: 'important',
+    });
 
     await reachVisibleTocTargetWithTab(page, targetHash);
     await page.keyboard.press('Enter');
 
     await expect(page.locator(`#${targetId}`)).toBeFocused();
-    await expect.poll(() => page.evaluate(() => window.__tocScrollCalls.at(-1) ?? null)).toEqual({
+    await expect.poll(() => page.evaluate(() => {
+        const calls = window.__tocScrollCalls;
+
+        if (!Array.isArray(calls)) {
+            throw new Error('Raccolta chiamate scroll non disponibile.');
+        }
+
+        return calls[calls.length - 1] ?? null;
+    })).toEqual({
         behavior: 'auto',
         rootComputedScrollBehavior: 'auto',
         rootInlineScrollBehavior: 'auto',
