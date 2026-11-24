@@ -686,13 +686,38 @@ Sul branch `fix/article-toc-keyboard-focus`, derivato da
   osserva lo stile computato `auto` al momento della chiamata e verifica
   il ripristino di valore e priorità successivi.
 
-#### Risultati effettivi e limiti
+#### Validazione osservata sul commit 45bddd2
 
-Sono stati aggiunti e rafforzati i controlli browser, ma non eseguiti in
-questo ambiente: manca un checkout Laravel/Playwright eseguibile. Restano
-da eseguire in locale le prove a 390, 768 e 1440 pixel, movimento ridotto,
+La prima esecuzione locale ha prodotto:
+
+- 16 test PHP superati (44 asserzioni);
+- Pint e `git diff --check` superati;
+- browser a 390 px superato;
+- browser a 768 px fallito: il titolo riceveva correttamente il focus ma
+  restava coperto dall'header;
+- 24 controlli browser non eseguiti, perché la suite si è arrestata al primo
+  errore.
+
+Il fallimento è stato ricondotto alla cascata: il bundle pubblico definisce
+per `.article-premium__body h2/h3` l'offset relativo all'header, mentre
+`editorial-system.css`, caricato dopo, lo sostituiva con
+`var(--kairus-space-lg)`. A 768 px quel token equivale a 2rem e non
+compensa un header di 64px.
+
+#### Correzione successiva e limiti
+
+La correzione candidata riporta, alla fonte in `editorial-system.css`,
+l'offset `calc(var(--header-height) + 1rem)` per gli h2/h3 del corpo
+articolo. Non cambia margini tipografici, ordine dei fogli, sticky o
+comportamento delle ancore senza JavaScript; non introduce `!important`.
+
+Questa correzione non è stata rieseguita nell'ambiente di preparazione:
+restano da eseguire in locale l'intera suite browser (inclusi 768 e i 24
+controlli non raggiunti), le prove a 390 e 1440 px, movimento ridotto,
 JavaScript disabilitato, indicatore di focus e assenza di copertura sotto
-l'header.
+l'header. Il precedente successo PHP/Pint/diff si riferisce al commit
+45bddd2 e non valida questa modifica CSS.
+
 Non viene attestata una verifica su CMS o produzione. GitHub Actions non è
 stata avviata o rilanciata: il blocco di disponibilità/account resta
 distinto dai test applicativi.
