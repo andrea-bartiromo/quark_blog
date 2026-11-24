@@ -651,3 +651,40 @@ Materia oscura e vaccini restano da valutare per collegamenti
 pertinenti: nessuna associazione forzata introdotta.
 L'audit aggregato dopo l'intervento non e ancora stato rieseguito;
 non vengono dichiarati nuovi conteggi o stati di Ricerca organica.
+
+
+### Indice articolo — passaggio del focus da tastiera
+
+#### Riproduzione manuale
+
+Sull'articolo “La quarta rivoluzione industriale è già iniziata?”,
+attivare con Invio una voce dell'indice aggiornava lo scroll, ma lasciava
+il focus sul link dell'indice. Il Tab successivo restava quindi nella
+navigazione laterale/mobile invece di proseguire nel contenuto raggiunto.
+
+#### Implementazione candidata
+
+Sul branch `fix/article-toc-keyboard-focus`, derivato da
+`reconcile/november-live-20261116` al commit
+`086d8044bf4204ea4d57197e385e92ab6f4ea0ff`:
+
+- il click non modificato o l'Invio su una voce dell'indice scorre verso
+  l'heading e trasferisce il focus con `preventScroll`;
+- l'heading riceve `tabindex="-1"` solo quando non ne possiede già uno,
+  quindi non entra nella sequenza Tab normale;
+- lo scroll mantiene l'offset del titolo e, con movimento ridotto, forza
+  lo scorrimento immediato anche se il CSS globale richiede smooth scroll;
+- link modificati, apertura in altra scheda, hash diretti e assenza di
+  JavaScript mantengono il comportamento nativo;
+- la fixture browser contiene più sezioni e un link immediatamente dopo la
+  destinazione, per verificare il proseguimento del focus nel contenuto.
+
+#### Risultati effettivi e limiti
+
+Sono stati aggiunti i controlli browser, ma non eseguiti in questo ambiente:
+manca un checkout Laravel/Playwright eseguibile. Restano da eseguire in
+locale le prove a 390, 768 e 1440 pixel, movimento ridotto, JavaScript
+disabilitato, indicatore di focus e assenza di copertura sotto l'header.
+Non viene attestata una verifica su CMS o produzione. GitHub Actions non è
+stata avviata o rilanciata: il blocco di disponibilità/account resta
+distinto dai test applicativi.
