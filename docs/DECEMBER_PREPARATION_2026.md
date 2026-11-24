@@ -711,12 +711,28 @@ l'offset `calc(var(--header-height) + 1rem)` per gli h2/h3 del corpo
 articolo. Non cambia margini tipografici, ordine dei fogli, sticky o
 comportamento delle ancore senza JavaScript; non introduce `!important`.
 
-Questa correzione non è stata rieseguita nell'ambiente di preparazione:
-restano da eseguire in locale l'intera suite browser (inclusi 768 e i 24
-controlli non raggiunti), le prove a 390 e 1440 px, movimento ridotto,
+La correzione dell'offset è stata poi verificata localmente in modo
+mirato a 768 px: superata.
+
+La suite successiva sul commit `bb1e6b5` ha invece rilevato un difetto
+nel solo test reduced-motion: 5 test sono superati, ma la strumentazione
+registrata con `addInitScript` poteva accedere alla radice del documento
+prima di inizializzare `window.__tocScrollCalls`. Il risultato è stato
+`Cannot read properties of undefined (reading 'at')`; 20 test non sono
+stati eseguiti per l'arresto al primo errore.
+
+La correzione candidata successiva installa la strumentazione con
+`page.evaluate` dopo `page.goto` e prima della navigazione Tab. Verifica
+esplicitamente raccolta, override `smooth !important` e intercettatore
+prima di attivare l'ancora; non usa optional chaining per nascondere
+un'installazione mancante.
+
+Questa correzione del test non è ancora stata rieseguita nell'ambiente di
+preparazione. Restano da eseguire in locale l'intera suite browser
+(inclusi i 20 controlli non raggiunti), 390/768/1440 px, movimento ridotto,
 JavaScript disabilitato, indicatore di focus e assenza di copertura sotto
 l'header. Il precedente successo PHP/Pint/diff si riferisce al commit
-45bddd2 e non valida questa modifica CSS.
+45bddd2 e non valida le successive modifiche CSS o del test.
 
 Non viene attestata una verifica su CMS o produzione. GitHub Actions non è
 stata avviata o rilanciata: il blocco di disponibilità/account resta
