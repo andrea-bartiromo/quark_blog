@@ -34,6 +34,9 @@
         <div class="continue-reading__body">
             <span class="continue-reading__category">{{ $categoryOptions[$continuation->category] ?? $continuation->category }}</span>
             <strong class="continue-reading__title">{{ $continuation->title }}</strong>
+            @if(filled($continuationReason ?? null))
+                <p class="continue-reading__reason">{{ $continuationReason }}</p>
+            @endif
             <p class="continue-reading__excerpt">{{ Str::limit($continuation->excerpt, 110) }}</p>
             <span class="continue-reading__meta">{{ $continuation->read_time }}</span>
         </div>
