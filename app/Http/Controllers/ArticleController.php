@@ -151,8 +151,13 @@ class ArticleController extends Controller
         // resta false: il modulo non deve duplicare il blocco "Successivo"
         // già mostrato da path-continuation (vedi
         // articles/partials/continue-reading.blade.php).
-        $continuation = app(ArticleContinuationService::class)->forArticle($article, $pathNavigation);
+        $continuationResolution = app(ArticleContinuationService::class)
+            ->resolveForArticle($article, $pathNavigation);
+        $continuation = $continuationResolution['article'] ?? null;
         $showContinuation = $continuation && (! $pathNavigation || ! $pathNavigation['next']);
+        $continuationReason = $showContinuation
+            ? ($continuationResolution['reason'] ?? null)
+            : null;
 
         // La destinazione della CTA forte non deve ricomparire subito dopo
         // tra i correlati. Precedente/successivo erano gia esclusi sopra;
@@ -257,6 +262,9 @@ class ArticleController extends Controller
             'pathNavigation' => $pathNavigation,
 
             'continuation' => $showContinuation ? $continuation : null,
+            // Valorizzata solo dalla configurazione editoriale valida:
+            // i fallback di Percorso/categoria non ricevono una motivazione.
+            'continuationReason' => $continuationReason,
             'continuationTargetUrl' => $continuationTargetUrl,
 
             // Mission 24/25 — Content Graph Public Consumer: nessun blocco
