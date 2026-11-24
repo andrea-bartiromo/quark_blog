@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\ContentCluster;
 use App\Models\User;
 use App\Services\ArticleContinuationService;
+use App\Services\ArticlePathNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
