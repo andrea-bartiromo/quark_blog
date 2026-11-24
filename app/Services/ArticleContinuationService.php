@@ -105,6 +105,7 @@ class ArticleContinuationService
         $previousId = ($navigation['previous'] ?? null) instanceof Article
             ? $navigation['previous']->id
             : null;
+        $candidates = [];
 
         foreach ($associations as $association) {
             if (! is_array($association)
@@ -128,18 +129,35 @@ class ArticleContinuationService
                 continue;
             }
 
-            // Article::published() resta il contratto pubblico canonico:
-            // esclude bozze, scheduled e published_at future senza duplicare
-            // manualmente una policy temporale qui.
-            $target = Article::published()->find($targetId);
+            $candidates[] = [
+                'target_article_id' => $targetId,
+                'reason' => $reason,
+            ];
+        }
 
-            if (! $target) {
+        if ($candidates === []) {
+            return null;
+        }
+
+        // Una sola query bounded per tutti i target strutturalmente validi
+        // della sorgente. Article::published() resta il contratto pubblico
+        // canonico e preserva l'ordine editoriale delle voci: dopo il fetch
+        // si percorrono ancora nell'ordine dichiarato in configurazione.
+        $publicTargets = Article::published()
+            ->whereIn('id', array_values(array_unique(array_column($candidates, 'target_article_id'))))
+            ->get()
+            ->keyBy('id');
+
+        foreach ($candidates as $candidate) {
+            $target = $publicTargets->get($candidate['target_article_id']);
+
+            if (! $target instanceof Article) {
                 continue;
             }
 
             return [
                 'article' => $target,
-                'reason' => $reason,
+                'reason' => $candidate['reason'],
             ];
         }
 
