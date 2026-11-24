@@ -676,15 +676,23 @@ Sul branch `fix/article-toc-keyboard-focus`, derivato da
   lo scorrimento immediato anche se il CSS globale richiede smooth scroll;
 - link modificati, apertura in altra scheda, hash diretti e assenza di
   JavaScript mantengono il comportamento nativo;
-- la fixture browser contiene più sezioni e un link immediatamente dopo la
-  destinazione, per verificare il proseguimento del focus nel contenuto.
+- la fixture browser conserva l'h3 annidato “Un contratto stabile”,
+  aggiunge più sezioni e un link immediatamente dopo la destinazione, per
+  verificare sia il proseguimento del focus nel contenuto sia l'attivazione
+  di una voce h3;
+- il test verifica che il titolo sia insieme sotto l'header e dentro il
+  viewport, non soltanto fuori dall'area coperta;
+- il caso reduced-motion imposta smooth scroll inline con priorità,
+  osserva lo stile computato `auto` al momento della chiamata e verifica
+  il ripristino di valore e priorità successivi.
 
 #### Risultati effettivi e limiti
 
-Sono stati aggiunti i controlli browser, ma non eseguiti in questo ambiente:
-manca un checkout Laravel/Playwright eseguibile. Restano da eseguire in
-locale le prove a 390, 768 e 1440 pixel, movimento ridotto, JavaScript
-disabilitato, indicatore di focus e assenza di copertura sotto l'header.
+Sono stati aggiunti e rafforzati i controlli browser, ma non eseguiti in
+questo ambiente: manca un checkout Laravel/Playwright eseguibile. Restano
+da eseguire in locale le prove a 390, 768 e 1440 pixel, movimento ridotto,
+JavaScript disabilitato, indicatore di focus e assenza di copertura sotto
+l'header.
 Non viene attestata una verifica su CMS o produzione. GitHub Actions non è
 stata avviata o rilanciata: il blocco di disponibilità/account resta
 distinto dai test applicativi.
