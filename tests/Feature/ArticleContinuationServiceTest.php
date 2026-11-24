@@ -404,6 +404,54 @@ class ArticleContinuationServiceTest extends TestCase
         }
     }
 
+    public function test_multiple_editorial_targets_use_one_visibility_query_and_keep_the_first_public_choice(): void
+    {
+        $current = $this->article('Corrente', 'fisica', now()->subDays(2))->fresh();
+        $draft = $this->articleWithStatus('Bozza', 'spazio', Article::STATUS_DRAFT, null);
+        $scheduled = $this->articleWithStatus('Programmato', 'spazio', Article::STATUS_SCHEDULED, now()->addDay());
+        $future = $this->articleWithStatus('Pubblicato domani', 'spazio', Article::STATUS_PUBLISHED, now()->addDay());
+        $valid = $this->article('Destinazione valida', 'spazio', now()->subDay());
+
+        config()->set('article-continuation', [
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => 999999,
+                'reason' => 'Target mancante.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $draft->id,
+                'reason' => 'Target bozza.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $scheduled->id,
+                'reason' => 'Target programmato.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $future->id,
+                'reason' => 'Target futuro.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $valid->id,
+                'reason' => 'Prima motivazione valida.',
+            ],
+        ]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $resolution = $this->service()->resolveForArticle($current, null);
+        $queryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertNotNull($resolution);
+        $this->assertSame($valid->id, $resolution['article']->id);
+        $this->assertSame('Prima motivazione valida.', $resolution['reason']);
+        $this->assertSame(1, $queryCount);
+    }
+
     public function test_self_reference_and_path_previous_are_rejected_before_the_category_fallback(): void
     {
         $previous = $this->article('Tappa precedente', 'fisica', now()->subDays(3));
