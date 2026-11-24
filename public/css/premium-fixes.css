@@ -644,3 +644,12 @@ button[type="submit"]:hover {
     padding: .25rem .5rem .75rem;
   }
 }
+
+
+/* Il focus trasferito dall'indice deve restare chiaramente visibile anche
+   quando il titolo non era normalmente tabulabile. */
+.article-premium__body h2[tabindex="-1"]:focus,
+.article-premium__body h3[tabindex="-1"]:focus {
+  outline: 3px solid #0d9488;
+  outline-offset: 4px;
+}
