@@ -651,3 +651,38 @@ Materia oscura e vaccini restano da valutare per collegamenti
 pertinenti: nessuna associazione forzata introdotta.
 L'audit aggregato dopo l'intervento non e ancora stato rieseguito;
 non vengono dichiarati nuovi conteggi o stati di Ricerca organica.
+
+
+
+### Hero articolo — separatori metadati su mobile
+
+#### Problema riprodotto
+
+A 390 px gli elementi dei metadati dell'hero possono andare a capo. I
+separatori verticali, prodotti dagli pseudo-elementi degli item e delle
+visualizzazioni, seguivano l'ordine del markup e potevano quindi apparire
+all'inizio della nuova riga.
+
+#### Implementazione candidata
+
+Sul branch `fix/article-hero-meta-mobile-separators`, derivato da
+`reconcile/november-live-20261116` al commit
+`086d8044bf4204ea4d57197e385e92ab6f4ea0ff`:
+
+- solo fino a 480 px, entro `.article-premium__hero`, i separatori degli
+  item del componente e delle visualizzazioni non vengono generati;
+- il padding riservato ai separatori è rimosso solo nello stesso contesto;
+- i metadati conservano flex-wrap e gap leggibili, senza `nowrap`,
+  JavaScript o taglio del testo;
+- il componente `x-kairus.article-meta` e tablet/desktop restano invariati.
+
+#### Verifiche e limiti
+
+In questo ambiente non è disponibile un checkout Laravel/browser eseguibile:
+non sono stati prodotti screenshot né eseguiti controlli visuali a 390, 768
+e 1440 px. Restano da verificare con fixture locali: articolo con e senza
+revisione editoriale, autore dal nome lungo, dati completi, assenza di
+overflow/tagli e invarianza del componente fuori dall'hero.
+
+Non viene attestata alcuna verifica su CMS o produzione. GitHub Actions non
+è stata avviata o rilanciata.
