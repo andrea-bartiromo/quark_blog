@@ -16,6 +16,12 @@ const bundles = {
         'public/css/public-unified.css',
         'public/css/premium-fixes.css',
     ],
+    'public/css/home-surface.css': [
+        'public/css/home-premium.css',
+        'public/css/home-fix.css',
+        'public/css/home-category-carousel.css',
+        'public/css/content-clusters.css',
+    ],
 };
 
 for (const [output, sources] of Object.entries(bundles)) {
