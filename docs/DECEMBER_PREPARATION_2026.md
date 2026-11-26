@@ -651,3 +651,49 @@ Materia oscura e vaccini restano da valutare per collegamenti
 pertinenti: nessuna associazione forzata introdotta.
 L'audit aggregato dopo l'intervento non e ancora stato rieseguito;
 non vengono dichiarati nuovi conteggi o stati di Ricerca organica.
+
+
+
+### Consolidamento CSS homepage — 26 novembre 2026
+
+#### Implementazione candidata
+
+Sul branch `perf/home-css-bundle`, derivato da
+`reconcile/november-live-20261116` al commit
+`086d8044bf4204ea4d57197e385e92ab6f4ea0ff`:
+
+- `scripts/build-public-css.mjs` genera anche
+  `public/css/home-surface.css`;
+- l'ordine dei quattro sorgenti è invariato:
+  `home-premium.css`, `home-fix.css`,
+  `home-category-carousel.css`, `content-clusters.css`;
+- la Home richiede il solo output versionato nella medesima posizione della
+  cascata, fra `public-base.css` e `public-surface.css`;
+- i quattro sorgenti, i bundle condivisi, i font, il tema stagionale e le
+  altre superfici non vengono modificati.
+
+#### Controlli eseguiti
+
+In una copia isolata dei sorgenti CSS e del builder:
+
+- `node --check scripts/build-public-css.mjs`: superato;
+- `npm run build:public-css`: eseguito due volte e output
+  `home-surface.css` deterministico (SHA-256
+  `0669351db66fd324764a1d405eb1e30251be27d5fc734936eaf7a4ca58c764b8`);
+- l'output generato caricato nel branch coincide con quello della seconda
+  esecuzione;
+- `public-base.css` e `public-surface.css` rigenerati coincidono
+  esattamente con le rispettive versioni della base.
+
+#### Limiti e verifiche residue
+
+Non era disponibile un checkout Laravel/browser completo. Non sono stati
+eseguiti test PHP, Pint, `git diff --check`, Playwright, controlli HTTP
+della rete o screenshot a 390/768/1440 px. Restano da verificare Home con
+e senza featured, con/senza Percorsi, JavaScript disabilitato, modalità
+studio, focus, menu mobile, banner cookie e tema stagionale opzionale.
+
+Non viene dichiarato alcun risparmio temporale o miglioramento LCP/TBT:
+l'unico risultato dimostrato staticamente è la sostituzione di quattro link
+CSS della Home con un singolo bundle locale. Nessun controllo su CMS,
+produzione, Actions, calendario, analytics o newsletter è stato eseguito.
