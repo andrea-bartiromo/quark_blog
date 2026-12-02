@@ -683,3 +683,89 @@ server quando il modulo è reso disponibile; `second_read_start` è un
 arrivo attribuito tramite URL firmato. Non misurano visibilità effettiva,
 persone uniche o letture completate. Nessuna voce editoriale è stata
 aggiunta, nessun CMS, tracciamento o dato di produzione è stato modificato.
+
+
+### Indice articolo — passaggio del focus da tastiera
+
+#### Riproduzione manuale
+
+Sull'articolo “La quarta rivoluzione industriale è già iniziata?”,
+attivare con Invio una voce dell'indice aggiornava lo scroll, ma lasciava
+il focus sul link dell'indice. Il Tab successivo restava quindi nella
+navigazione laterale/mobile invece di proseguire nel contenuto raggiunto.
+
+#### Implementazione candidata
+
+Sul branch `fix/article-toc-keyboard-focus`, derivato da
+`reconcile/november-live-20261116` al commit
+`086d8044bf4204ea4d57197e385e92ab6f4ea0ff`:
+
+- il click non modificato o l'Invio su una voce dell'indice scorre verso
+  l'heading e trasferisce il focus con `preventScroll`;
+- l'heading riceve `tabindex="-1"` solo quando non ne possiede già uno,
+  quindi non entra nella sequenza Tab normale;
+- lo scroll mantiene l'offset del titolo e, con movimento ridotto, forza
+  lo scorrimento immediato anche se il CSS globale richiede smooth scroll;
+- link modificati, apertura in altra scheda, hash diretti e assenza di
+  JavaScript mantengono il comportamento nativo;
+- la fixture browser conserva l'h3 annidato “Un contratto stabile”,
+  aggiunge più sezioni e un link immediatamente dopo la destinazione, per
+  verificare sia il proseguimento del focus nel contenuto sia l'attivazione
+  di una voce h3;
+- il test verifica che il titolo sia insieme sotto l'header e dentro il
+  viewport, non soltanto fuori dall'area coperta;
+- il caso reduced-motion imposta smooth scroll inline con priorità,
+  osserva lo stile computato `auto` al momento della chiamata e verifica
+  il ripristino di valore e priorità successivi.
+
+#### Validazione osservata sul commit 45bddd2
+
+La prima esecuzione locale ha prodotto:
+
+- 16 test PHP superati (44 asserzioni);
+- Pint e `git diff --check` superati;
+- browser a 390 px superato;
+- browser a 768 px fallito: il titolo riceveva correttamente il focus ma
+  restava coperto dall'header;
+- 24 controlli browser non eseguiti, perché la suite si è arrestata al primo
+  errore.
+
+Il fallimento è stato ricondotto alla cascata: il bundle pubblico definisce
+per `.article-premium__body h2/h3` l'offset relativo all'header, mentre
+`editorial-system.css`, caricato dopo, lo sostituiva con
+`var(--kairus-space-lg)`. A 768 px quel token equivale a 2rem e non
+compensa un header di 64px.
+
+#### Correzione successiva e limiti
+
+La correzione candidata riporta, alla fonte in `editorial-system.css`,
+l'offset `calc(var(--header-height) + 1rem)` per gli h2/h3 del corpo
+articolo. Non cambia margini tipografici, ordine dei fogli, sticky o
+comportamento delle ancore senza JavaScript; non introduce `!important`.
+
+La correzione dell'offset è stata poi verificata localmente in modo
+mirato a 768 px: superata.
+
+La suite successiva sul commit `bb1e6b5` ha invece rilevato un difetto
+nel solo test reduced-motion: 5 test sono superati, ma la strumentazione
+registrata con `addInitScript` poteva accedere alla radice del documento
+prima di inizializzare `window.__tocScrollCalls`. Il risultato è stato
+`Cannot read properties of undefined (reading 'at')`; 20 test non sono
+stati eseguiti per l'arresto al primo errore.
+
+La correzione candidata successiva installa la strumentazione con
+`page.evaluate` dopo `page.goto` e prima della navigazione Tab. Verifica
+esplicitamente raccolta, override `smooth !important` e intercettatore
+prima di attivare l'ancora; non usa optional chaining per nascondere
+un'installazione mancante.
+
+Questa correzione del test non è ancora stata rieseguita nell'ambiente di
+preparazione. Restano da eseguire in locale l'intera suite browser
+(inclusi i 20 controlli non raggiunti), 390/768/1440 px, movimento ridotto,
+JavaScript disabilitato, indicatore di focus e assenza di copertura sotto
+l'header. Il precedente successo PHP/Pint/diff si riferisce al commit
+45bddd2 e non valida le successive modifiche CSS o del test.
+
+Non viene attestata una verifica su CMS o produzione. GitHub Actions non è
+stata avviata o rilanciata: il blocco di disponibilità/account resta
+distinto dai test applicativi.

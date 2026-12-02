@@ -1402,11 +1402,14 @@
   letter-spacing: -0.02em;
   color: var(--kairus-ink);
   margin: var(--kairus-space-lg) 0 var(--kairus-space-xs);
-  scroll-margin-top: var(--kairus-space-lg);
 }
 
-.kairus-article-body h2 {
-  scroll-margin-top: var(--kairus-space-lg);
+/* Il foglio editoriale è caricato dopo il bundle pubblico: per le ancore
+   dell'articolo deve quindi conservare l'offset dall'header già definito
+   dalla superficie pubblica, anziché sostituirlo con uno spazio tipografico. */
+.kairus-article-body h2,
+.kairus-article-body h3 {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .kairus-article-body ul,
