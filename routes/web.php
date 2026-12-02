@@ -185,6 +185,7 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::put('/temi-stagionali/{seasonalTheme}', [SeasonalThemeController::class, 'update'])->name('seasonal-themes.update');
     Route::post('/temi-stagionali/{seasonalTheme}/disabilita', [SeasonalThemeController::class, 'disable'])->name('seasonal-themes.disable');
     Route::get('/temi-stagionali/{seasonalTheme}/anteprima', [SeasonalThemeController::class, 'preview'])->name('seasonal-themes.preview');
+    Route::post('/temi-stagionali/anteprima/termina', [SeasonalThemeController::class, 'endPreview'])->name('seasonal-themes.preview.end');
 
     // Articoli
     Route::get('/articoli', [AdminArticleController::class, 'index'])->name('articles');

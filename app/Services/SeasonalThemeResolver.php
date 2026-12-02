@@ -14,14 +14,17 @@ class SeasonalThemeResolver
 
     private const REQUEST_RESOLVED_ATTRIBUTE = '_kairus.seasonal_theme.resolved';
 
+    public const PREVIEW_SESSION_KEY = 'kairus.seasonal_theme.preview_id';
+
     private const REQUEST_VALUE_ATTRIBUTE = '_kairus.seasonal_theme.value';
 
-    /** @var array<string, array{label: string, class: string, stylesheet: string}> */
+    /** @var array<string, array{label: string, class: string, stylesheet: string, editorial_band: bool}> */
     private const CATALOG = [
         'christmas' => [
             'label' => 'Natale sobrio',
             'class' => 'seasonal-theme--christmas',
             'stylesheet' => 'css/seasonal-theme-christmas.css',
+            'editorial_band' => true,
         ],
     ];
 
@@ -33,7 +36,7 @@ class SeasonalThemeResolver
         )->all();
     }
 
-    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string}|null */
+    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string, editorial_band: bool, preview: bool}|null */
     public function forRequest(Request $request, ?CarbonInterface $now = null): ?array
     {
         $memoize = $now === null;
@@ -48,11 +51,11 @@ class SeasonalThemeResolver
 
         try {
             if ($preview = $this->preview($request)) {
-                $result = $this->presentation($preview);
+                $result = $this->presentation($preview, true);
             } else {
                 // Database timestamps use UTC; only form input/output use Europe/Rome.
                 $result = ($theme = $this->activeTheme(($now ?? now())->utc()))
-                    ? $this->presentation($theme)
+                    ? $this->presentation($theme, false)
                     : null;
             }
         } catch (QueryException $exception) {
@@ -78,8 +81,8 @@ class SeasonalThemeResolver
         return $result;
     }
 
-    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string} */
-    private function presentation(SeasonalTheme $theme): array
+    /** @return array{theme: SeasonalTheme, class: string, stylesheet: string, editorial_band: bool, preview: bool} */
+    private function presentation(SeasonalTheme $theme, bool $preview): array
     {
         $definition = self::CATALOG[$theme->theme];
 
@@ -87,6 +90,8 @@ class SeasonalThemeResolver
             'theme' => $theme,
             'class' => $definition['class'],
             'stylesheet' => $definition['stylesheet'],
+            'editorial_band' => $definition['editorial_band'],
+            'preview' => $preview,
         ];
     }
 
@@ -105,10 +110,16 @@ class SeasonalThemeResolver
 
     private function preview(Request $request): ?SeasonalTheme
     {
-        $id = $request->query('seasonal_theme_preview');
         $user = $request->user();
 
-        if (! $id || ! $user?->isEditor()) {
+        if (! $user?->isEditor()) {
+            return null;
+        }
+
+        $id = $request->query('seasonal_theme_preview')
+            ?? $request->session()->get(self::PREVIEW_SESSION_KEY);
+
+        if (! $id) {
             return null;
         }
 

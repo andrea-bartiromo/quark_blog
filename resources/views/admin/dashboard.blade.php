@@ -5,9 +5,18 @@
 
 <div class="admin-topbar">
   <h1 class="admin-page-title">Dashboard</h1>
-  <span class="text-muted" style="font-size:.78rem;">
-    {{ now()->locale('it')->isoFormat('dddd D MMMM YYYY') }}
-  </span>
+  <div style="display:flex;align-items:center;gap:.85rem;">
+    <a href="{{ route('admin.seasonal-themes.index') }}"
+       style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .65rem;
+              border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#14532d;
+              font-size:.75rem;font-weight:700;text-decoration:none;">
+      <span aria-hidden="true">✦</span>
+      Temi stagionali
+    </a>
+    <span class="text-muted" style="font-size:.78rem;">
+      {{ now()->locale('it')->isoFormat('dddd D MMMM YYYY') }}
+    </span>
+  </div>
 </div>
 
 @if($stats['unverified'] > 0)
