@@ -6,37 +6,11 @@ use App\Models\Article;
 use App\Services\EditorialQuality\EditorialQualityChecker;
 use Illuminate\Support\Collection;
 
-/**
- * Cantiere 84 (programma "100 cantieri Kairus"): "radar fonti interno"
- * — a differenza dell'audit già esistente su un singolo articolo
- * (EditorialQualityChecker::sourcesCheck(), Cantiere 33/34: verifica se
- * QUELL'articolo ha una sezione Fonti coerente), questo servizio guarda
- * l'INSIEME degli articoli pubblicati e riporta il profilo aggregato
- * delle fonti citate sul sito: quanti articoli citano almeno una fonte,
- * quali domini ricorrono più spesso, quanti articoli non citano nessuna
- * fonte. Sola lettura, nessuna scrittura, nessuna soglia che blocca
- * nulla — solo un segnale editoriale per un umano.
- *
- * Riusa ArticlePrimarySourcesParser (già esistente, già testato) per
- * interpretare Article::primary_sources: non reinterpreta né duplica
- * quella logica di classificazione riga-per-riga.
- *
- * Le "fonti" di un articolo non vivono solo nel campo dedicato
- * primary_sources — il caso reale più comune è una sezione "Fonti"
- * scritta a mano nel corpo (heading, o testo libero dopo "---"), già
- * riconosciuta da sourcesCheck() (Codex, PR #609): senza replicare
- * anche questi due casi qui, il radar sottostimava sistematicamente
- * "senza fonti". Inoltre, quando esiste una sezione manuale a heading,
- * resources/views/articolo.blade.php SOPPRIME il pannello pubblico di
- * primary_sources (@unless($hasManualSourcesSection)) — quindi in quel
- * caso i suoi URL, anche se compilati, non sono mai visibili al
- * lettore e non devono contribuire al conteggio domini.
- */
+/** Read-only source radar aligned with the public presentation contract. */
 class ContentSourcesRadarService
 {
     public function __construct(
-        private readonly ArticlePrimarySourcesParser $parser,
-        private readonly ArticleManualSourcesDetector $manualSourcesDetector,
+        private readonly ArticleSourcesPresentation $presentation,
         private readonly EditorialQualityChecker $qualityChecker,
     ) {}
 
@@ -64,21 +38,19 @@ class ContentSourcesRadarService
         $domainArticleCounts = collect();
 
         foreach ($articles as $article) {
-            // Priorità 1: una sezione Fonti manuale a heading nel corpo
-            // sopprime pubblicamente il pannello di primary_sources —
-            // stesso identico segnale usato da articolo.blade.php,
-            // mai i suoi URL (anche se il campo è compilato) devono
-            // contribuire al conteggio domini qui.
-            if ($this->manualSourcesDetector->hasManualSourcesSection($article->body)) {
+            $presentation = $this->presentation->resolve($article->body, $article->primary_sources);
+            $items = $presentation['items'];
+            $hasManual = $presentation['has_manual_section'];
+            $bodyUrls = $presentation['body_link_urls'];
+
+            if ($hasManual && $items === [] && $bodyUrls === []) {
                 $articlesWithSources++;
                 $articlesWithBodyOnlySources++;
 
                 continue;
             }
 
-            $items = $this->parser->parse($article->primary_sources);
-
-            if ($items !== []) {
+            if ($items !== [] || $bodyUrls !== []) {
                 $articlesWithSources++;
 
                 // Domini deduplicati PER ARTICOLO prima di contare: un
@@ -90,11 +62,17 @@ class ContentSourcesRadarService
                 // citazioni ripetute distorcerebbe la classifica.
                 $domainsInThisArticle = collect($items)
                     ->filter(fn (array $item) => $item['type'] === 'link' && $item['url'] !== null)
-                    ->map(fn (array $item) => $this->normalizedDomain($item['url']))
+                    ->pluck('url')
+                    ->merge($bodyUrls)
+                    ->map(fn (string $url) => $this->normalizedDomain($url))
                     ->filter()
                     ->unique();
 
-                if ($domainsInThisArticle->isEmpty()) {
+                if ($hasManual && $items === []) {
+                    $articlesWithBodyOnlySources++;
+                }
+
+                if (! $hasManual && $domainsInThisArticle->isEmpty()) {
                     $articlesWithOnlyTextSources++;
                 }
 

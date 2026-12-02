@@ -28,6 +28,8 @@ class EditorialOpportunityDecisionServiceTest extends TestCase
 
     public function test_brand_queries_are_deprioritized_without_writing_anything(): void
     {
+        config(['search-console.brand_terms' => ['kairus']]);
+
         $article = $this->article();
         $before = [Article::count(), ArticleSearchProfile::count()];
         $opportunity = new SearchOpportunity(SearchOpportunityScoringService::TYPE_HIGH_IMPRESSION_LOW_CTR, 'kairus lavoro remoto', $article, 100, 0, 0.0, 4.0, 10, 'fixture');

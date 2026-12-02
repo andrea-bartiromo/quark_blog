@@ -49,7 +49,9 @@ class PercorsoPrefixForecastService
     public function forecast(ContentCluster $cluster): array
     {
         $cluster->loadMissing(['articles:id,title,slug,status,published_at']);
-        $ordered = $cluster->articles->values();
+        $ordered = $cluster->articles
+            ->filter(fn (Article $article) => ($article->pivot?->role ?? ContentCluster::MEMBERSHIP_ROLE_STEP) === ContentCluster::MEMBERSHIP_ROLE_STEP)
+            ->values();
 
         $sequence = $this->publicSequence->resolve($cluster);
         $currentPrefixLength = $sequence['articles']->count();

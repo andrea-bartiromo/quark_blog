@@ -156,7 +156,17 @@
         <option value="updating" {{ old('lifecycle_status', $cluster?->lifecycle_status ?? 'complete') === 'updating' ? 'selected' : '' }}>In aggiornamento</option>
         <option value="complete" {{ old('lifecycle_status', $cluster?->lifecycle_status ?? 'complete') === 'complete' ? 'selected' : '' }}>Concluso</option>
       </select>
-      <small style="color:#6b7280;">Decisione editoriale esplicita: non viene dedotta dalla presenza di bozze o articoli programmati. Eccezione: "In aggiornamento" verrà concluso automaticamente (mai il contrario) quando tutte le tappe configurate saranno entrate nel prefisso pubblico continuo — puoi comunque impostare "Concluso" manualmente in qualsiasi momento.</small>
+      <small style="color:#6b7280;">Puoi impostare "Concluso" manualmente. Un Percorso concluso non viene riaperto automaticamente.</small>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="completion_mode">Conclusione del Percorso</label>
+      <select id="completion_mode" class="form-input" name="completion_mode" aria-describedby="completion-mode-help">
+        @foreach(\App\Models\ContentCluster::completionModeOptions() as $value => $label)
+          <option value="{{ $value }}" {{ old('completion_mode', $cluster?->completion_mode ?? 'automatic') === $value ? 'selected' : '' }}>{{ $label }}</option>
+        @endforeach
+      </select>
+      <small id="completion-mode-help" style="color:#6b7280;">Scegli la conclusione editoriale se sono previste altre tappe non ancora associate: il Percorso resta in aggiornamento finché la redazione non lo conclude. Puoi attendere la pubblicazione delle tappe centrali prima di associarle, senza bloccare quelle già leggibili. La modalità automatica considera soltanto le tappe già configurate.</small>
+      @error('completion_mode')<small style="display:block;color:#b91c1c;">{{ $message }}</small>@enderror
     </div>
     <button class="btn btn--primary" type="submit">{{ $cluster ? 'Salva metadati' : 'Crea percorso' }}</button>
     @if(!$cluster)<small>Dopo la creazione potrai aggiungere articoli dal catalogo ricercabile e paginato.</small>@endif
@@ -306,17 +316,25 @@
       @method('PUT')
       <div style="overflow-x:auto;">
         <table class="admin-table">
-          <thead><tr><th>Articolo</th><th>Stato</th><th>Posizione</th><th>Primary</th><th>Raccordo editoriale</th><th>Azione</th></tr></thead>
+          <thead><tr><th>Articolo</th><th>Stato</th><th>Ruolo</th><th>Posizione</th><th>Primary</th><th>Raccordo editoriale</th><th>Azione</th></tr></thead>
           <tbody>
           @forelse($selected as $article)
             @php
               $position = old("memberships.{$article->id}.position", $article->pivot?->position);
               $primary = old("memberships.{$article->id}.is_primary", $article->pivot?->is_primary ?? false);
+              $role = old("memberships.{$article->id}.role", $article->pivot?->role ?? \App\Models\ContentCluster::MEMBERSHIP_ROLE_STEP);
               $transition = old("memberships.{$article->id}.transition_text", $article->pivot?->transition_text);
             @endphp
             <tr>
               <td>{{ $article->title }}<input type="hidden" name="membership_ids[]" value="{{ $article->id }}"></td>
               <td>{{ $article->status }}</td>
+              <td>
+                <select aria-label="Ruolo {{ $article->title }}" class="form-input" name="memberships[{{ $article->id }}][role]">
+                  @foreach(\App\Models\ContentCluster::membershipRoleOptions() as $value => $label)
+                    <option value="{{ $value }}" {{ $role === $value ? 'selected' : '' }}>{{ $label }}</option>
+                  @endforeach
+                </select>
+              </td>
               <td><input aria-label="Posizione {{ $article->title }}" class="form-input" style="min-width:90px;" type="number" min="0" name="memberships[{{ $article->id }}][position]" value="{{ $position }}"></td>
               <td><input aria-label="Primary {{ $article->title }}" type="checkbox" name="memberships[{{ $article->id }}][is_primary]" value="1" {{ $primary ? 'checked' : '' }}></td>
               <td>
@@ -328,7 +346,7 @@
               <td><button class="action-btn" type="submit" name="remove_article_id" value="{{ $article->id }}">Rimuovi</button></td>
             </tr>
           @empty
-            <tr><td colspan="6">Nessuna membership. Usa il catalogo qui sotto.</td></tr>
+            <tr><td colspan="7">Nessuna membership. Usa il catalogo qui sotto.</td></tr>
           @endforelse
           </tbody>
         </table>
@@ -360,7 +378,7 @@
         <thead><tr><th>Articolo</th><th>Stato</th><th>Categoria</th><th>Azione</th></tr></thead>
         <tbody>
         @forelse($catalog as $article)
-          <tr><td>{{ $article->title }}</td><td>{{ $article->status }}</td><td>{{ $article->category }}</td><td><form method="POST" action="{{ route('admin.content-clusters.memberships.add', [$cluster, $article]) }}">@csrf<button class="action-btn" type="submit">Aggiungi</button></form></td></tr>
+          <tr><td>{{ $article->title }}</td><td>{{ $article->status }}</td><td>{{ $article->category }}</td><td><form method="POST" action="{{ route('admin.content-clusters.memberships.add', [$cluster, $article]) }}" style="display:flex;gap:.5rem;align-items:center;">@csrf<select class="form-input" aria-label="Ruolo per {{ $article->title }}" name="role">@foreach(\App\Models\ContentCluster::membershipRoleOptions() as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select><button class="action-btn" type="submit">Aggiungi</button></form></td></tr>
         @empty
           <tr><td colspan="4">Nessun articolo corrisponde ai filtri correnti.</td></tr>
         @endforelse

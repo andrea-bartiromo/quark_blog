@@ -77,17 +77,8 @@
     @endforeach
   @endif
 
-  {{--
-      Cantiere E (Prompt 120-121). x-kairus.trust-panel copre solo ciò che
-      è realmente disponibile qui: le fonti testuali legacy (vedi
-      ARTICLE_REFRESH_FILEMAP.md — primary_sources strutturato non è
-      renderizzato pubblicamente in questa catena di branch). Gli altri
-      slot del componente (updated/corrections/author) restano non
-      impostati: nessun dato di aggiornamento/rettifica/autore-esteso
-      esiste oggi su questa vista da poterci passare — il componente
-      stesso non renderizza nulla per uno slot mai impostato ($hasAny
-      controlla isset() per slot, mai un default fittizio).
-  --}}
+  {{-- Legacy text after the delimiter remains escaped. Dedicated references
+       are reconciled separately by ArticleSourcesPresentation. --}}
   @if($sources)
   <x-kairus.trust-panel style="margin-top:2rem;">
     <x-slot:sources>{!! nl2br(e($sources)) !!}</x-slot:sources>

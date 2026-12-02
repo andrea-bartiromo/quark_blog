@@ -16,6 +16,18 @@ class ContentCluster extends Model
 
     public const LIFECYCLE_COMPLETE = 'complete';
 
+    public const MEMBERSHIP_ROLE_STEP = 'step';
+
+    public const MEMBERSHIP_ROLE_FURTHER_READING = 'further_reading';
+
+    public const COMPLETION_AUTOMATIC = 'automatic';
+
+    public const COMPLETION_EDITORIAL = 'editorial';
+
+    protected $attributes = [
+        'completion_mode' => self::COMPLETION_AUTOMATIC,
+    ];
+
     protected $fillable = [
         'name',
         'slug',
@@ -28,6 +40,7 @@ class ContentCluster extends Model
         'is_active',
         'publish_at',
         'lifecycle_status',
+        'completion_mode',
         'sort_order',
         'takeaways',
         'guiding_questions',
@@ -48,7 +61,7 @@ class ContentCluster extends Model
     public function articles()
     {
         return $this->belongsToMany(Article::class, 'article_content_cluster')
-            ->withPivot(['position', 'is_primary', 'transition_text'])
+            ->withPivot(['position', 'is_primary', 'role', 'transition_text'])
             ->withTimestamps()
             // MariaDB e SQLite ordinano NULL prima dei valori numerici: un
             // membro programmato senza posizione non deve quindi precedere
@@ -56,6 +69,24 @@ class ContentCluster extends Model
             ->orderByRaw('CASE WHEN article_content_cluster.position IS NULL THEN 1 ELSE 0 END')
             ->orderByPivot('position')
             ->orderBy('articles.title');
+    }
+
+    /** @return array<string, string> */
+    public static function membershipRoleOptions(): array
+    {
+        return [
+            self::MEMBERSHIP_ROLE_STEP => 'Tappa della lettura guidata',
+            self::MEMBERSHIP_ROLE_FURTHER_READING => 'Approfondimento',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function completionModeOptions(): array
+    {
+        return [
+            self::COMPLETION_AUTOMATIC => 'Automatica quando tutte le tappe configurate sono pubbliche',
+            self::COMPLETION_EDITORIAL => 'Editoriale: conclude la redazione',
+        ];
     }
 
     public function pillarArticle()

@@ -1402,11 +1402,14 @@
   letter-spacing: -0.02em;
   color: var(--kairus-ink);
   margin: var(--kairus-space-lg) 0 var(--kairus-space-xs);
-  scroll-margin-top: var(--kairus-space-lg);
 }
 
-.kairus-article-body h2 {
-  scroll-margin-top: var(--kairus-space-lg);
+/* Il foglio editoriale è caricato dopo il bundle pubblico: per le ancore
+   dell'articolo deve quindi conservare l'offset dall'header già definito
+   dalla superficie pubblica, anziché sostituirlo con uno spazio tipografico. */
+.kairus-article-body h2,
+.kairus-article-body h3 {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .kairus-article-body ul,
@@ -1806,6 +1809,20 @@ html.kairus-study-mode .kairus-article-body .kairus-inline-media > p {
   margin-top: var(--kairus-space-xl);
 }
 
+/* Category continue-exploring panel */
+.kairus-continue-exploring .kairus-continue-exploring__container {
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--kairus-line, #dce3d8);
+  border-radius: var(--kairus-radius-lg, 20px);
+  background: var(--kairus-surface-raised, #ffffff);
+  color: var(--kairus-ink, #1b241f);
+}
+
+.kairus-continue-exploring__grid > * {
+  min-width: 0;
+}
+
 .kairus-continue-exploring__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1865,4 +1882,11 @@ html.kairus-study-mode .kairus-article-body blockquote {
 
 html.kairus-study-mode .kairus-article-body p {
   margin: 1.8rem 0;
+}
+
+/* Home grids: remove decorative list markers.
+   Preserve the existing ul/li structure, grid geometry and spacing. */
+.kairus-latest-articles__grid,
+.kairus-home-paths__grid {
+  list-style: none;
 }

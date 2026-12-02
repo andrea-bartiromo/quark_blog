@@ -75,7 +75,7 @@ jobs:
 
       - name: Execute existing browser tests on the canonical fixture
         run: |
-          mapfile -t SPECS < <(find tests/browser -name '*.spec.js' ! -name 'responsive-images.spec.js' -print)
+          mapfile -t SPECS < <(find tests/browser -name '*.spec.js' ! -name 'responsive-images.spec.js' ! -name 'microwave-pilot.spec.js' -print)
           npx playwright test --workers=1 "${SPECS[@]}"
 
       - name: Prepare responsive-image fixture
@@ -85,6 +85,15 @@ jobs:
 
       - name: Execute responsive-image browser tests in isolation
         run: npx playwright test --workers=1 tests/browser/responsive-images.spec.js
+
+      - name: Execute microwave pilot browser tests in isolation
+        env:
+          APP_ENV: testing
+          KAIRUS_MICROWAVE_PARTICIPATION_ENABLED: 'true'
+        run: |
+          php artisan config:clear
+          php artisan db:seed --class=Database\\Seeders\\MicrowavePilotBrowserSeeder --force
+          npx playwright test --workers=1 tests/browser/microwave-pilot.spec.js
 
       - name: Upload Playwright failure artifacts
         if: failure()

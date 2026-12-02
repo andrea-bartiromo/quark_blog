@@ -7,23 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Cantiere 34 (programma 100 cantieri Kairus, dipende dal Cantiere 33).
- *
- * ArticlePublicPrimarySourcesTest copre già la presentazione isolata del
- * pannello Fonti primarie (Article::primary_sources) e un unico caso di
- * coesistenza con il blocco "Fonti" legacy — ma quel caso usa solo il
- * delimitatore `---` nel corpo, mai una heading "Fonti"/"Fonti primarie"
- * riconosciuta da ArticleManualSourcesDetector. La reale logica di
- * soppressione (articolo.blade.php: `@unless($hasManualSourcesSection)`)
- * non aveva quindi mai un test che la eserciti davvero.
- *
- * Qui si verifica l'intera matrice: pannello fonti primarie strutturate
- * (x-article.primary-sources) vs. heading manuale "Fonti" nel corpo vs.
- * blocco legacy `---` (x-kairus.trust-panel, indipendente dalla
- * soppressione — vedi ArticleController::show(), che passa
- * $article->body per intero, non $mainBody, ad hasManualSourcesSection()).
- */
+/** Public sources preserve manual bibliography and expose supplementary references. */
 class ArticlePrimarySourcesPanelReconciliationTest extends TestCase
 {
     use RefreshDatabase;
@@ -62,7 +46,7 @@ class ArticlePrimarySourcesPanelReconciliationTest extends TestCase
         $response->assertSee('href="https://example.com/fonte-primaria"', false);
     }
 
-    public function test_primary_sources_panel_is_suppressed_when_body_has_a_manual_fonti_heading(): void
+    public function test_additional_sources_are_visible_beside_a_manual_fonti_heading(): void
     {
         $article = $this->publishedArticle([
             'body' => '<h2>Fonti</h2><p>Fonte manuale scritta direttamente nel corpo.</p>',
@@ -73,16 +57,13 @@ class ArticlePrimarySourcesPanelReconciliationTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Fonte manuale scritta direttamente nel corpo.');
-        $response->assertDontSee('id="article-primary-sources-heading"', false);
-        $response->assertDontSee('href="https://example.com/fonte-primaria"', false);
+        $response->assertSee('id="article-primary-sources-heading"', false);
+        $response->assertSee('href="https://example.com/fonte-primaria"', false);
+        $response->assertSee('Riferimenti aggiuntivi');
     }
 
-    public function test_primary_sources_panel_is_suppressed_when_manual_heading_has_trailing_punctuation(): void
+    public function test_additional_sources_are_visible_when_manual_heading_has_trailing_punctuation(): void
     {
-        // Bug osservato in produzione (kairus.it/articolo/come-funziona-il-wi-fi-...):
-        // un heading manuale "Fonti." con punto fermo finale non veniva
-        // riconosciuto da ArticleManualSourcesDetector, e il pannello
-        // automatico compariva duplicato accanto a quello manuale.
         $article = $this->publishedArticle([
             'body' => '<h3 id="fonti">Fonti.</h3><p>Fonte manuale scritta direttamente nel corpo.</p>',
             'primary_sources' => 'https://example.com/fonte-primaria',
@@ -92,8 +73,9 @@ class ArticlePrimarySourcesPanelReconciliationTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Fonte manuale scritta direttamente nel corpo.');
-        $response->assertDontSee('id="article-primary-sources-heading"', false);
-        $response->assertDontSee('href="https://example.com/fonte-primaria"', false);
+        $response->assertSee('id="article-primary-sources-heading"', false);
+        $response->assertSee('href="https://example.com/fonte-primaria"', false);
+        $response->assertSee('Riferimenti aggiuntivi');
     }
 
     public function test_primary_sources_panel_stays_suppressed_when_manual_heading_present_and_primary_sources_is_null(): void
@@ -125,15 +107,8 @@ class ArticlePrimarySourcesPanelReconciliationTest extends TestCase
         $response->assertSee('href="https://example.com/fonte-primaria"', false);
     }
 
-    public function test_manual_heading_suppresses_primary_panel_while_legacy_delimiter_panel_still_shows(): void
+    public function test_additional_sources_remain_visible_beside_escaped_legacy_sources(): void
     {
-        // La heading "Fonti" è messa DOPO il delimitatore `---`, quindi
-        // fuori da $mainBody: se ArticleController::show() regredisse a
-        // passare $mainBody invece dell'intero $article->body ad
-        // hasManualSourcesSection(), questo test lo scoprirebbe (a
-        // differenza di una heading messa prima del delimitatore, che
-        // sarebbe comunque dentro $mainBody e non distinguerebbe i due casi
-        // — finding Codex sulla review di questo cantiere).
         $article = $this->publishedArticle([
             'body' => "<p>Corpo principale senza alcuna heading fonti.</p>\n---\n<h2>Fonti</h2>\nFonte legacy dopo il delimitatore.",
             'primary_sources' => 'https://example.com/fonte-primaria',
@@ -144,7 +119,39 @@ class ArticlePrimarySourcesPanelReconciliationTest extends TestCase
         $response->assertOk();
         $response->assertSee('Corpo principale senza alcuna heading fonti.');
         $response->assertSee('Fonte legacy dopo il delimitatore.');
+        $response->assertSee('id="article-primary-sources-heading"', false);
+        $response->assertSee('href="https://example.com/fonte-primaria"', false);
+        $response->assertSee('Riferimenti aggiuntivi');
+    }
+
+    public function test_matching_links_are_not_repeated_and_notes_and_fields_are_preserved(): void
+    {
+        $body = '<p>Body.</p><h2>Fonti</h2><p><a href="https://example.org/a">Fonte A</a></p>';
+        $raw = "Fonte A\nhttps://example.org/a\nNota editoriale da conservare\nhttps://example.org/b";
+        $article = $this->publishedArticle(['body' => $body, 'primary_sources' => $raw]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
+        $response->assertSee('Riferimenti aggiuntivi');
+        $response->assertSee('Nota editoriale da conservare');
+        $this->assertSame(1, substr_count($response->getContent(), 'href="https://example.org/a"'));
+        $response->assertSee('href="https://example.org/b"', false);
+        $this->assertSame($body, $article->fresh()->body);
+        $this->assertSame($raw, $article->fresh()->primary_sources);
+    }
+
+    public function test_no_supplementary_panel_is_shown_when_all_items_match_manual_sources(): void
+    {
+        $article = $this->publishedArticle([
+            'body' => '<h2>Fonti</h2><p><a href="https://example.org/a">Fonte A</a></p>',
+            'primary_sources' => "Fonte A\nhttps://example.org/a",
+        ]);
+
+        $response = $this->get(route('articolo', $article->slug));
+
+        $response->assertOk();
         $response->assertDontSee('id="article-primary-sources-heading"', false);
-        $response->assertDontSee('href="https://example.com/fonte-primaria"', false);
+        $this->assertSame(1, substr_count($response->getContent(), 'href="https://example.org/a"'));
     }
 }

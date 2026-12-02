@@ -58,19 +58,22 @@ class ArticleDiscoveryAuditService
             ->unique()
             ->flip();
 
-        // Load the whole active Percorsi corpus in two bounded queries (clusters
-        // + pivot/articles), then apply the shared stop-at-first-gap contract in
-        // memory. This avoids both false discovery paths and one-query-per-path.
+        // Load publicly visible Percorsi and their members in batched queries.
+        // Guided steps stop at the first gap; public further readings remain
+        // independently reachable from the public path page.
         $activeClusters = ContentCluster::query()
-            ->active()
+            ->publiclyVisible()
             ->with(['articles' => fn ($query) => $query->select('articles.id')])
             ->get();
         $reachablePathCounts = array_fill_keys($publishedIds->all(), 0);
 
         foreach ($activeClusters as $cluster) {
-            $sequence = $this->publicSequence->resolveLoaded($cluster, $publishedIds)['articles'];
+            $sequence = $this->publicSequence->resolveLoaded($cluster, $publishedIds);
+            $reachableMembers = $sequence['articles']
+                ->concat($sequence['further_reading'])
+                ->unique('id');
 
-            foreach ($sequence as $member) {
+            foreach ($reachableMembers as $member) {
                 $memberId = (int) $member->id;
                 if ($publishedIdSet->has($memberId)) {
                     $reachablePathCounts[$memberId] = ($reachablePathCounts[$memberId] ?? 0) + 1;

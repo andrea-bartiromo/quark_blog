@@ -14,11 +14,13 @@ use App\Models\ArticleView;
 use App\Models\Category;
 use App\Models\ContentCluster;
 use App\Models\SpecialPage;
+use App\Services\ContentClusters\ContentClusterPublicSequence;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 class HomeController extends Controller
 {
-    public function index()
+    public function index(ContentClusterPublicSequence $publicSequence)
     {
         $featured = Article::published()->featured()->with('author')->first();
 
@@ -99,13 +101,34 @@ class HomeController extends Controller
             }
         }
 
-        $homePaths = ContentCluster::query()
+        $homePaths = new Collection;
+
+        // Preserve editorial ordering, resolving memberships in bounded batches.
+        // Stop scanning as soon as two public guided prefixes are available.
+        ContentCluster::query()
             ->publiclyVisible()
-            ->whereHas('articles', fn ($query) => $query->published())
             ->ordered()
-            ->withCount(['articles as published_articles_count' => fn ($query) => $query->published()])
-            ->limit(2)
-            ->get();
+            ->orderBy('content_clusters.id')
+            ->chunk(10, function ($candidates) use ($publicSequence, $homePaths): bool {
+                $sequences = $publicSequence->resolvePage($candidates);
+
+                foreach ($candidates as $cluster) {
+                    $articles = $sequences->get($cluster->id)['articles'];
+
+                    if ($articles->isEmpty()) {
+                        continue;
+                    }
+
+                    $cluster->setAttribute('published_articles_count', $articles->count());
+                    $homePaths->push($cluster);
+
+                    if ($homePaths->count() === 2) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
 
         $turingHome = $this->turingHomeTeaser();
 

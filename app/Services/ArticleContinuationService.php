@@ -17,7 +17,9 @@ use App\Models\ContentCluster;
  *    qui, la scelta del Percorso "primario" quando un articolo appartiene a
  *    più Percorsi è già lì, deterministica: is_primary, poi sort_order,
  *    nome, id);
- * 2. altrimenti, l'articolo più recente della stessa categoria PRINCIPALE
+ * 2. una prosecuzione editoriale esplicita in config/article-continuation.php,
+ *    con una motivazione testuale;
+ * 3. altrimenti, l'articolo più recente della stessa categoria PRINCIPALE
  *    (non le secondarie: un segnale più debole non merita di guidare
  *    l'unica prosecuzione mostrata al lettore).
  *
@@ -48,41 +50,145 @@ class ArticleContinuationService
     private const NOT_PROVIDED = '__not_provided__';
 
     /**
+     * Contratto compatibile per i chiamanti esistenti: restituisce soltanto
+     * l'articolo destinazione.
+     *
      * @param  array{cluster:ContentCluster,current_index:int,total:int,previous:?Article,next:?Article,path_url:string}|null|string  $pathNavigation
-     *                                                                                                                                                 Passa il risultato già calcolato da ArticlePathNavigation::forArticle()
-     *                                                                                                                                                 (anche se null) quando il chiamante lo possiede già (es.
-     *                                                                                                                                                 ArticleController::show()), per evitare di ripetere la stessa query.
-     *                                                                                                                                                 Se omesso, viene calcolato qui.
      */
     public function forArticle(Article $article, $pathNavigation = self::NOT_PROVIDED): ?Article
+    {
+        return $this->resolveForArticle($article, $pathNavigation)['article'] ?? null;
+    }
+
+    /**
+     * Risolve la prosecuzione e, soltanto per un'associazione editoriale
+     * valida, la sua motivazione. Il controller passa qui la navigazione del
+     * Percorso già calcolata, anche quando vale null, per non rieseguire la
+     * stessa query.
+     *
+     * @param  array{cluster:ContentCluster,current_index:int,total:int,previous:?Article,next:?Article,path_url:string}|null|string  $pathNavigation
+     * @return array{article:Article,reason:?string}|null
+     */
+    public function resolveForArticle(Article $article, $pathNavigation = self::NOT_PROVIDED): ?array
     {
         $navigation = $pathNavigation === self::NOT_PROVIDED
             ? $this->pathNavigation->forArticle($article)
             : $pathNavigation;
 
-        if ($navigation && $navigation['next'] instanceof Article) {
-            return $navigation['next'];
+        if (is_array($navigation) && ($navigation['next'] ?? null) instanceof Article) {
+            return [
+                'article' => $navigation['next'],
+                'reason' => null,
+            ];
         }
 
-        return $this->categoryContinuation($article, $navigation);
+        return $this->editorialContinuation($article, is_array($navigation) ? $navigation : null)
+            ?? $this->categoryContinuation($article, is_array($navigation) ? $navigation : null);
     }
 
-    private function categoryContinuation(Article $article, ?array $navigation): ?Article
+    /**
+     * La configurazione è intenzionalmente piccola e fail-open: una riga
+     * malformata, un target rimosso o non pubblico non interrompono né la
+     * pagina né il fallback di categoria.
+     *
+     * @param  array{previous:?Article}|null  $navigation
+     * @return array{article:Article,reason:string}|null
+     */
+    private function editorialContinuation(Article $article, ?array $navigation): ?array
+    {
+        $associations = config('article-continuation', []);
+
+        if (! is_array($associations)) {
+            return null;
+        }
+
+        $previousId = ($navigation['previous'] ?? null) instanceof Article
+            ? $navigation['previous']->id
+            : null;
+        $candidates = [];
+
+        foreach ($associations as $association) {
+            if (! is_array($association)
+                || ! isset($association['source_article_id'], $association['target_article_id'], $association['reason'])
+                || ! is_int($association['source_article_id'])
+                || ! is_int($association['target_article_id'])
+                || ! is_string($association['reason'])) {
+                continue;
+            }
+
+            $sourceId = $association['source_article_id'];
+            $targetId = $association['target_article_id'];
+            $reason = trim($association['reason']);
+
+            if ($sourceId !== $article->id
+                || $sourceId <= 0
+                || $targetId <= 0
+                || $targetId === $article->id
+                || $targetId === $previousId
+                || $reason === '') {
+                continue;
+            }
+
+            $candidates[] = [
+                'target_article_id' => $targetId,
+                'reason' => $reason,
+            ];
+        }
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        // Una sola query bounded per tutti i target strutturalmente validi
+        // della sorgente. Article::published() resta il contratto pubblico
+        // canonico e preserva l'ordine editoriale delle voci: dopo il fetch
+        // si percorrono ancora nell'ordine dichiarato in configurazione.
+        $publicTargets = Article::published()
+            ->whereIn('id', array_values(array_unique(array_column($candidates, 'target_article_id'))))
+            ->get()
+            ->keyBy('id');
+
+        foreach ($candidates as $candidate) {
+            $target = $publicTargets->get($candidate['target_article_id']);
+
+            if (! $target instanceof Article) {
+                continue;
+            }
+
+            return [
+                'article' => $target,
+                'reason' => $candidate['reason'],
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array{previous:?Article}|null  $navigation
+     * @return array{article:Article,reason:null}|null
+     */
+    private function categoryContinuation(Article $article, ?array $navigation): ?array
     {
         // Se il Percorso ha già un "precedente" mostrato in pagina, non lo
         // si ripropone qui come se fosse una nuova scoperta: il lettore lo
         // ha appena visto nel blocco di navigazione del Percorso.
         $excludeIds = [$article->id];
 
-        if ($navigation && $navigation['previous'] instanceof Article) {
+        if (($navigation['previous'] ?? null) instanceof Article) {
             $excludeIds[] = $navigation['previous']->id;
         }
 
-        return Article::published()
+        $candidate = Article::published()
             ->where('category', $article->category)
             ->whereNotIn('id', $excludeIds)
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->first();
+
+        return $candidate ? [
+            'article' => $candidate,
+            'reason' => null,
+        ] : null;
     }
 }

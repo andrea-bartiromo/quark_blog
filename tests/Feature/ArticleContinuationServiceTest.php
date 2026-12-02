@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\ContentCluster;
 use App\Models\User;
 use App\Services\ArticleContinuationService;
+use App\Services\ArticlePathNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -289,6 +290,218 @@ class ArticleContinuationServiceTest extends TestCase
         // categoria (1 query). Prima del fix il conteggio era 2 (la
         // stessa query di ArticlePathNavigation rieseguita inutilmente).
         $this->assertSame(1, $queryCount);
+    }
+
+    // ── Associazioni editoriali esplicite: priorità 2 ────────────────
+
+    public function test_empty_editorial_configuration_keeps_the_existing_category_fallback_and_query_budget(): void
+    {
+        config()->set('article-continuation', []);
+
+        $current = $this->article('Corrente', 'fisica', now()->subDays(2))->fresh();
+        $candidate = $this->article('Fallback categoria', 'fisica', now()->subMinute());
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $resolution = $this->service()->resolveForArticle($current, null);
+        $queryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertNotNull($resolution);
+        $this->assertSame($candidate->id, $resolution['article']->id);
+        $this->assertNull($resolution['reason']);
+        $this->assertSame(1, $queryCount);
+        $this->assertSame($candidate->id, $this->service()->forArticle($current, null)?->id);
+    }
+
+    public function test_path_next_wins_over_a_valid_editorial_association(): void
+    {
+        $current = $this->article('Corrente', 'fisica');
+        $pathNext = $this->article('Tappa successiva', 'fisica');
+        $manual = $this->article('Scelta manuale', 'spazio');
+
+        config()->set('article-continuation', [[
+            'source_article_id' => $current->id,
+            'target_article_id' => $manual->id,
+            'reason' => 'Passaggio editoriale.',
+        ]]);
+
+        $cluster = ContentCluster::factory()->create(['is_active' => true]);
+        $cluster->articles()->attach([
+            $current->id => ['position' => 10, 'is_primary' => true],
+            $pathNext->id => ['position' => 20, 'is_primary' => false],
+        ]);
+
+        $resolution = $this->service()->resolveForArticle($current->fresh());
+
+        $this->assertNotNull($resolution);
+        $this->assertSame($pathNext->id, $resolution['article']->id);
+        $this->assertNull($resolution['reason']);
+    }
+
+    public function test_valid_editorial_association_wins_over_a_more_recent_category_article(): void
+    {
+        $current = $this->article('Corrente', 'fisica', now()->subDays(2));
+        $manual = $this->article('Scelta editoriale', 'spazio', now()->subDay());
+        $this->article('Categoria più recente', 'fisica', now());
+
+        config()->set('article-continuation', [[
+            'source_article_id' => $current->id,
+            'target_article_id' => $manual->id,
+            'reason' => 'Approfondisce il passaggio appena letto.',
+        ]]);
+
+        $resolution = $this->service()->resolveForArticle($current->fresh(), null);
+
+        $this->assertNotNull($resolution);
+        $this->assertSame($manual->id, $resolution['article']->id);
+        $this->assertSame('Approfondisce il passaggio appena letto.', $resolution['reason']);
+    }
+
+    public function test_malformed_empty_or_invalid_editorial_associations_fall_back_without_a_reason(): void
+    {
+        $current = $this->article('Corrente', 'fisica', now()->subDay());
+        $fallback = $this->article('Fallback categoria', 'fisica');
+
+        config()->set('article-continuation', [
+            'not-an-association',
+            ['source_article_id' => $current->id, 'target_article_id' => $fallback->id, 'reason' => '   '],
+            ['source_article_id' => 'invalid', 'target_article_id' => $fallback->id, 'reason' => 'Motivazione'],
+            ['source_article_id' => $current->id, 'target_article_id' => 0, 'reason' => 'Motivazione'],
+            ['source_article_id' => 0, 'target_article_id' => $fallback->id, 'reason' => 'Motivazione'],
+        ]);
+
+        $resolution = $this->service()->resolveForArticle($current->fresh(), null);
+
+        $this->assertNotNull($resolution);
+        $this->assertSame($fallback->id, $resolution['article']->id);
+        $this->assertNull($resolution['reason']);
+    }
+
+    public function test_missing_draft_scheduled_and_future_editorial_targets_fall_back_to_category(): void
+    {
+        $current = $this->article('Corrente', 'fisica', now()->subDays(2));
+        $fallback = $this->article('Fallback categoria', 'fisica', now()->subMinute());
+        $targets = [
+            999999,
+            $this->articleWithStatus('Bozza', 'spazio', Article::STATUS_DRAFT, null)->id,
+            $this->articleWithStatus('Programmato', 'spazio', Article::STATUS_SCHEDULED, now()->addDay())->id,
+            $this->articleWithStatus('Pubblicato domani', 'spazio', Article::STATUS_PUBLISHED, now()->addDay())->id,
+        ];
+
+        foreach ($targets as $targetId) {
+            config()->set('article-continuation', [[
+                'source_article_id' => $current->id,
+                'target_article_id' => $targetId,
+                'reason' => 'Non deve essere mostrata.',
+            ]]);
+
+            $resolution = $this->service()->resolveForArticle($current->fresh(), null);
+
+            $this->assertNotNull($resolution);
+            $this->assertSame($fallback->id, $resolution['article']->id);
+            $this->assertNull($resolution['reason']);
+        }
+    }
+
+    public function test_multiple_editorial_targets_use_one_visibility_query_and_keep_the_first_public_choice(): void
+    {
+        $current = $this->article('Corrente', 'fisica', now()->subDays(2))->fresh();
+        $draft = $this->articleWithStatus('Bozza', 'spazio', Article::STATUS_DRAFT, null);
+        $scheduled = $this->articleWithStatus('Programmato', 'spazio', Article::STATUS_SCHEDULED, now()->addDay());
+        $future = $this->articleWithStatus('Pubblicato domani', 'spazio', Article::STATUS_PUBLISHED, now()->addDay());
+        $valid = $this->article('Destinazione valida', 'spazio', now()->subDay());
+
+        config()->set('article-continuation', [
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => 999999,
+                'reason' => 'Target mancante.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $draft->id,
+                'reason' => 'Target bozza.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $scheduled->id,
+                'reason' => 'Target programmato.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $future->id,
+                'reason' => 'Target futuro.',
+            ],
+            [
+                'source_article_id' => $current->id,
+                'target_article_id' => $valid->id,
+                'reason' => 'Prima motivazione valida.',
+            ],
+        ]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $resolution = $this->service()->resolveForArticle($current, null);
+        $queryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertNotNull($resolution);
+        $this->assertSame($valid->id, $resolution['article']->id);
+        $this->assertSame('Prima motivazione valida.', $resolution['reason']);
+        $this->assertSame(1, $queryCount);
+    }
+
+    public function test_self_reference_and_path_previous_are_rejected_before_the_category_fallback(): void
+    {
+        $previous = $this->article('Tappa precedente', 'fisica', now()->subDays(3));
+        $current = $this->article('Corrente', 'fisica', now()->subDays(2));
+        $fallback = $this->article('Fallback categoria', 'fisica', now()->subMinute());
+
+        $cluster = ContentCluster::factory()->create(['is_active' => true]);
+        $cluster->articles()->attach([
+            $previous->id => ['position' => 10, 'is_primary' => false],
+            $current->id => ['position' => 20, 'is_primary' => true],
+        ]);
+
+        $navigation = app(ArticlePathNavigation::class)->forArticle($current->fresh());
+        $this->assertNotNull($navigation);
+
+        foreach ([$current->id, $previous->id] as $targetId) {
+            config()->set('article-continuation', [[
+                'source_article_id' => $current->id,
+                'target_article_id' => $targetId,
+                'reason' => 'Non deve essere mostrata.',
+            ]]);
+
+            $resolution = $this->service()->resolveForArticle($current->fresh(), $navigation);
+
+            $this->assertNotNull($resolution);
+            $this->assertSame($fallback->id, $resolution['article']->id);
+            $this->assertNull($resolution['reason']);
+        }
+    }
+
+    public function test_invalid_matching_association_adds_at_most_one_bounded_lookup_before_fallback(): void
+    {
+        $current = $this->article('Corrente', 'fisica')->fresh();
+        $fallback = $this->article('Fallback categoria', 'fisica');
+
+        config()->set('article-continuation', [[
+            'source_article_id' => $current->id,
+            'target_article_id' => 999999,
+            'reason' => 'Target assente.',
+        ]]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $resolution = $this->service()->resolveForArticle($current, null);
+        $queryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertNotNull($resolution);
+        $this->assertSame($fallback->id, $resolution['article']->id);
+        $this->assertLessThanOrEqual(2, $queryCount);
     }
 
     private function service(): ArticleContinuationService

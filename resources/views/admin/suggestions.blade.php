@@ -17,7 +17,7 @@
 </div>
 
 <div class="admin-topbar">
-  <h1 class="admin-page-title">Notizie suggerite dall'AI</h1>
+  <h1 class="admin-page-title">Suggerimenti automatici</h1>
   <div style="display:flex;gap:.5rem;align-items:center;">
     <span style="font-family:var(--font-ui);font-size:.82rem;color:var(--color-ink-muted);">
       {{ $counts['pending'] }} in attesa
@@ -31,38 +31,37 @@
   </div>
 </div>
 
-{{-- Contatori stato --}}
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;">
-  @foreach([
-    ['In attesa', $counts['pending'],   '#fff8e1', '#f57f17'],
-    ['Approvati', $counts['approved'],  '#e8f5e9', '#2e7d32'],
-    ['Pubblicati',$counts['published'], '#e3f2fd', '#1565c0'],
-    ['Scartati',  $counts['rejected'],  '#fce4ec', '#c62828'],
-  ] as [$label, $count, $bg, $color])
-  <div style="background:{{ $bg }};border-radius:var(--radius);padding:1rem;text-align:center;">
-    <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:900;color:{{ $color }};line-height:1;">{{ $count }}</div>
-    <div style="font-family:var(--font-ui);font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:{{ $color }};opacity:.8;margin-top:.25rem;">{{ $label }}</div>
-  </div>
+@php
+  $stateLabels = ['pending' => 'In attesa', 'approved' => 'Approvato', 'published' => 'Bozza creata', 'rejected' => 'Scartato'];
+@endphp
+<p>Approvare conserva uno spunto per la redazione. Non crea un articolo e non assegna una data di pubblicazione.</p>
+<nav aria-label="Filtra suggerimenti per stato" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin:1rem 0;">
+  @foreach(['all' => 'Tutti', 'pending' => 'In attesa', 'approved' => 'Approvati', 'published' => 'Bozze create', 'rejected' => 'Scartati'] as $key => $label)
+    <a class="btn btn--outline" href="{{ route('admin.suggestions', ['status' => $key]) }}"
+       @if($status === $key) aria-current="page" style="font-weight:700;border:2px solid currentColor;" @endif>
+      {{ $label }} ({{ $key === 'all' ? array_sum($counts) : $counts[$key] }})
+    </a>
   @endforeach
-</div>
+</nav>
+<p>Risultati nel filtro: {{ $suggestions->total() }}. Gli scartati restano consultabili fino alla loro eliminazione definitiva.</p>
 
-{{-- Come funziona (primo utilizzo) --}}
+@if($status === 'rejected' && $suggestions->count() > 0)
+<form id="delete-rejected-form" method="POST" action="{{ route('admin.suggestions.permanently-delete-selected') }}"
+      style="padding:1rem;margin:1rem 0;border:1px solid var(--color-border);border-radius:var(--radius);">
+  @csrf @method('DELETE')
+  <p>Seleziona gli scartati da eliminare dalle schede di questa pagina. L'eliminazione e definitiva e non elimina articoli.</p>
+  <label style="display:block;margin:.75rem 0;">
+    <input type="checkbox" name="confirm_deletion" value="1" required>
+    Confermo di voler eliminare definitivamente i suggerimenti selezionati.
+  </label>
+  <button type="submit" class="btn btn--outline">Elimina gli scartati selezionati</button>
+</form>
+@endif
+
 @if($suggestions->total() === 0)
-<div style="background:var(--color-white);border-radius:var(--radius);box-shadow:var(--shadow);padding:2.5rem;text-align:center;max-width:600px;margin:0 auto;">
-  <p style="font-size:2rem;margin-bottom:.75rem;">🤖</p>
-  <h2 style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;margin-bottom:.5rem;">
-    Nessun suggerimento ancora
-  </h2>
-  <p style="font-size:.9rem;color:var(--color-ink-soft);line-height:1.6;margin-bottom:1.5rem;">
-    Il sistema raccoglie automaticamente notizie dai principali feed RSS scientifici italiani
-    e genera bozze di articoli usando Claude AI. Clicca "Aggiorna ora" per avviare
-    la prima raccolta, oppure attendi la schedulazione automatica (lunedì e giovedì ore 9:00).
-  </p>
-  <div style="background:var(--color-paper-warm);border-radius:var(--radius);padding:1rem;font-family:var(--font-ui);font-size:.82rem;color:var(--color-ink-soft);text-align:left;">
-    <strong style="display:block;margin-bottom:.5rem;">Per attivare la generazione AI:</strong>
-    Aggiungi la tua API key Anthropic nel file <code style="background:var(--color-border);padding:.1rem .3rem;border-radius:2px;">.env</code>:<br>
-    <code style="display:block;margin-top:.35rem;background:var(--color-ink);color:#a8ff78;padding:.5rem .75rem;border-radius:4px;font-size:.82rem;">ANTHROPIC_API_KEY=sk-ant-...</code>
-  </div>
+<div style="padding:2rem;text-align:center;">
+  <h2>Nessun suggerimento in questo filtro</h2>
+  <p>Puoi scegliere un altro stato dai filtri qui sopra.</p>
 </div>
 @else
 
@@ -81,12 +80,11 @@
         </span>
         <span style="font-family:var(--font-ui);font-size:.72rem;color:var(--color-ink-muted);">
           📡 {{ $suggestion->source_name }} ·
-          {{ $suggestion->fetched_at->diffForHumans() }}
+          {{ $suggestion->fetched_at?->diffForHumans() ?? 'Data non disponibile' }}
         </span>
       </div>
-      <span class="status status--{{ $suggestion->status === 'published' ? 'published' : ($suggestion->status === 'approved' ? 'published' : 'draft') }}"
-            style="{{ $suggestion->status === 'rejected' ? 'opacity:.5;' : '' }}">
-        {{ $suggestion->status }}
+      <span class="status" style="font-weight:700;">
+        #{{ $suggestion->id }} · {{ $stateLabels[$suggestion->status] ?? $suggestion->status }}
       </span>
     </div>
 
@@ -136,16 +134,16 @@
       @else
       <div style="font-family:var(--font-ui);font-size:.82rem;color:var(--color-ink-muted);
                   padding:.75rem;background:#fff8e1;border-radius:var(--radius);margin-bottom:1rem;">
-        ⚠ Bozza AI non generata — configura ANTHROPIC_API_KEY nel file .env
+        Nessuna bozza generata. Puoi comunque valutare e approvare lo spunto dalla fonte originale.
       </div>
       @endif
 
       {{-- Azioni --}}
-      @if($suggestion->status !== 'rejected' && $suggestion->status !== 'published')
+      @if(in_array($suggestion->status, ['pending', 'approved'], true) && $suggestion->article_id === null)
       <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;">
 
         {{-- Pubblica come bozza --}}
-        @if($suggestion->generated_title)
+        @if($suggestion->status === 'approved' && $suggestion->generated_title)
         <button type="button"
                 onclick="document.getElementById('publish-form-{{ $suggestion->id }}').classList.toggle('hidden')"
                 class="btn btn--primary" style="font-size:.78rem;">
@@ -154,6 +152,7 @@
         @endif
 
         {{-- Approva --}}
+        @if($suggestion->status === 'pending')
         <form method="POST" action="{{ route('admin.suggestions.approve', $suggestion) }}" style="display:inline;">
           @csrf
           <button type="submit" class="btn btn--outline"
@@ -161,6 +160,8 @@
             ✓ Segna come approvato
           </button>
         </form>
+
+        @endif
 
         {{-- Scarta --}}
         <form method="POST" action="{{ route('admin.suggestions.destroy', $suggestion) }}"
@@ -181,7 +182,7 @@
       </div>
 
       {{-- Form pubblicazione (nascosto di default) --}}
-      @if($suggestion->generated_title)
+      @if($suggestion->status === 'approved' && $suggestion->generated_title)
       <div id="publish-form-{{ $suggestion->id }}" class="hidden"
            style="margin-top:1.25rem;border-top:1px solid var(--color-border);padding-top:1.25rem;">
         <p style="font-family:var(--font-ui);font-size:.82rem;color:var(--color-ink-muted);margin-bottom:1rem;">
@@ -219,17 +220,28 @@
       </div>
       @endif
 
-      @elseif($suggestion->status === 'published' && $suggestion->article)
-      <div style="display:flex;gap:.75rem;">
-        <a href="{{ route('admin.articles.edit', $suggestion->article) }}"
-           class="btn btn--outline" style="color:var(--color-ink);border-color:var(--color-border);font-size:.78rem;">
-          Vai all'articolo →
-        </a>
-        <a href="{{ route('articolo', $suggestion->article->slug) }}" target="_blank"
-           style="font-family:var(--font-ui);font-size:.75rem;color:var(--color-ink-muted);display:flex;align-items:center;">
-          Vedi sul sito →
-        </a>
-      </div>
+      @elseif($suggestion->status === 'rejected' && $suggestion->article_id === null)
+        @if($status === 'rejected')
+          <label style="display:block;margin-bottom:1rem;">
+            <input type="checkbox" name="ids[]" value="{{ $suggestion->id }}" form="delete-rejected-form">
+            Seleziona #{{ $suggestion->id }} per eliminazione definitiva
+          </label>
+        @endif
+        <details>
+          <summary>Elimina definitivamente questo suggerimento</summary>
+          <form method="POST" action="{{ route('admin.suggestions.permanently-delete', $suggestion) }}">
+            @csrf @method('DELETE')
+            <p>Verranno eliminati lo spunto #{{ $suggestion->id }}, i suoi metadati e l'eventuale testo generato. Nessun articolo verra eliminato.</p>
+            <label style="display:block;margin:.75rem 0;">
+              <input type="checkbox" name="confirm_deletion" value="1" required>
+              Confermo l'eliminazione definitiva di questo suggerimento.
+            </label>
+            <button type="submit" class="btn btn--outline">Elimina definitivamente #{{ $suggestion->id }}</button>
+          </form>
+        </details>
+      @elseif($suggestion->article)
+        <p>Articolo collegato: {{ $suggestion->article->title }} · Stato articolo: {{ $suggestion->article->status }}</p>
+        <a href="{{ route('admin.articles.edit', $suggestion->article) }}" class="btn btn--outline">Apri articolo collegato</a>
       @endif
 
     </div>

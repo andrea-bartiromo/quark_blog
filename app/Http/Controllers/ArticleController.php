@@ -8,14 +8,15 @@ use App\Models\Category;
 use App\Services\ArticleContinuationService;
 use App\Services\ArticleManualSourcesDetector;
 use App\Services\ArticlePathNavigation;
-use App\Services\ArticlePrimarySourcesParser;
 use App\Services\ArticleRelatedService;
 use App\Services\ArticleRevisionTransparencyService;
+use App\Services\ArticleSourcesPresentation;
 use App\Services\ArticleViewTrackingService;
 use App\Services\CategoryDiscoveryPageData;
 use App\Services\CategoryHubCtrBenchmarkService;
 use App\Services\ContentGraph\ContentGraphService;
 use App\Services\ContinuationAnalyticsService;
+use App\Services\MicrowaveParticipationPilot;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
@@ -135,6 +136,8 @@ class ArticleController extends Controller
             $ctrBenchmark->recordClickThrough($categoryHubSlug, $isInternalAudit);
         }
 
+        $microwaveParticipationEnabled = app(MicrowaveParticipationPilot::class)->isEnabledFor($article);
+
         $pathNavigation = app(ArticlePathNavigation::class)->forArticle($article);
         $excludeFromRelated = collect([
             $pathNavigation['previous'] ?? null,
@@ -148,8 +151,13 @@ class ArticleController extends Controller
         // resta false: il modulo non deve duplicare il blocco "Successivo"
         // già mostrato da path-continuation (vedi
         // articles/partials/continue-reading.blade.php).
-        $continuation = app(ArticleContinuationService::class)->forArticle($article, $pathNavigation);
+        $continuationResolution = app(ArticleContinuationService::class)
+            ->resolveForArticle($article, $pathNavigation);
+        $continuation = $continuationResolution['article'] ?? null;
         $showContinuation = $continuation && (! $pathNavigation || ! $pathNavigation['next']);
+        $continuationReason = $showContinuation
+            ? ($continuationResolution['reason'] ?? null)
+            : null;
 
         // La destinazione della CTA forte non deve ricomparire subito dopo
         // tra i correlati. Precedente/successivo erano gia esclusi sopra;
@@ -225,6 +233,7 @@ class ArticleController extends Controller
 
         return view('articolo', [
             'article' => $article,
+            'microwaveParticipationEnabled' => $microwaveParticipationEnabled,
 
             // Correlati multi-categoria: condivide almeno una categoria
             // principale o secondaria con l'articolo corrente. Le tappe
@@ -253,6 +262,9 @@ class ArticleController extends Controller
             'pathNavigation' => $pathNavigation,
 
             'continuation' => $showContinuation ? $continuation : null,
+            // Valorizzata solo dalla configurazione editoriale valida:
+            // i fallback di Percorso/categoria non ricevono una motivazione.
+            'continuationReason' => $continuationReason,
             'continuationTargetUrl' => $continuationTargetUrl,
 
             // Mission 24/25 — Content Graph Public Consumer: nessun blocco
@@ -275,9 +287,10 @@ class ArticleController extends Controller
             // questa modifica), senza reinterpretarlo come dato
             // strutturato. Vedi App\Services\ArticlePrimarySourcesParser
             // e components/article/primary-sources.blade.php.
-            'primarySources' => app(ArticlePrimarySourcesParser::class)->parse($article->primary_sources),
+            'primarySources' => app(ArticleSourcesPresentation::class)
+                ->resolve($article->body, $article->primary_sources)['items'],
 
-            // Nasconde solo il pannello duplicato: body e primary_sources restano invariati.
+            // Selects the supplementary heading; stored fields remain unchanged.
             'hasManualSourcesSection' => app(ArticleManualSourcesDetector::class)->hasManualSourcesSection($article->body),
 
             // Trust Layer — trasparenza revisioni: null a meno che

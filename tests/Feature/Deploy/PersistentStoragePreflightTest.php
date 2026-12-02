@@ -26,7 +26,7 @@ class PersistentStoragePreflightTest extends TestCase
 
         $this->assertTrue($report['ok']);
         $this->assertSame([], $report['at_risk']);
-        $this->assertSame(rtrim(base_path(), '/'), $report['release_root']);
+        $this->assertSame(rtrim(str_replace('\\', '/', base_path()), '/'), $report['release_root']);
     }
 
     public function test_flags_the_backup_directory_when_it_resolves_inside_this_release(): void

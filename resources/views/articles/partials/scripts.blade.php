@@ -20,17 +20,82 @@ window.addEventListener('scroll', () => {
   const tocLinks = document.querySelectorAll('.toc-nav a[href^="#"]');
   if (!tocLinks.length) return;
 
+  function targetIdFor(link) {
+    const hash = link.hash;
+    if (!hash || hash === '#') return null;
+
+    try {
+      return decodeURIComponent(hash.slice(1));
+    } catch (_) {
+      return hash.slice(1);
+    }
+  }
+
+  function isPlainActivation(event) {
+    return !event.defaultPrevented
+      && event.button === 0
+      && !event.metaKey
+      && !event.ctrlKey
+      && !event.shiftKey
+      && !event.altKey;
+  }
+
+  function scrollToTarget(target) {
+    const reducedMotion = window.matchMedia
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!reducedMotion) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      return;
+    }
+
+    // `behavior: 'auto'` da solo può ereditare scroll-behavior: smooth dal
+    // CSS globale. L'override inline è limitato a questa singola operazione,
+    // poi viene ripristinato prima del frame seguente.
+    const root = document.documentElement;
+    const previousValue = root.style.getPropertyValue('scroll-behavior');
+    const previousPriority = root.style.getPropertyPriority('scroll-behavior');
+
+    root.style.setProperty('scroll-behavior', 'auto', 'important');
+    target.scrollIntoView({ behavior: 'auto', block: 'start' });
+
+    window.requestAnimationFrame(() => {
+      if (previousValue) {
+        root.style.setProperty('scroll-behavior', previousValue, previousPriority);
+      } else {
+        root.style.removeProperty('scroll-behavior');
+      }
+    });
+  }
+
+  function focusTarget(target) {
+    // tabindex=-1 rende il titolo focalizzabile solo via script: non entra
+    // nella normale sequenza Tab. Un tabindex editoriale già presente resta
+    // invece intatto.
+    if (!target.hasAttribute('tabindex')) {
+      target.setAttribute('tabindex', '-1');
+    }
+
+    // scrollIntoView ha già applicato scroll-margin-top. preventScroll evita
+    // un secondo salto quando il browser trasferisce il focus al titolo.
+    target.focus({ preventScroll: true });
+  }
+
   tocLinks.forEach((link) => {
     link.addEventListener('click', (event) => {
-      const id = link.getAttribute('href').slice(1);
-      const target = document.getElementById(id);
+      if (!isPlainActivation(event)) return;
+
+      const id = targetIdFor(link);
+      const target = id ? document.getElementById(id) : null;
       if (!target) return;
 
       event.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToTarget(target);
+      focusTarget(target);
 
       if (window.history && window.history.pushState) {
-        window.history.pushState(null, '', '#' + id);
+        window.history.pushState(null, '', '#' + encodeURIComponent(id));
       } else {
         window.location.hash = id;
       }

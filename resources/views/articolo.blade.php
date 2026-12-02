@@ -16,6 +16,9 @@
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox-trigger.css') }}">
 <meta name="media-viewer-dialog-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}">
 <noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/media-lightbox.css') }}"></noscript>
+@if($microwaveParticipationEnabled ?? false)
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/microwave-participation-pilot.css') }}">
+@endif
 @if($pathNavigation)
 <meta name="path-continuation-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}">
 <noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}"></noscript>
@@ -125,6 +128,15 @@
             $mainBodyWithTocIds
         );
     }
+
+    // Pilot #1: l'HTML viene inserito davanti all'h2 editoriale specifico,
+    // senza alterare article.body. Se l'ancora non esiste, non appare nulla.
+    if (($microwaveParticipationEnabled ?? false) && $isHtml) {
+        $mainBodyWithTocIds = app(\App\Services\MicrowaveParticipationPilot::class)->insertBeforeAnchor(
+            $mainBodyWithTocIds,
+            view('components.article.microwave-participation-pilot')->render(),
+        );
+    }
 @endphp
 
 <div class="public-shell">
@@ -143,18 +155,11 @@
                 --}}
                 @include('articles.partials.study-mode-toggle', ['studyModeVariant' => 'study-mode-toggle--mobile'])
                 @include('articles.partials.body')
-                {{--
-                    Trust Layer — riconciliazione Kairus (#516). Fonti
-                    primarie strutturate (Article::primary_sources), un
-                    concetto distinto dal blocco "Fonti" legacy dentro
-                    body.blade.php (testo libero dopo "---" nel corpo, via
-                    x-kairus.trust-panel) — dati diversi, non garantito
-                    coincidere per lo stesso articolo, quindi non
-                    unificati in un solo pannello.
-                --}}
-                @unless($hasManualSourcesSection)
-                    <x-article.primary-sources :sources="$primarySources" />
-                @endunless
+                {{-- Manual references remain intact; only non-duplicate dedicated items follow. --}}
+                <x-article.primary-sources
+                    :sources="$primarySources"
+                    :supplementary="$hasManualSourcesSection"
+                />
                 @include('articles.partials.path-continuation')
                 @include('articles.partials.continue-reading')
                 @include('articles.partials.newsletter-band')
@@ -178,4 +183,7 @@
     @include('partials.content-clusters-analytics')
     @include('partials.reading-progress-script')
     @include('partials.study-mode-script')
+    @if($microwaveParticipationEnabled ?? false)
+        @include('articles.partials.microwave-participation-pilot-script')
+    @endif
 @endpush

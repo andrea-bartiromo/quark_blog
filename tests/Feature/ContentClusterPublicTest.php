@@ -5,7 +5,11 @@ namespace Tests\Feature;
 use App\Models\Article;
 use App\Models\ContentCluster;
 use App\Models\User;
+use App\Services\ContentClusters\ContentClusterPublicSequence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ContentClusterPublicTest extends TestCase
@@ -101,6 +105,84 @@ class ContentClusterPublicTest extends TestCase
             ->assertDontSee($inactive->name)
             ->assertDontSee('Homepage bozza segreta')
             ->assertDontSee('Homepage futuro segreto');
+    }
+
+    public function test_index_cards_count_only_public_step_prefixes_and_show_only_eligible_pillars(): void
+    {
+        $stepWithFurtherReading = ContentCluster::factory()->create(['name' => 'Tappe e approfondimenti', 'slug' => 'tappe-approfondimenti', 'is_active' => true]);
+        $stepBeforeGap = ContentCluster::factory()->create(['name' => 'Gap editoriale', 'slug' => 'gap-editoriale', 'is_active' => true]);
+        $furtherReadingPillar = ContentCluster::factory()->create(['name' => 'Pillar approfondimento', 'slug' => 'pillar-approfondimento', 'is_active' => true]);
+        $eligiblePillar = ContentCluster::factory()->create(['name' => 'Pillar leggibile', 'slug' => 'pillar-leggibile', 'is_active' => true]);
+        $scheduledPath = ContentCluster::factory()->create([
+            'name' => 'Percorso non ancora attivo',
+            'slug' => 'percorso-non-ancora-attivo',
+            'is_active' => true,
+            'publish_at' => now()->addDay(),
+        ]);
+
+        $first = $this->article('Prima tappa leggibile', Article::STATUS_PUBLISHED, now()->subDays(3));
+        $furtherReading = $this->article('Approfondimento pubblico', Article::STATUS_PUBLISHED, now()->subDays(2));
+        $future = $this->article('Tappa futura che blocca', Article::STATUS_SCHEDULED, now()->addDay());
+        $afterGap = $this->article('Tappa pubblicata dopo il gap', Article::STATUS_PUBLISHED, now()->subDay());
+        $publicPillar = $this->article('Pillar nel prefisso', Article::STATUS_PUBLISHED, now()->subHours(2));
+
+        $stepWithFurtherReading->articles()->attach($first->id, ['position' => 10]);
+        $stepWithFurtherReading->articles()->attach($furtherReading->id, [
+            'position' => 20,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        $stepBeforeGap->articles()->attach($first->id, ['position' => 10]);
+        $stepBeforeGap->articles()->attach($future->id, ['position' => 20]);
+        $stepBeforeGap->articles()->attach($afterGap->id, ['position' => 30]);
+        $stepBeforeGap->update(['pillar_article_id' => $afterGap->id]);
+
+        $furtherReadingPillar->articles()->attach($first->id, ['position' => 10]);
+        $furtherReadingPillar->articles()->attach($furtherReading->id, [
+            'position' => 20,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+        $furtherReadingPillar->update(['pillar_article_id' => $furtherReading->id]);
+
+        $eligiblePillar->articles()->attach($publicPillar->id, ['position' => 10]);
+        $eligiblePillar->update(['pillar_article_id' => $publicPillar->id]);
+
+        $response = $this->get(route('percorsi.index'));
+
+        $response->assertOk()->assertDontSee($scheduledPath->name);
+        $html = $response->getContent();
+
+        $this->assertStringContainsString('1 articolo', $this->pathCard($html, $stepWithFurtherReading));
+        $this->assertStringContainsString('1 articolo', $this->pathCard($html, $stepBeforeGap));
+        $this->assertStringNotContainsString('Si parte da:', $this->pathCard($html, $stepBeforeGap));
+        $this->assertStringNotContainsString('Si parte da:', $this->pathCard($html, $furtherReadingPillar));
+        $this->assertStringContainsString('Si parte da: '.$publicPillar->title, $this->pathCard($html, $eligiblePillar));
+    }
+
+    public function test_homepage_uses_only_public_step_prefixes_for_path_selection_and_counts(): void
+    {
+        $guided = ContentCluster::factory()->create(['name' => 'Home con tappa', 'slug' => 'home-con-tappa', 'is_active' => true, 'sort_order' => 10]);
+        $furtherReadingOnly = ContentCluster::factory()->create(['name' => 'Home solo approfondimento', 'slug' => 'home-solo-approfondimento', 'is_active' => true, 'sort_order' => 20]);
+
+        $step = $this->article('Tappa homepage', Article::STATUS_PUBLISHED, now()->subDay());
+        $furtherReading = $this->article('Approfondimento homepage', Article::STATUS_PUBLISHED, now()->subHours(3));
+
+        $guided->articles()->attach($step->id, ['position' => 10]);
+        $guided->articles()->attach($furtherReading->id, [
+            'position' => 20,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+        $furtherReadingOnly->articles()->attach($furtherReading->id, [
+            'position' => 10,
+            'role' => ContentCluster::MEMBERSHIP_ROLE_FURTHER_READING,
+        ]);
+
+        $response = $this->get(route('home'));
+
+        $response->assertOk()
+            ->assertSee($guided->name)
+            ->assertSee('1 articolo')
+            ->assertDontSee($furtherReadingOnly->name);
     }
 
     public function test_cluster_cover_uses_public_media_root_path_card_social_metadata_and_shared_viewer(): void
@@ -291,6 +373,117 @@ class ContentClusterPublicTest extends TestCase
             ->assertSee('4 articoli')
             ->assertDontSee($spazioScheduled->title)
             ->assertDontSee($vitaScheduled->title);
+    }
+
+    public function test_homepage_scans_bounded_batches_and_stops_after_two_public_paths(): void
+    {
+        Mail::fake();
+        Queue::fake();
+
+        $resolver = new class extends ContentClusterPublicSequence
+        {
+            public array $batchIds = [];
+
+            public function resolvePage(
+                \Illuminate\Database\Eloquent\Collection $clusters
+            ): Collection {
+                $this->batchIds[] = $clusters->modelKeys();
+
+                return parent::resolvePage($clusters);
+            }
+        };
+
+        $this->app->instance(
+            ContentClusterPublicSequence::class,
+            $resolver,
+        );
+
+        $hiddenFirst = $this->article(
+            'Future first step',
+            Article::STATUS_SCHEDULED,
+            now()->addDay(),
+        );
+        $afterGap = $this->article(
+            'Published after gap',
+            Article::STATUS_PUBLISHED,
+            now()->subDay(),
+        );
+
+        for ($i = 0; $i < 13; $i++) {
+            $blocked = ContentCluster::factory()->create([
+                'name' => sprintf('Blocked %02d', $i),
+                'is_active' => true,
+                'publish_at' => null,
+                'sort_order' => 0,
+            ]);
+            $blocked->articles()->attach([
+                $hiddenFirst->id => ['position' => 10],
+                $afterGap->id => ['position' => 20],
+            ]);
+        }
+
+        $step = $this->article(
+            'Eligible home step',
+            Article::STATUS_PUBLISHED,
+            now()->subDay(),
+        );
+        $expectedIds = [];
+
+        // Same priority: the name ordering must prevail over insertion order.
+        foreach (['Zulu eligible', 'Alpha eligible', 'Beta eligible'] as $name) {
+            $cluster = ContentCluster::factory()->create([
+                'name' => $name,
+                'is_active' => true,
+                'publish_at' => null,
+                'sort_order' => 1,
+            ]);
+            $cluster->articles()->attach($step->id, ['position' => 10]);
+            $expectedIds[$name] = $cluster->id;
+        }
+
+        $tail = [];
+        for ($i = 0; $i < 20; $i++) {
+            $tail[] = ContentCluster::factory()->create([
+                'name' => sprintf('Tail %02d', $i),
+                'is_active' => true,
+                'publish_at' => null,
+                'sort_order' => 2,
+            ])->id;
+        }
+
+        $response = $this->get(route('home'));
+        $response->assertOk();
+
+        $homePaths = $response->viewData('homePaths');
+
+        $this->assertSame([
+            $expectedIds['Alpha eligible'],
+            $expectedIds['Beta eligible'],
+        ], $homePaths->modelKeys());
+
+        $this->assertSame(
+            [1, 1],
+            $homePaths->pluck('published_articles_count')->all(),
+        );
+
+        $this->assertCount(2, $resolver->batchIds);
+        foreach ($resolver->batchIds as $ids) {
+            $this->assertLessThanOrEqual(10, count($ids));
+        }
+
+        $resolvedIds = array_merge(...$resolver->batchIds);
+        $this->assertNotContains($tail[19], $resolvedIds);
+    }
+
+    private function pathCard(string $html, ContentCluster $cluster): string
+    {
+        $start = strpos($html, 'data-percorso-id="'.$cluster->id.'"');
+        $this->assertNotFalse($start, 'Card Percorso non trovata.');
+
+        $end = strpos($html, '</a>', $start);
+        $this->assertNotFalse($end, 'Chiusura della card Percorso non trovata.');
+
+        return substr($html, $start, $end - $start + 4);
     }
 
     private function article(string $title, string $status, $publishedAt = null): Article

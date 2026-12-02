@@ -12,7 +12,10 @@ class ContentClusterHealth
     /** @return array<string, mixed> */
     public function evaluate(ContentCluster $cluster, ?Collection $globallyPrimaryArticleIds = null): array
     {
-        $articles = $cluster->relationLoaded('articles') ? $cluster->articles : $cluster->articles()->get();
+        $associatedArticles = $cluster->relationLoaded('articles') ? $cluster->articles : $cluster->articles()->get();
+        $articles = $associatedArticles
+            ->filter(fn (Article $article) => ($article->pivot?->role ?? ContentCluster::MEMBERSHIP_ROLE_STEP) === ContentCluster::MEMBERSHIP_ROLE_STEP)
+            ->values();
         $articleIds = $articles->pluck('id')->map(fn ($id) => (int) $id)->values();
         $globallyPrimaryArticleIds ??= $this->primaryArticleIds($articleIds);
         $now = now();
@@ -48,6 +51,7 @@ class ContentClusterHealth
             'pillar_present' => $pillar !== null,
             'pillar_public' => $pillarPublic,
             'article_count_total' => $articles->count(),
+            'associated_article_count' => $associatedArticles->count(),
             'article_count_published' => $published->count(),
             'primary_coverage' => $articles->isEmpty() ? 0 : (int) round(($primaryCount / $articles->count()) * 100),
             'ordering_valid' => $orderingValid,
@@ -68,6 +72,7 @@ class ContentClusterHealth
         return DB::table('article_content_cluster')
             ->whereIn('article_id', $articleIds->unique()->values())
             ->where('is_primary', true)
+            ->where('role', ContentCluster::MEMBERSHIP_ROLE_STEP)
             ->distinct()
             ->pluck('article_id')
             ->map(fn ($id) => (int) $id);
@@ -87,15 +92,19 @@ class ContentClusterHealth
     /** @return array<string, int> */
     public function orphanCounts(): array
     {
-        $activeMembership = fn ($query) => $query->where('content_clusters.is_active', true);
-        $primaryMembership = fn ($query) => $query->where('article_content_cluster.is_primary', true);
+        $activeStepMembership = fn ($query) => $query
+            ->where('content_clusters.is_active', true)
+            ->where('article_content_cluster.role', ContentCluster::MEMBERSHIP_ROLE_STEP);
+        $primaryStepMembership = fn ($query) => $query
+            ->where('article_content_cluster.is_primary', true)
+            ->where('article_content_cluster.role', ContentCluster::MEMBERSHIP_ROLE_STEP);
 
         return [
             'without_cluster' => Article::query()->whereDoesntHave('contentClusters')->count(),
-            'without_primary' => Article::query()->whereHas('contentClusters')->whereDoesntHave('contentClusters', $primaryMembership)->count(),
-            'inactive_only' => Article::query()->whereHas('contentClusters')->whereDoesntHave('contentClusters', $activeMembership)->count(),
-            'published_uncovered' => Article::query()->published()->whereDoesntHave('contentClusters', $activeMembership)->count(),
-            'scheduled_uncovered' => Article::query()->scheduled()->whereDoesntHave('contentClusters', $activeMembership)->count(),
+            'without_primary' => Article::query()->whereHas('contentClusters')->whereDoesntHave('contentClusters', $primaryStepMembership)->count(),
+            'inactive_only' => Article::query()->whereHas('contentClusters')->whereDoesntHave('contentClusters', $activeStepMembership)->count(),
+            'published_uncovered' => Article::query()->published()->whereDoesntHave('contentClusters', $activeStepMembership)->count(),
+            'scheduled_uncovered' => Article::query()->scheduled()->whereDoesntHave('contentClusters', $activeStepMembership)->count(),
         ];
     }
 }

@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000';
+const serverPort = new URL(baseURL).port || '8000';
+const reuseExistingServer = process.env.PLAYWRIGHT_REUSE_EXISTING_SERVER === 'false'
+    ? false
+    : !process.env.CI;
 
 export default defineConfig({
     testDir: './tests/browser',
@@ -21,9 +25,9 @@ export default defineConfig({
     },
     outputDir: 'test-results/playwright',
     webServer: {
-        command: 'php artisan serve --host=127.0.0.1 --port=8000 --no-reload',
+        command: `php artisan serve --host=127.0.0.1 --port=${serverPort} --no-reload`,
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer,
         timeout: 30_000,
     },
 });

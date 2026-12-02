@@ -37,6 +37,7 @@ class PercorsoPublicationReadinessService
         $health = $this->health->evaluate($cluster);
         $findings = collect();
         $ordered = $cluster->articles
+            ->filter(fn (Article $article) => ($article->pivot?->role ?? ContentCluster::MEMBERSHIP_ROLE_STEP) === ContentCluster::MEMBERSHIP_ROLE_STEP)
             ->sortBy(fn (Article $article) => [$article->pivot?->position ?? PHP_INT_MAX, $article->id])
             ->values();
 

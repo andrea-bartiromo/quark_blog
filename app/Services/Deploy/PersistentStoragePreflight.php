@@ -87,7 +87,7 @@ class PersistentStoragePreflight
             // Va quindi ancorato esplicitamente a $releaseRoot prima del
             // confronto.
             $normalized = str_replace('\\', '/', $value);
-            if (! str_starts_with($normalized, '/')) {
+            if (! str_starts_with($normalized, '/') && (PHP_OS_FAMILY !== 'Windows' || ! preg_match('~^[A-Za-z]:/~', $normalized))) {
                 $normalized = $releaseRoot.'/'.$normalized;
             }
             $normalized = rtrim($normalized, '/');

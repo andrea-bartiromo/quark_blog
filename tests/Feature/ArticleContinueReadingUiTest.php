@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
+use App\Models\ArticleContinuationEvent;
 use App\Models\ContentCluster;
 use App\Models\User;
+use App\Services\ArticleRelatedService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -138,6 +140,92 @@ class ArticleContinueReadingUiTest extends TestCase
         $response->assertSee('continue-reading__media', false);
         // La card e' un semplice <a>: nessuno script dedicato necessario.
         $response->assertDontSee('continue-reading.js', false);
+    }
+
+    public function test_valid_editorial_continuation_renders_an_escaped_reason_excludes_related_and_preserves_signed_analytics(): void
+    {
+        $current = $this->article('Corrente editoriale', 'fisica', now()->subDays(2));
+        $manual = $this->article('Titolo editoriale completo', 'spazio', now()->subDay());
+        $this->article('Categoria più recente', 'fisica', now());
+
+        config()->set('article-continuation', [[
+            'source_article_id' => $current->id,
+            'target_article_id' => $manual->id,
+            'reason' => 'Per collegare <em>due idee</em> senza HTML.',
+        ]]);
+
+        $response = $this->get(route('articolo', $current->slug));
+
+        $response->assertOk();
+        $response->assertSee($manual->title);
+        $response->assertSee('Per collegare &lt;em&gt;due idee&lt;/em&gt; senza HTML.', false);
+        $response->assertDontSee('<em>due idee</em>', false);
+        $response->assertSee('continue-reading__reason', false);
+        $this->assertSame($manual->id, $response->viewData('continuation')->id);
+        $this->assertFalse($response->viewData('related')->contains('id', $manual->id));
+
+        $targetUrl = $response->viewData('continuationTargetUrl');
+        $this->assertNotNull($targetUrl);
+        $this->assertStringContainsString('cd_src='.$current->id, $targetUrl);
+        $this->get($targetUrl)->assertOk();
+
+        $this->assertDatabaseHas('article_continuation_events', [
+            'event_type' => ArticleContinuationEvent::EVENT_IMPRESSION,
+            'source_article_id' => $current->id,
+            'target_article_id' => $manual->id,
+        ]);
+        $this->assertDatabaseHas('article_continuation_events', [
+            'event_type' => ArticleContinuationEvent::EVENT_SECOND_READ_START,
+            'source_article_id' => $current->id,
+            'target_article_id' => $manual->id,
+        ]);
+    }
+
+    public function test_same_category_editorial_target_is_removed_from_related_articles(): void
+    {
+        $current = $this->article('Corrente stessa categoria', 'fisica', now()->subDays(3));
+        $manual = $this->article('Destinazione editoriale stessa categoria', 'fisica', now()->subDay());
+        $otherRelated = $this->article('Altro correlato', 'fisica', now());
+
+        config()->set('article-continuation', [[
+            'source_article_id' => $current->id,
+            'target_article_id' => $manual->id,
+            'reason' => 'Collegamento editoriale nella stessa categoria.',
+        ]]);
+
+        // Senza l'esclusione esplicita del controller, la destinazione è un
+        // correlato davvero eleggibile: non stiamo coprendo un falso positivo
+        // causato dalla differenza di categoria.
+        $this->assertTrue(
+            app(ArticleRelatedService::class)->forArticle($current)->contains('id', $manual->id)
+        );
+
+        $response = $this->get(route('articolo', $current->slug));
+
+        $response->assertOk();
+        $this->assertSame($manual->id, $response->viewData('continuation')->id);
+        $this->assertSame('Collegamento editoriale nella stessa categoria.', $response->viewData('continuationReason'));
+        $this->assertFalse($response->viewData('related')->contains('id', $manual->id));
+        $this->assertTrue($response->viewData('related')->contains('id', $otherRelated->id));
+    }
+
+    public function test_reason_is_absent_when_an_editorial_association_is_not_applicable(): void
+    {
+        $current = $this->article('Corrente senza ragione', 'fisica', now()->subDay());
+        $fallback = $this->article('Fallback di categoria', 'fisica');
+
+        config()->set('article-continuation', [[
+            'source_article_id' => $current->id,
+            'target_article_id' => 999999,
+            'reason' => 'Non deve apparire.',
+        ]]);
+
+        $response = $this->get(route('articolo', $current->slug));
+
+        $response->assertOk();
+        $response->assertSee($fallback->title);
+        $response->assertDontSee('continue-reading__reason', false);
+        $response->assertDontSee('Non deve apparire.');
     }
 
     private function article(string $title, string $category, $publishedAt = null): Article

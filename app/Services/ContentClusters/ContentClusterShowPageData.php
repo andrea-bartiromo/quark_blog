@@ -4,6 +4,7 @@ namespace App\Services\ContentClusters;
 
 use App\Models\Category;
 use App\Models\ContentCluster;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * Cantiere 48 (programma "100 cantieri Kairus", dipende dai Cantieri 46-47):
@@ -33,6 +34,29 @@ class ContentClusterShowPageData
     {
         $sequence = $this->publicSequence->resolve($cluster);
         $articles = $sequence['articles'];
+        $allFurtherReading = $sequence['further_reading']->values();
+        $perPage = 6;
+        $requestedPage = filter_var(
+            request()->query('approfondimenti', 1),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]],
+        );
+        $lastPage = max(1, (int) ceil($allFurtherReading->count() / $perPage));
+        $currentPage = min($requestedPage === false ? 1 : $requestedPage, $lastPage);
+
+        $furtherReading = $allFurtherReading->forPage($currentPage, $perPage)->values();
+        $furtherReadingPagination = new LengthAwarePaginator(
+            $furtherReading,
+            $allFurtherReading->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path' => request()->url(),
+                'pageName' => 'approfondimenti',
+                'fragment' => 'further-reading-title',
+            ],
+        );
+        $furtherReadingPagination->appends(request()->except('approfondimenti'));
         $hasHiddenRemainder = $sequence['has_hidden_remainder'];
         $pillar = $articles->first(fn ($article) => $article->id === $cluster->pillar_article_id);
 
@@ -72,6 +96,8 @@ class ContentClusterShowPageData
         return [
             'cluster' => $cluster,
             'articles' => $articles,
+            'furtherReading' => $furtherReading,
+            'furtherReadingPagination' => $furtherReadingPagination,
             'pillar' => $pillar,
             'hasHiddenRemainder' => $hasHiddenRemainder,
             'canonical' => $canonical,

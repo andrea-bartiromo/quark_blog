@@ -112,7 +112,7 @@
       <tr>
         <td>
           <img class="article-thumb"
-               src="{{ asset('assets/img/'.($article->cover_image ?? 'placeholder-1.jpg')) }}"
+               src="{{ asset('assets/img/'.($article->cover_image ?? 'placeholder-1.svg')) }}"
                alt="">
         </td>
         <td class="article-title-cell" title="{{ $article->title }}">{{ Str::limit($article->title,55) }}</td>

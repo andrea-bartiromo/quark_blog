@@ -91,6 +91,80 @@ class ArticleDiscoveryAuditServiceTest extends TestCase
         $this->assertContains('NO_BODY_INCOMING_LINKS', $row['risks']);
     }
 
+    public function test_public_further_readings_count_even_after_a_guided_sequence_gap(): void
+    {
+        $first = $this->article('discovery-first-step', Article::STATUS_PUBLISHED);
+        $gap = $this->article('discovery-future-step', Article::STATUS_SCHEDULED);
+        $hidden = $this->article('discovery-step-after-gap', Article::STATUS_PUBLISHED);
+        $extra = $this->article('discovery-public-extra', Article::STATUS_PUBLISHED);
+        $futureExtra = $this->article('discovery-future-extra', Article::STATUS_SCHEDULED);
+
+        $cluster = ContentCluster::create([
+            'name' => 'Discovery Complete Path',
+            'slug' => 'discovery-complete-path',
+            'is_active' => true,
+            'lifecycle_status' => 'complete',
+            'completion_mode' => 'editorial',
+        ]);
+
+        foreach ([$first, $gap, $hidden] as $position => $article) {
+            $cluster->articles()->attach($article->id, [
+                'position' => ($position + 1) * 10,
+                'role' => 'step',
+            ]);
+        }
+
+        foreach ([$extra, $futureExtra] as $position => $article) {
+            $cluster->articles()->attach($article->id, [
+                'position' => 100 + $position * 10,
+                'role' => 'further_reading',
+            ]);
+        }
+
+        $rows = app(ArticleDiscoveryAuditService::class)->audit()->keyBy('article_id');
+
+        foreach ([$first, $extra] as $article) {
+            $this->assertSame(1, $rows[$article->id]['active_path_count']);
+            $this->assertNotContains('NO_ACTIVE_PATH', $rows[$article->id]['risks']);
+        }
+
+        $this->assertSame(0, $rows[$hidden->id]['active_path_count']);
+        $this->assertContains('NO_ACTIVE_PATH', $rows[$hidden->id]['risks']);
+        $this->assertFalse($rows->has($gap->id));
+        $this->assertFalse($rows->has($futureExtra->id));
+    }
+
+    public function test_inactive_and_future_paths_do_not_count_for_steps_or_further_readings(): void
+    {
+        $step = $this->article('discovery-unreachable-step', Article::STATUS_PUBLISHED);
+        $extra = $this->article('discovery-unreachable-extra', Article::STATUS_PUBLISHED);
+
+        foreach ([
+            ['slug' => 'discovery-inactive-path', 'is_active' => false, 'publish_at' => null],
+            ['slug' => 'discovery-future-path', 'is_active' => true, 'publish_at' => now()->addDay()],
+        ] as $attributes) {
+            $cluster = ContentCluster::create(array_merge([
+                'name' => $attributes['slug'],
+            ], $attributes));
+
+            $cluster->articles()->attach($step->id, [
+                'position' => 10,
+                'role' => 'step',
+            ]);
+            $cluster->articles()->attach($extra->id, [
+                'position' => 100,
+                'role' => 'further_reading',
+            ]);
+        }
+
+        $rows = app(ArticleDiscoveryAuditService::class)->audit()->keyBy('article_id');
+
+        foreach ([$step, $extra] as $article) {
+            $this->assertSame(0, $rows[$article->id]['active_path_count']);
+            $this->assertContains('NO_ACTIVE_PATH', $rows[$article->id]['risks']);
+        }
+    }
+
     private function article(string $slug, string $status, string $body = '<p>Body</p>', string $category = 'discovery-test'): Article
     {
         return Article::withoutEvents(fn () => Article::create([
