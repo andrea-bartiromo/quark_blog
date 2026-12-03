@@ -48,9 +48,19 @@ class SeasonalThemeController extends Controller
         return redirect()->route('admin.seasonal-themes.index')->with('success', 'Tema disabilitato manualmente in modo persistente.');
     }
 
-    public function preview(SeasonalTheme $seasonalTheme): RedirectResponse
+    public function preview(Request $request, SeasonalTheme $seasonalTheme): RedirectResponse
     {
-        return redirect()->route('home', ['seasonal_theme_preview' => $seasonalTheme->id])
+        $request->session()->put(SeasonalThemeResolver::PREVIEW_SESSION_KEY, $seasonalTheme->id);
+
+        return redirect()->route('home')
+            ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    public function endPreview(Request $request): RedirectResponse
+    {
+        $request->session()->forget(SeasonalThemeResolver::PREVIEW_SESSION_KEY);
+
+        return redirect()->route('home')
             ->header('Cache-Control', 'private, no-store, max-age=0');
     }
 

@@ -13,6 +13,14 @@
 @include('components.header')
 @include('components.ticker')
 @include('components.category-bar')
+@include('components.seasonal.christmas-editorial-band', ['seasonalTheme' => $seasonalTheme])
+@if($seasonalTheme['preview'] ?? false)
+<form class="seasonal-theme-preview-control" action="{{ route('admin.seasonal-themes.preview.end') }}" method="POST">
+  @csrf
+  <span>Anteprima editoriale</span>
+  <button type="submit">Esci dall’anteprima</button>
+</form>
+@endif
 @include('components.newsletter-alert')
 
 <main id="main-content" tabindex="-1">
