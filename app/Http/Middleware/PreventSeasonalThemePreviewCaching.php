@@ -26,7 +26,7 @@ class PreventSeasonalThemePreviewCaching
         return $request->user()?->isEditor()
             && (
                 $request->query('seasonal_theme_preview')
-                || $request->session()->has(SeasonalThemeResolver::PREVIEW_SESSION_KEY)
+                || ($request->hasSession() && $request->session()->has(SeasonalThemeResolver::PREVIEW_SESSION_KEY))
             );
     }
 }
