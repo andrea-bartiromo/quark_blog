@@ -1897,11 +1897,11 @@ html.kairus-study-mode .kairus-article-body p {
   margin-bottom: clamp(2.5rem, 5vw, 4rem);
 }
 
-.kairus-category-pagination .pagination {
+.kairus-category-pagination [class~="pagination"] {
   gap: 1rem;
 }
 
-.kairus-category-pagination a.pagination__item {
+.kairus-category-pagination a[class~="pagination__item"] {
   min-width: 3rem;
   height: 3rem;
   border-color: var(--kairus-teal, #0e7c66);
@@ -1912,14 +1912,14 @@ html.kairus-study-mode .kairus-article-body p {
   text-decoration: none;
 }
 
-.kairus-category-pagination a.pagination__item:hover,
-.kairus-category-pagination a.pagination__item:focus-visible {
+.kairus-category-pagination a[class~="pagination__item"]:hover,
+.kairus-category-pagination a[class~="pagination__item"]:focus-visible {
   background: var(--kairus-teal-deep, #0a5e4d);
   border-color: var(--kairus-teal-deep, #0a5e4d);
   color: #fff;
 }
 
-.kairus-category-pagination a.pagination__item:focus-visible {
+.kairus-category-pagination a[class~="pagination__item"]:focus-visible {
   outline: 3px solid var(--kairus-teal, #0e7c66);
   outline-offset: 4px;
 }
@@ -1930,17 +1930,17 @@ html.kairus-study-mode .kairus-article-body p {
 
 /* Author archive: stacked cards on mobile */
 @media (max-width: 600px) {
-  .public-page--author .public-result-card {
+  [class~="public-page--author"] [class~="public-result-card"] {
     grid-template-columns: minmax(0, 1fr);
     gap: .75rem;
   }
 
-  .public-page--author .public-result-card__media {
+  [class~="public-page--author"] [class~="public-result-card__media"] {
     min-height: 0;
     aspect-ratio: 16 / 9;
   }
 
-  .public-page--author .public-result-card__body {
+  [class~="public-page--author"] [class~="public-result-card__body"] {
     padding: .25rem .5rem .75rem;
   }
 }
