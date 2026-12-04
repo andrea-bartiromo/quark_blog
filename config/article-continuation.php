@@ -20,4 +20,10 @@
 |
 */
 
-return [];
+return [
+    [
+        'source_article_id' => 34,
+        'target_article_id' => 33,
+        'reason' => 'Per capire che cosa c’è dietro l’IA generativa, scopri come un modello linguistico genera testo a partire da una richiesta.',
+    ],
+];
