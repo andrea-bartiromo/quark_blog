@@ -1378,6 +1378,26 @@
   background: rgba(238, 243, 238, .35);
 }
 
+/* A 390px i metadati dell'hero possono andare su più righe: i separatori
+   verticali, legati all'ordine nel markup e non alla riga visiva, possono
+   quindi aprire una riga. Solo nell'hero e solo su mobile lasciamo spazio
+   tra gli item senza usare separatori; il componente condiviso resta intatto. */
+@media (max-width: 480px) {
+  [class~="article-premium__hero"] .kairus-article-meta {
+    gap: var(--kairus-space-2xs) var(--kairus-space-sm);
+  }
+
+  [class~="article-premium__hero"] .kairus-article-meta__item,
+  [class~="article-premium__hero"] .kairus-article-hero__views {
+    padding-left: 0;
+  }
+
+  [class~="article-premium__hero"] .kairus-article-meta__item:not(:first-child)::before,
+  [class~="article-premium__hero"] .kairus-article-hero__views::before {
+    content: none;
+  }
+}
+
 /* ---- Colonna di lettura e tipografia del corpo (Prompt 114-119) ---------
    .article-premium__body p/h2/blockquote/img/a hanno già CSS legacy
    completo (public-premium.css) — non ridefiniti qui, resterebbero
