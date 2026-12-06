@@ -8,8 +8,11 @@ use App\Models\Category;
 use App\Models\ContentCluster;
 use App\Models\Newsletter;
 use App\Models\User;
+use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use ReflectionMethod;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Mail;
+use Mockery;
 use Tests\TestCase;
 
 /**
@@ -206,18 +209,36 @@ class CategorySourceDbFirstTest extends TestCase
     {
         $this->newCategory();
         $author = $this->author();
-        $article = $this->publishedArticle($author, 'nuova-sezione', ['title' => 'Articolo per la newsletter']);
-
-        $subscriber = Newsletter::create([
-            'email' => 'lettore@example.com',
-            'confirmed' => true,
+        $this->publishedArticle($author, 'nuova-sezione', ['title' => 'Articolo per la newsletter']);
+        config([
+            'newsletter.weekly_send.enabled' => true,
+            'cache.default' => 'array',
         ]);
 
-        $job = new SendNewsletterJob($subscriber);
-        $method = new ReflectionMethod(SendNewsletterJob::class, 'buildHtml');
-        $method->setAccessible(true);
+        $subscriber = Newsletter::create([
+            'email' => 'lettore@example.test',
+            'confirmed' => true,
+            'unsubscribe_token' => 'newsletter-category-test-token',
+        ]);
 
-        $html = $method->invoke($job, collect([$article]), '', $subscriber);
+        $job = new SendNewsletterJob(
+            $subscriber,
+            now()->startOfWeek()->format('Y-m-d').':'.$subscriber->id,
+            app(WeeklyNewsletterEdition::class)->build(),
+        );
+        $html = '';
+
+        Mail::shouldReceive('send')->once()->andReturnUsing(function ($view, $data, $callback) use (&$html, $subscriber) {
+            $message = Mockery::mock(Message::class);
+            $message->shouldReceive('to')->with($subscriber->email)->once()->andReturnSelf();
+            $message->shouldReceive('subject')->once()->andReturnSelf();
+            $message->shouldReceive('html')->once()->andReturnUsing(function ($value) use (&$html) {
+                $html = $value;
+            });
+            $callback($message);
+        });
+
+        $job->handle();
 
         $this->assertStringContainsString('Nuova Sezione', $html);
         $this->assertStringNotContainsString('>nuova-sezione<', $html);
