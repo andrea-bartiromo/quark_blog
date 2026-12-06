@@ -119,6 +119,7 @@
       $isSocialDistribution = request()->routeIs('admin.social-distribution*');
       $isContentDistributionDrafts = request()->routeIs('admin.content-distribution-drafts*');
       $isStats         = request()->routeIs('admin.stats*');
+      $isAnalysisMaintenanceQueue = request()->routeIs('admin.analysis-maintenance-queue');
       $isSearchOpportunities = request()->routeIs('admin.search-opportunities*');
       $isSearchConsoleBaselineReport = request()->routeIs('admin.search-console-baseline-report*');
       $isSearchConsoleCoverage = request()->routeIs('admin.search-console-coverage*');
@@ -156,7 +157,7 @@
                           || $isNewsletter || $isNewsletterPrev;
       $strumentiOpen = $isTuring || $isSuggestions || $isSocialDistribution || $isContentDistributionDrafts;
       $monetizzazioneOpen = $isAds;
-      $analisiOpen = $isStats || $isSearchOpportunities || $isSearchConsoleBaselineReport || $isSearchConsoleCoverage || $isEditorialOpportunityDecisions || $isSearchCannibalization || $isOrganicDiscoveryOperationalReport || $isTopicalAuthority || $isSecondRead || $isEditorialOperations || $isScheduledPublicationsReport || $isEditorialQuality || $isPublicHealth || $isInternalLinkAudit || $isArticleDiscoveryAudit || $isOrganicDiscoveryReadiness;
+      $analisiOpen = $isAnalysisMaintenanceQueue || $isStats || $isSearchOpportunities || $isSearchConsoleBaselineReport || $isSearchConsoleCoverage || $isEditorialOpportunityDecisions || $isSearchCannibalization || $isOrganicDiscoveryOperationalReport || $isTopicalAuthority || $isSecondRead || $isEditorialOperations || $isScheduledPublicationsReport || $isEditorialQuality || $isPublicHealth || $isInternalLinkAudit || $isArticleDiscoveryAudit || $isOrganicDiscoveryReadiness;
       $sistemaOpen = $isActivity || $isReleaseRegistry || $isFeatureFlags;
     @endphp
 
@@ -214,6 +215,7 @@
       </x-admin.nav-group>
 
       <x-admin.nav-group label="Analisi" :open="$analisiOpen">
+        <x-admin.nav-link :route="route('admin.analysis-maintenance-queue')" :active="$isAnalysisMaintenanceQueue" icon="🧰">Coda manutenzione</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.editorial-operations')" :active="$isEditorialOperations" icon="🧮">Operazioni editoriali</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.scheduled-publications-report')" :active="$isScheduledPublicationsReport" icon="🗓️">Pubblicazioni programmate</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.editorial-quality')" :active="$isEditorialQuality" icon="🩺">Qualità editoriale</x-admin.nav-link>

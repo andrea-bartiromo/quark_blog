@@ -61,6 +61,7 @@ class PublicHealthDashboardController extends Controller
             'domain' => ['required', 'string', 'in:'.implode(',', PublicHealthDashboardService::REAL_DOMAIN_KEYS)],
             'finding_key' => ['required', 'string', 'max:600'],
             'status' => ['required', 'string', 'in:'.implode(',', array_keys(AuditFindingStatus::statusOptions()))],
+            'reason' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $this->findingStatuses->setStatus(
@@ -68,6 +69,7 @@ class PublicHealthDashboardController extends Controller
             $validated['finding_key'],
             $validated['status'],
             $request->user(),
+            filled($validated['reason'] ?? null) ? $validated['reason'] : null,
         );
 
         return back()->with('status', 'Stato aggiornato.');
