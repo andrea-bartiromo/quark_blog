@@ -77,6 +77,10 @@
     @endforeach
   @endif
 
+  @if($timeDilationSimulatorEnabled ?? false)
+    @include('components.article.time-dilation-simulator')
+  @endif
+
   {{-- Legacy text after the delimiter remains escaped. Dedicated references
        are reconciled separately by ArticleSourcesPresentation. --}}
   @if($sources)

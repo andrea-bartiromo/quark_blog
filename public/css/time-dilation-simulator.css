@@ -1,0 +1,31 @@
+.time-dilation-simulator {
+  margin-block: 2rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--kairus-line, #b5c7bf);
+  border-radius: var(--kairus-radius-md, 1rem);
+  background: var(--kairus-surface-raised, #fff);
+  color: var(--kairus-ink, #172e29);
+}
+
+.time-dilation-simulator [hidden] { display: none !important; }
+.time-dilation-simulator label,
+.time-dilation-simulator output { display: block; font-weight: 700; }
+.time-dilation-simulator input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-block: .5rem;
+  accent-color: var(--kairus-teal-deep, #07584a);
+}
+.time-dilation-simulator input[type="range"]:focus-visible {
+  outline: 3px solid var(--kairus-teal-deep, #07584a);
+  outline-offset: 3px;
+}
+.time-dilation-simulator__table { max-width: 100%; overflow-x: auto; }
+.time-dilation-simulator table { width: 100%; border-collapse: collapse; }
+.time-dilation-simulator th,
+.time-dilation-simulator td {
+  padding: .5rem;
+  border-bottom: 1px solid var(--kairus-line, #b5c7bf);
+  text-align: left;
+}

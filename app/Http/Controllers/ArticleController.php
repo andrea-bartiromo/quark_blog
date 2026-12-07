@@ -234,6 +234,8 @@ class ArticleController extends Controller
         return view('articolo', [
             'article' => $article,
             'microwaveParticipationEnabled' => $microwaveParticipationEnabled,
+            'timeDilationSimulatorEnabled' => $article->id === 35
+                && config('participation.time_dilation_simulator.enabled') === true,
 
             // Correlati multi-categoria: condivide almeno una categoria
             // principale o secondaria con l'articolo corrente. Le tappe
