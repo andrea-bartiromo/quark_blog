@@ -15,4 +15,7 @@ return [
             'Da dove arrivano le microonde.',
         ],
     ],
+    'time_dilation_simulator' => [
+        'enabled' => env('KAIRUS_TIME_DILATION_SIMULATOR_ENABLED', false),
+    ],
 ];

@@ -19,6 +19,9 @@
 @if($microwaveParticipationEnabled ?? false)
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/microwave-participation-pilot.css') }}">
 @endif
+@if($timeDilationSimulatorEnabled ?? false)
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/time-dilation-simulator.css') }}">
+@endif
 @if($pathNavigation)
 <meta name="path-continuation-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}">
 <noscript><link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}"></noscript>
@@ -185,5 +188,8 @@
     @include('partials.study-mode-script')
     @if($microwaveParticipationEnabled ?? false)
         @include('articles.partials.microwave-participation-pilot-script')
+    @endif
+    @if($timeDilationSimulatorEnabled ?? false)
+        <script defer src="{{ \App\Support\VersionedAsset::url('js/time-dilation-simulator.js') }}"></script>
     @endif
 @endpush
