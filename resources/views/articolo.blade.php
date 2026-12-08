@@ -105,7 +105,8 @@
     $sources = isset($bodyParts[1]) ? trim($bodyParts[1]) : null;
     $isHtml = strip_tags($mainBody) !== $mainBody;
     $relatedItems = collect($related ?? []);
-    $toc = $isHtml ? app(\App\Services\TableOfContentsService::class)->build($mainBody) : ['html' => $mainBody, 'items' => []];
+    $tableOfContents = app(\App\Services\TableOfContentsService::class);
+    $toc = $isHtml ? $tableOfContents->build($mainBody) : ['html' => $mainBody, 'items' => []];
     $articleBodyImageService = app(\App\Services\ArticleBodyImageService::class);
     $mainBodyWithTocIds = $isHtml ? $articleBodyImageService->applyLazyLoading($toc['html']) : $toc['html'];
     // Cantiere 97 (100 cantieri Kairus) — secondo passaggio DOM separato,
@@ -139,6 +140,19 @@
             $mainBodyWithTocIds,
             view('components.article.microwave-participation-pilot')->render(),
         );
+    }
+
+    $timeDilationSimulatorInBody = false;
+    if (($timeDilationSimulatorEnabled ?? false) && $isHtml) {
+        $bodyWithSimulator = $tableOfContents->insertBeforeHeading(
+            $mainBodyWithTocIds,
+            'ma-allora-ognuno-vede-rallentare-lorologio-dellaltro',
+            view('components.article.time-dilation-simulator')->render(),
+        );
+        if ($bodyWithSimulator !== null) {
+            $mainBodyWithTocIds = $bodyWithSimulator;
+            $timeDilationSimulatorInBody = true;
+        }
     }
 @endphp
 

@@ -77,7 +77,7 @@
     @endforeach
   @endif
 
-  @if($timeDilationSimulatorEnabled ?? false)
+  @if(($timeDilationSimulatorEnabled ?? false) && ! ($timeDilationSimulatorInBody ?? false))
     @include('components.article.time-dilation-simulator')
   @endif
 
