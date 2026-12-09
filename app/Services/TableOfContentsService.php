@@ -23,43 +23,13 @@ class TableOfContentsService
      */
     public function build(string $html): array
     {
-        $trimmed = trim($html);
-
-        if ($trimmed === '') {
+        $root = $this->parseFragment($html);
+        if ($root === null) {
             return ['html' => $html, 'items' => []];
         }
 
-        libxml_use_internal_errors(true);
-        $dom = new DOMDocument('1.0', 'UTF-8');
-        $dom->loadHTML(
-            '<?xml encoding="UTF-8"><div id="__toc_root__">'.$trimmed.'</div>',
-            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
-        );
-        libxml_clear_errors();
-
+        $dom = $root->ownerDocument;
         $xpath = new DOMXPath($dom);
-        $root = $xpath->query('//div[@id="__toc_root__"]')->item(0);
-
-        // Trovato in review (Codex, su un servizio gemello che condivide
-        // esattamente questo pattern): un tag di chiusura senza apertura
-        // nel corpo salvato (es. un "</div>" residuo, tollerato dai
-        // browser al momento del salvataggio) puo' essere interpretato dal
-        // parser HTML come chiusura ANTICIPATA di questo wrapper
-        // sintetico — tutto cio' che segue nel frammento finisce fuori da
-        // $root, come fratello successivo nel documento, non piu' come suo
-        // discendente. innerHtml() lo perderebbe in silenzio, troncando
-        // l'articolo pubblicato (testo, heading successivi ED eventuali
-        // immagini). Riprodotto empiricamente: un "</div>" a meta' corpo
-        // faceva sparire tutto il testo successivo dal rendering. Se il
-        // wrapper non e' rimasto l'unico nodo di primo livello del
-        // documento sintetico, il parsing e' compromesso: meglio
-        // restituire l'HTML originale invariato (nessun id assegnato
-        // quella volta, TOC assente) che rischiare di troncare un
-        // articolo pubblicato.
-        if ($root === null || $root->nextSibling !== null) {
-            return ['html' => $html, 'items' => []];
-        }
-
         $headings = $xpath->query('.//h2 | .//h3', $root);
 
         if ($headings === false || $headings->length === 0) {
@@ -104,6 +74,73 @@ class TableOfContentsService
             // utili per link diretti/SEO anche con un solo titolo.
             'items' => count($flat) >= 2 ? $this->nest($flat) : [],
         ];
+    }
+
+    /**
+     * Insert a rendered view before the unique heading with an existing TOC ID.
+     * A missing or ambiguous anchor leaves placement to the caller.
+     */
+    public function insertBeforeHeading(string $html, string $headingId, string $fragment): ?string
+    {
+        $root = $this->parseFragment($html);
+        if ($root === null) {
+            return null;
+        }
+
+        $dom = $root->ownerDocument;
+        $xpath = new DOMXPath($dom);
+        $heading = null;
+        foreach ($xpath->query('.//*[@id]', $root) as $element) {
+            if ($element->getAttribute('id') !== $headingId) {
+                continue;
+            }
+
+            if ($heading !== null || ! in_array($element->nodeName, ['h2', 'h3'], true)) {
+                return null;
+            }
+
+            $heading = $element;
+        }
+
+        if ($heading === null) {
+            return null;
+        }
+
+        $fragmentRoot = $this->parseFragment($fragment);
+        if ($fragmentRoot === null) {
+            return null;
+        }
+
+        foreach ($fragmentRoot->childNodes as $child) {
+            $heading->parentNode->insertBefore($dom->importNode($child, true), $heading);
+        }
+
+        return $this->innerHtml($dom, $root);
+    }
+
+    private function parseFragment(string $html): ?DOMElement
+    {
+        $trimmed = trim($html);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $previousErrors = libxml_use_internal_errors(true);
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $dom->loadHTML(
+            '<?xml encoding="UTF-8"><div id="__toc_root__">'.$trimmed.'</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousErrors);
+
+        $root = $dom->documentElement;
+
+        // A stray closing div can move the rest of the article outside the
+        // wrapper. Avoid serializing a partial article in that case.
+        return $root && $root->getAttribute('id') === '__toc_root__' && $root->nextSibling === null
+            ? $root
+            : null;
     }
 
     private function innerHtml(DOMDocument $dom, \DOMNode $root): string
