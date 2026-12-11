@@ -221,10 +221,13 @@ class CategorySourceDbFirstTest extends TestCase
             'unsubscribe_token' => 'newsletter-category-test-token',
         ]);
 
+        $edition = app(WeeklyNewsletterEdition::class)->build();
+        app(\App\Services\WeeklyNewsletterDelivery::class)->freeze($edition, [$subscriber->id]);
+
         $job = new SendNewsletterJob(
             $subscriber,
             now()->startOfWeek()->format('Y-m-d').':'.$subscriber->id,
-            app(WeeklyNewsletterEdition::class)->build(),
+            $edition,
         );
         $html = '';
 
