@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -12,7 +13,8 @@ class NewsletterPreviewController extends Controller
     public function preview()
     {
         $service = app(WeeklyNewsletterEdition::class);
-        $edition = $service->build();
+        $week = now()->startOfWeek()->format('Y-m-d');
+        $edition = app(WeeklyNewsletterDelivery::class)->edition($week) ?? $service->build();
         $articles = $service->articles($edition);
         $editionHash = $service->fingerprint($edition);
 

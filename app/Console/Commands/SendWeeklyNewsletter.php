@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\SendNewsletterJob;
 use App\Models\Newsletter;
+use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Console\Command;
 
@@ -43,23 +44,22 @@ class SendWeeklyNewsletter extends Command
         }
 
         $editionService = app(WeeklyNewsletterEdition::class);
-        $edition = $editionService->build();
+        $delivery = app(WeeklyNewsletterDelivery::class);
+        $weekKey = now()->startOfWeek()->format('Y-m-d');
+        $frozen = $delivery->edition($weekKey);
+        $edition = $frozen ?? $editionService->build();
         $articles = $editionService->articles($edition);
         $fingerprint = $editionService->fingerprint($edition);
 
-        if ($articles->isEmpty()) {
+        if (! $editionService->isValid($edition)) {
             $this->error('Nessun articolo disponibile.');
 
             return 1;
         }
 
-        $subscribers = Newsletter::where('confirmed', true)->get();
-
-        if ($subscribers->isEmpty()) {
-            $this->warn('Nessun iscritto.');
-
-            return 0;
-        }
+        $subscribers = Newsletter::where('confirmed', true)
+            ->when($frozen !== null, fn ($query) => $query->whereIn('id', $delivery->pendingSubscribers($weekKey)))
+            ->get();
 
         if ($dryRun) {
             $this->warn('-- DRY RUN --');
@@ -69,6 +69,7 @@ class SendWeeklyNewsletter extends Command
                 $article->id, $article->title, $article->selection_reason,
             ])->all());
             $this->info('Impronta edizione: '.$fingerprint);
+            $this->info('Esiti da verificare: '.$delivery->uncertainCount($weekKey));
 
             return 0;
         }
@@ -81,10 +82,27 @@ class SendWeeklyNewsletter extends Command
             return self::FAILURE;
         }
 
-        $queued = 0;
-        $weekKey = now()->startOfWeek()->format('Y-m-d');
+        if ($frozen === null && $subscribers->isEmpty()) {
+            $this->warn('Nessun iscritto.');
 
+            return self::SUCCESS;
+        }
+
+        $edition = $frozen ?? $delivery->freeze($edition, $subscribers->modelKeys());
+
+        if (! hash_equals($editionService->fingerprint($edition), $approvedFingerprint)) {
+            $this->error('Per questa settimana è già stata approvata un’altra edizione.');
+
+            return self::FAILURE;
+        }
+
+        $pending = array_fill_keys($delivery->pendingSubscribers($weekKey), true);
+        $queued = 0;
         foreach ($subscribers as $subscriber) {
+            if (! isset($pending[$subscriber->id])) {
+                continue;
+            }
+
             $deliveryKey = $weekKey.':'.$subscriber->id;
 
             // Dispatch del job asincrono con identità stabile per subscriber/settimana.
@@ -94,6 +112,7 @@ class SendWeeklyNewsletter extends Command
         }
 
         $this->info("Newsletter aggiunte alla queue: {$queued}");
+        $this->info('Esiti da verificare: '.$delivery->uncertainCount($weekKey));
 
         return 0;
     }

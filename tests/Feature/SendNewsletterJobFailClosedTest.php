@@ -6,6 +6,7 @@ use App\Jobs\SendNewsletterJob;
 use App\Models\Article;
 use App\Models\Newsletter;
 use App\Models\User;
+use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Message;
@@ -192,10 +193,13 @@ class SendNewsletterJobFailClosedTest extends TestCase
         ]);
         $this->publishedArticle('Titolo approvato');
 
+        $edition = app(WeeklyNewsletterEdition::class)->build();
+        app(WeeklyNewsletterDelivery::class)->freeze($edition, Newsletter::where('confirmed', true)->pluck('id')->all());
+
         return new SendNewsletterJob(
             $subscriber,
             now()->startOfWeek()->format('Y-m-d').':'.$subscriber->id,
-            app(WeeklyNewsletterEdition::class)->build(),
+            $edition,
         );
     }
 

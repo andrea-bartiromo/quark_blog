@@ -7,6 +7,7 @@ use App\Jobs\SendNewsletterJob;
 use App\Models\Article;
 use App\Models\Newsletter;
 use App\Models\User;
+use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -46,34 +47,28 @@ class SendWeeklyNewsletterTest extends TestCase
 
         $deliveryKey = $this->deliveryKeyFor($subscriber);
 
-        Mail::shouldReceive('send')->once()->andReturnNull();
+        Mail::shouldReceive('send')->once()->andReturn(\Mockery::mock(\Illuminate\Mail\SentMessage::class));
 
         $this->jobFor($subscriber, $deliveryKey)->handle();
         $this->jobFor($subscriber, $deliveryKey)->handle();
     }
 
-    public function test_mail_failure_releases_the_claim_so_a_retry_can_send(): void
+    public function test_uncertain_transport_failure_is_never_retried_after_cache_clear(): void
     {
         $subscriber = $this->confirmedSubscriber('retry@example.com');
         $this->publishedArticle();
+        $job = $this->jobFor($subscriber);
 
-        $deliveryKey = $this->deliveryKeyFor($subscriber);
-        $cacheKey = 'newsletter:delivery:'.$deliveryKey;
+        Mail::shouldReceive('send')->once()->andThrow(new RuntimeException('provider outcome unknown'));
 
-        Mail::shouldReceive('send')->once()->andThrow(new RuntimeException('provider unreachable'));
+        $job->handle();
+        Cache::flush();
+        $job->handle();
 
-        try {
-            $this->jobFor($subscriber, $deliveryKey)->handle();
-            $this->fail('Expected exception was not thrown.');
-        } catch (RuntimeException $e) {
-            $this->assertSame('provider unreachable', $e->getMessage());
-        }
-
-        // Stato coerente subito dopo il fallimento: nessuna claim residua.
-        $this->assertFalse(Cache::has($cacheKey));
-
-        Mail::shouldReceive('send')->once()->andReturnNull();
-        $this->jobFor($subscriber, $deliveryKey)->handle();
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', [
+            'subscriber_id' => $subscriber->id,
+            'status' => 'uncertain',
+        ]);
     }
 
     public function test_mail_failure_log_never_contains_recipient_or_provider_payload(): void
@@ -96,12 +91,7 @@ class SendWeeklyNewsletterTest extends TestCase
         });
         Mail::shouldReceive('send')->once()->andThrow(new RuntimeException($providerPayload));
 
-        try {
-            $this->jobFor($subscriber)->handle();
-            $this->fail('Expected exception was not thrown.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame($providerPayload, $exception->getMessage());
-        }
+        $this->jobFor($subscriber)->handle();
     }
 
     public function test_no_articles_releases_the_claim_without_sending(): void
@@ -122,7 +112,7 @@ class SendWeeklyNewsletterTest extends TestCase
         $subscriber = $this->confirmedSubscriber('weekly@example.com');
         $this->publishedArticle();
 
-        Mail::shouldReceive('send')->twice()->andReturnNull();
+        Mail::shouldReceive('send')->twice()->andReturn(\Mockery::mock(\Illuminate\Mail\SentMessage::class));
 
         $this->jobFor($subscriber)->handle();
         $this->travel(7)->days();
@@ -135,7 +125,7 @@ class SendWeeklyNewsletterTest extends TestCase
         $second = $this->confirmedSubscriber('second@example.com');
         $this->publishedArticle();
 
-        Mail::shouldReceive('send')->twice()->andReturnNull();
+        Mail::shouldReceive('send')->twice()->andReturn(\Mockery::mock(\Illuminate\Mail\SentMessage::class));
 
         $this->jobFor($first)->handle();
         $this->jobFor($second)->handle();
@@ -266,6 +256,50 @@ class SendWeeklyNewsletterTest extends TestCase
         Bus::assertNotDispatched(SendNewsletterJob::class);
     }
 
+    public function test_partial_delivery_resumes_the_original_weekly_edition_after_cache_clear(): void
+    {
+        $first = $this->confirmedSubscriber('first-partial@example.test');
+        $second = $this->confirmedSubscriber('second-partial@example.test');
+        $article = $this->publishedArticle();
+        $service = app(WeeklyNewsletterEdition::class);
+        $edition = $service->build();
+        $approvedHash = $service->fingerprint($edition);
+
+        Bus::fake();
+        Mail::shouldReceive('send')->twice()->andReturn(\Mockery::mock(\Illuminate\Mail\SentMessage::class));
+
+        $this->assertSame(SymfonyCommand::SUCCESS, $this->commandTester()->execute([
+            '--confirm' => true,
+            '--edition' => $approvedHash,
+        ]));
+        Bus::assertDispatchedTimes(SendNewsletterJob::class, 2);
+        Bus::dispatched(SendNewsletterJob::class, fn ($job) => $job->subscriber->is($first))
+            ->sole()->handle();
+
+        $article->updateQuietly(['title' => 'Edizione alternativa della stessa settimana']);
+        $changedHash = $service->fingerprint($service->build());
+        $this->assertNotSame($approvedHash, $changedHash);
+        Cache::flush();
+
+        Bus::fake();
+        $this->assertSame(SymfonyCommand::FAILURE, $this->commandTester()->execute([
+            '--confirm' => true,
+            '--edition' => $changedHash,
+        ]));
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+
+        $this->assertSame(SymfonyCommand::SUCCESS, $this->commandTester()->execute([
+            '--confirm' => true,
+            '--edition' => $approvedHash,
+        ]));
+
+        Bus::assertDispatchedTimes(SendNewsletterJob::class, 1);
+        $resumed = Bus::dispatched(SendNewsletterJob::class)->sole();
+        $this->assertTrue($resumed->subscriber->is($second));
+        $this->assertSame($edition, $resumed->edition);
+        $resumed->handle();
+    }
+
     private function deliveryKeyFor(Newsletter $subscriber): string
     {
         return now()->startOfWeek()->format('Y-m-d').':'.$subscriber->id;
@@ -273,10 +307,13 @@ class SendWeeklyNewsletterTest extends TestCase
 
     private function jobFor(Newsletter $subscriber, ?string $key = null): SendNewsletterJob
     {
+        $edition = app(WeeklyNewsletterEdition::class)->build();
+        app(WeeklyNewsletterDelivery::class)->freeze($edition, Newsletter::where('confirmed', true)->pluck('id')->all());
+
         return new SendNewsletterJob(
             $subscriber,
             $key ?? $this->deliveryKeyFor($subscriber),
-            app(WeeklyNewsletterEdition::class)->build(),
+            $edition,
         );
     }
 

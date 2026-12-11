@@ -4,13 +4,13 @@ namespace App\Jobs;
 
 use App\Models\Article;
 use App\Models\Newsletter;
+use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -30,23 +30,6 @@ class SendNewsletterJob implements ShouldQueue
         $this->edition = $edition;
     }
 
-    /**
-     * Perché Cache::add() e non il ledger CommunicationDelivery: quel
-     * ledger vincola subscriber_id a una foreign key NOT NULL su
-     * comm_subscribers, popolata da `newsletter` (questa tabella, la
-     * fonte reale dei destinatari qui) solo tramite una copia manuale
-     * one-shot (communication:migrate-subscribers) — non c'è alcuna
-     * sincronizzazione continua tra le due tabelle. Instradare la
-     * consegna sul ledger avrebbe richiesto o inventare al volo righe
-     * comm_subscribers per iscritti `newsletter` non ancora migrati
-     * (una scrittura collaterale mai richiesta, fuori scope) o escludere
-     * dall'invio chi non è stato migrato (una modifica reale ai
-     * destinatari, esplicitamente vietata). Cache::add() resta quindi la
-     * primitiva corretta finché i destinatari della newsletter restano
-     * il modello `Newsletter`: è un'operazione atomica reale sia sul
-     * driver 'database' (insertOrIgnore contro la PRIMARY KEY di
-     * `cache`) sia su 'file' (flock esclusivo), non un check-then-act.
-     */
     public function handle(): void
     {
         // Backstop fail-closed: il gate al comando/alla UI impedisce nuove
@@ -60,6 +43,13 @@ class SendNewsletterJob implements ShouldQueue
         }
 
         if (! app(WeeklyNewsletterEdition::class)->isValid($this->edition)) {
+            return;
+        }
+
+        $week = $this->edition['week'];
+        $delivery = app(WeeklyNewsletterDelivery::class);
+
+        if ($delivery->edition($week) !== $this->edition) {
             return;
         }
 
@@ -84,14 +74,14 @@ class SendNewsletterJob implements ShouldQueue
         $this->subscriber = $subscriber;
         $intro = $this->generateIntro($articles);
         $html = $this->buildHtml($articles, $intro, $subscriber);
-        $cacheKey = 'newsletter:delivery:'.$this->deliveryKey;
 
-        if (! Cache::add($cacheKey, true, now()->addDays(14))) {
+        // Leave the durable claim in place if the worker dies or transport acceptance is unclear.
+        if (! $delivery->claim($week, $subscriber->id)) {
             return;
         }
 
         try {
-            Mail::send([], [], function ($message) use ($html) {
+            $sent = Mail::send([], [], function ($message) use ($html) {
                 $unsubUrl = route('newsletter.unsubscribe', [
                     'token' => $this->subscriber->unsubscribe_token,
                 ]);
@@ -114,10 +104,6 @@ class SendNewsletterJob implements ShouldQueue
                     ->html($fullHtml);
             });
         } catch (\Throwable $e) {
-            if ($cacheKey) {
-                Cache::forget($cacheKey);
-            }
-
             // Il log operativo non deve diventare una copia del payload del
             // provider: email, token, header e messaggi arbitrari possono
             // contenere dati personali o segreti. Manteniamo solo riferimenti
@@ -127,7 +113,11 @@ class SendNewsletterJob implements ShouldQueue
                 'error_class' => class_basename($e),
             ]);
 
-            throw $e;
+            return;
+        }
+
+        if ($sent !== null) {
+            $delivery->markAccepted($week, $subscriber->id);
         }
     }
 
