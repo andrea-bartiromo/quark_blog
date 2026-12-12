@@ -111,7 +111,7 @@ jobs:
         run: |
           php artisan db:show --database=mariadb
           php artisan migrate:fresh --force
-          php artisan test tests/Unit/Communication tests/Feature/Communication tests/Feature/Admin/Communication
+          php artisan test tests/Unit/Communication tests/Feature/Communication tests/Feature/Admin/Communication tests/Feature/Console/ScheduledWeeklyNewsletterTest.php
       - name: Incremental migration from a populated pre-existing schema
         run: |
           set -eu

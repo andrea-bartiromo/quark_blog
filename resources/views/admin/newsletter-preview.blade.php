@@ -11,7 +11,9 @@
       ← Iscritti
     </a>
 
-    @if(config('newsletter.weekly_send.enabled', false))
+    @if($reserved)
+      <span>Edizione riservata alla programmazione</span>
+    @elseif(config('newsletter.weekly_send.enabled', false))
       <form method="POST"
             action="{{ route('admin.newsletter.send-now') }}"
             onsubmit="return confirm('Inviare la newsletter ora a tutti gli iscritti confermati? Questa azione è reale e irreversibile.')">
@@ -33,6 +35,10 @@
   </div>
 </div>
 
+@if(session('success'))
+  <p role="status">{{ session('success') }}</p>
+@endif
+
 @if(session('error'))
   <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;
               padding:.85rem 1.1rem;margin-bottom:1.5rem;font-size:.82rem;color:#991b1b;">
@@ -46,6 +52,39 @@
     {{ $errors->first() }}
   </div>
 @endif
+
+<section class="admin-card" aria-labelledby="newsletter-schedule-title">
+  <h2 id="newsletter-schedule-title">Invio programmato di prova</h2>
+  @if($scheduleEnabled && $testRecipients !== [] && !$reserved && $articles->isNotEmpty())
+    <p>Destinatari di prova: {{ implode(', ', $testRecipients) }}</p>
+    <form method="POST" action="{{ route('admin.newsletter.schedule') }}">
+      @csrf
+      <input type="hidden" name="edition_hash" value="{{ $editionHash }}">
+      <label for="newsletter-scheduled-at">Data e ora (Europe/Rome)</label>
+      <input id="newsletter-scheduled-at" type="datetime-local" name="scheduled_at" value="{{ old('scheduled_at') }}" required>
+      <label><input type="checkbox" name="confirm_schedule" value="1" required> Approvo l’edizione mostrata per l’invio di prova</label>
+      <button type="submit" class="btn btn--primary">Approva e programma</button>
+    </form>
+  @elseif(!$scheduleEnabled || $testRecipients === [])
+    <p>Invio programmato disabilitato o lista di prova vuota.</p>
+  @endif
+
+  @foreach($schedules as $entry)
+    <p>
+      {{ $entry->week }} · {{ \Illuminate\Support\Carbon::parse($entry->scheduled_at, 'UTC')->tz('Europe/Rome')->format('d/m/Y H:i T') }}
+      · {{ $entry->cancelled_at ? 'Annullata' : ($entry->claimed_at ? 'Presa in carico' : 'In attesa') }}
+      · Esiti da verificare: {{ $uncertain->uncertainCount($entry->week) }}
+    </p>
+    @if(!$entry->cancelled_at && !$entry->claimed_at)
+      <form method="POST" action="{{ route('admin.newsletter.schedule.cancel', $entry->week) }}">
+        @csrf
+        @method('DELETE')
+        <button type="submit" class="btn btn--secondary">Annulla programmazione del {{ $entry->week }}</button>
+      </form>
+    @endif
+  @endforeach
+  {{ $schedules->links() }}
+</section>
 
 {{-- Info articoli --}}
 <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;
@@ -82,7 +121,7 @@
       Invio automatico
     </div>
     <div style="font-size:.9rem;font-weight:700;color:#991b1b;">
-      Disattivato — richiede azione umana
+      {{ $scheduleEnabled && $testRecipients !== [] ? 'Solo prova, previa approvazione' : 'Disattivato' }}
     </div>
   </div>
 

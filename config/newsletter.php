@@ -19,6 +19,11 @@ return [
         'cleanup_enabled' => (bool) env('NEWSLETTER_RECONFIRMATION_CLEANUP_ENABLED', true),
     ],
 
+    'weekly_schedule' => [
+        'enabled' => env('NEWSLETTER_WEEKLY_SCHEDULE_ENABLED', false) === true,
+        'test_recipients' => explode(',', (string) env('NEWSLETTER_WEEKLY_SCHEDULE_TEST_RECIPIENTS', '')),
+    ],
+
     'weekly_send' => [
         // Interruttore fail-closed per l'invio reale (default false, non
         // true come sopra): a differenza della riconferma, un invio

@@ -1,0 +1,207 @@
+<?php
+
+namespace Tests\Feature\Console;
+
+use App\Jobs\SendNewsletterJob;
+use App\Models\Article;
+use App\Models\Newsletter;
+use App\Models\User;
+use App\Services\WeeklyNewsletterDelivery;
+use App\Services\WeeklyNewsletterEdition;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use RuntimeException;
+use Symfony\Component\Mime\Email;
+use Tests\TestCase;
+
+class ScheduledWeeklyNewsletterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PILOT = 'newsletter:deliver-approved-pilot';
+
+    private const WEEK = '2026-12-07';
+
+    private const LOCAL_TIME = '2026-12-13T23:45';
+
+    private User $editor;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo(now('UTC')->setDate(2026, 12, 12)->setTime(12, 0));
+        config([
+            'newsletter.weekly_send.enabled' => true,
+            'newsletter.weekly_schedule.enabled' => true,
+            'newsletter.weekly_schedule.test_recipients' => ['pilot@example.test'],
+        ]);
+
+        $this->editor = User::factory()->create(['role' => 'editor']);
+        Article::create([
+            'user_id' => User::factory()->create(['role' => 'author'])->id,
+            'title' => 'Articolo di prova',
+            'slug' => 'articolo-di-prova',
+            'excerpt' => 'Anteprima originale',
+            'body' => '<p>Corpo.</p>',
+            'category' => 'energia',
+            'status' => Article::STATUS_PUBLISHED,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $this->subscribe('pilot@example.test');
+    }
+
+    public function test_unapproved_or_changed_edition_does_not_send(): void
+    {
+        Mail::shouldReceive('send')->never();
+        $this->actingAs($this->editor)->post(route('admin.newsletter.schedule'), [
+            'edition_hash' => $this->fingerprint(),
+            'scheduled_at' => self::LOCAL_TIME,
+        ])->assertSessionHasErrors('confirm_schedule');
+
+        $this->approve(str_repeat('a', 64))->assertSessionHasErrors('schedule');
+        $this->advancePastDue();
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseCount('weekly_newsletter_editions', 0);
+    }
+
+    public function test_pilot_never_starts_early_or_dispatches_to_real_subscribers(): void
+    {
+        $this->subscribe('reader@example.test');
+        $fingerprint = $this->fingerprint();
+        $this->approve($fingerprint)->assertSessionHas('success');
+        $this->assertDatabaseHas('weekly_newsletter_editions', [
+            'week' => self::WEEK,
+            'fingerprint' => $fingerprint,
+            'approved_by' => $this->editor->id,
+            'scheduled_at' => '2026-12-13 22:45:00',
+        ]);
+        $this->assertDatabaseCount('weekly_newsletter_deliveries', 1);
+
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->artisan('newsletter:send', ['--confirm' => true, '--edition' => $fingerprint])->assertFailed();
+        $this->assertDatabaseHas('weekly_newsletter_editions', ['week' => self::WEEK, 'claimed_at' => null]);
+
+        // A changed article still uses the approved presentation fields.
+        Article::query()->update(['excerpt' => 'Contenuto modificato']);
+        Mail::shouldReceive('send')->once()->andReturnUsing(function ($view, $data, $render) {
+            $email = new Email;
+            $render(new Message($email));
+            $this->assertSame('pilot@example.test', $email->getTo()[0]->getAddress());
+            $this->assertStringContainsString('Anteprima originale', $email->getHtmlBody());
+
+            return true;
+        });
+
+        $this->advancePastDue();
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['status' => 'accepted']);
+    }
+
+    public function test_cancellation_prevents_pickup_even_after_due_time(): void
+    {
+        Mail::shouldReceive('send')->never();
+        $this->approve()->assertSessionHas('success');
+        $this->advancePastDue();
+
+        $this->actingAs($this->editor)
+            ->delete(route('admin.newsletter.schedule.cancel', self::WEEK))
+            ->assertSessionHas('success');
+
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseHas('weekly_newsletter_editions', ['week' => self::WEEK, 'claimed_at' => null]);
+    }
+
+    public function test_flag_or_empty_allowlist_blocks_approval_and_delivery(): void
+    {
+        Mail::shouldReceive('send')->never();
+        config(['newsletter.weekly_schedule.enabled' => false]);
+        $this->approve()->assertSessionHasErrors('schedule');
+        config(['newsletter.weekly_schedule.enabled' => true, 'newsletter.weekly_schedule.test_recipients' => []]);
+        $this->approve()->assertSessionHasErrors('schedule');
+        config(['newsletter.weekly_schedule.test_recipients' => ['pilot@example.test']]);
+        $this->approve()->assertSessionHas('success');
+
+        $this->advancePastDue();
+        config(['newsletter.weekly_schedule.enabled' => false]);
+        $this->artisan(self::PILOT)->assertSuccessful();
+        config(['newsletter.weekly_schedule.enabled' => true, 'newsletter.weekly_schedule.test_recipients' => []]);
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseHas('weekly_newsletter_editions', ['week' => self::WEEK, 'claimed_at' => null]);
+    }
+
+    public function test_partial_delivery_resumes_after_cache_flush_but_uncertain_outcomes_are_never_retried(): void
+    {
+        $first = Newsletter::where('email', 'pilot@example.test')->firstOrFail();
+        $uncertain = $this->subscribe('uncertain@example.test');
+        $remaining = $this->subscribe('remaining@example.test');
+        $revoked = $this->subscribe('revoked@example.test');
+        config(['newsletter.weekly_schedule.test_recipients' => [
+            $first->email, $uncertain->email, $remaining->email, $revoked->email,
+        ]]);
+        $this->approve()->assertSessionHas('success');
+
+        // Simulate interruption after acceptance and one uncertain transport outcome.
+        $this->advancePastDue();
+        $edition = app(WeeklyNewsletterDelivery::class)->edition(self::WEEK);
+        app(\App\Services\WeeklyNewsletterSchedule::class)->claim(self::WEEK);
+        $mail = Mail::shouldReceive('send');
+        $mail->once()->ordered()->andReturn(true);
+        Mail::shouldReceive('send')->once()->ordered()->andThrow(new RuntimeException('Transport unavailable'));
+        SendNewsletterJob::dispatchSync($first, self::WEEK.':'.$first->id, $edition, true);
+        SendNewsletterJob::dispatchSync($uncertain, self::WEEK.':'.$uncertain->id, $edition, true);
+
+        $revoked->update(['confirmed' => false]);
+        Cache::flush();
+        Mail::shouldReceive('send')->once()->ordered()->andReturnUsing(function ($view, $data, $render) use ($remaining) {
+            $email = new Email;
+            $render(new Message($email));
+            $this->assertSame($remaining->email, $email->getTo()[0]->getAddress());
+
+            return true;
+        });
+
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['subscriber_id' => $first->id, 'status' => 'accepted']);
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['subscriber_id' => $uncertain->id, 'status' => 'uncertain']);
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['subscriber_id' => $remaining->id, 'status' => 'accepted']);
+        $this->actingAs($this->editor)
+            ->delete(route('admin.newsletter.schedule.cancel', self::WEEK))->assertSessionHas('error');
+    }
+
+    private function fingerprint(): string
+    {
+        $editions = app(WeeklyNewsletterEdition::class);
+
+        return $editions->fingerprint($editions->build());
+    }
+
+    private function approve(?string $fingerprint = null)
+    {
+        return $this->actingAs($this->editor)->post(route('admin.newsletter.schedule'), [
+            'confirm_schedule' => '1',
+            'edition_hash' => $fingerprint ?? $this->fingerprint(),
+            'scheduled_at' => self::LOCAL_TIME,
+        ]);
+    }
+
+    private function advancePastDue(): void
+    {
+        $this->travelTo(now('UTC')->setDate(2026, 12, 14)->setTime(0, 5));
+    }
+
+    private function subscribe(string $email): Newsletter
+    {
+        return Newsletter::create([
+            'email' => $email,
+            'confirmed' => true,
+            'token' => hash('sha256', $email),
+            'unsubscribe_token' => md5($email),
+        ]);
+    }
+}

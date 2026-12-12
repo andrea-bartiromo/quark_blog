@@ -15,12 +15,24 @@ class WeeklyNewsletterDelivery
 
     public function freeze(array $edition, array $subscriberIds): array
     {
-        return DB::transaction(function () use ($edition, $subscriberIds) {
+        return $this->persist($edition, $subscriberIds) ?? $this->edition($edition['week']);
+    }
+
+    public function reserveSchedule(array $edition, array $recipients, array $approval): bool
+    {
+        return $this->persist($edition, array_keys($recipients), $approval + [
+            'test_recipients' => json_encode($recipients, JSON_THROW_ON_ERROR),
+        ]) !== null;
+    }
+
+    private function persist(array $edition, array $subscriberIds, array $metadata = []): ?array
+    {
+        return DB::transaction(function () use ($edition, $subscriberIds, $metadata) {
             $week = $edition['week'];
             $created = DB::table('weekly_newsletter_editions')->insertOrIgnore([
                 'week' => $week,
                 'snapshot' => json_encode($edition, JSON_THROW_ON_ERROR),
-            ]);
+            ] + $metadata);
 
             if ($created === 1) {
                 foreach (array_chunk($subscriberIds, 250) as $chunk) {
@@ -31,7 +43,7 @@ class WeeklyNewsletterDelivery
                 }
             }
 
-            return $this->edition($week);
+            return $created === 1 ? $edition : null;
         }, 3);
     }
 

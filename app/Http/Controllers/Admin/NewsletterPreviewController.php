@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
+use App\Services\WeeklyNewsletterSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 
 class NewsletterPreviewController extends Controller
 {
-    public function preview()
+    public function preview(WeeklyNewsletterSchedule $schedule)
     {
         $service = app(WeeklyNewsletterEdition::class);
         $week = now()->startOfWeek()->format('Y-m-d');
@@ -18,7 +19,38 @@ class NewsletterPreviewController extends Controller
         $articles = $service->articles($edition);
         $editionHash = $service->fingerprint($edition);
 
-        return view('admin.newsletter-preview', compact('articles', 'editionHash'));
+        $reserved = $schedule->reservations()->where('week', $week)->exists();
+        $schedules = $schedule->reservations()->orderByDesc('scheduled_at')->paginate(10);
+        $uncertain = app(WeeklyNewsletterDelivery::class);
+        $scheduleEnabled = $schedule->enabled();
+        $testRecipients = $schedule->allowlist();
+
+        return view('admin.newsletter-preview', compact(
+            'articles', 'editionHash', 'reserved', 'schedules', 'uncertain', 'scheduleEnabled', 'testRecipients',
+        ));
+    }
+
+    public function schedule(Request $request, WeeklyNewsletterSchedule $schedule)
+    {
+        $data = $request->validate([
+            'confirm_schedule' => ['required', 'accepted'],
+            'edition_hash' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
+            'scheduled_at' => ['required', 'date_format:Y-m-d\TH:i'],
+        ]);
+
+        $schedule->approve($data['edition_hash'], $data['scheduled_at'], $request->user()->id);
+
+        return redirect()->route('admin.newsletter.preview')->with('success', 'Edizione approvata e programmata.');
+    }
+
+    public function cancelSchedule(string $week, WeeklyNewsletterSchedule $schedule)
+    {
+        if (! $schedule->cancel($week)) {
+            return redirect()->route('admin.newsletter.preview')
+                ->with('error', 'Programmazione non disponibile o già presa in carico.');
+        }
+
+        return redirect()->route('admin.newsletter.preview')->with('success', 'Programmazione annullata.');
     }
 
     public function send(Request $request)
