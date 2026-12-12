@@ -163,6 +163,7 @@ jobs:
           tests/Feature/Admin/AdminNavigationTest.php
           tests/Feature/AnalyticsHygieneTest.php
           tests/Feature/Admin/Communication/NewsletterModuleRegressionTest.php
+          tests/Feature/Console/SendWeeklyNewsletterTest.php
           tests/Feature/Admin/DashboardDataExportTest.php
           tests/Feature/ContentClusters/ContentClusterIndexPaginationTest.php
           tests/Feature/ReferentialIntegrityDeletionTest.php
