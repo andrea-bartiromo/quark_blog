@@ -3,14 +3,16 @@
 namespace App\Console\Commands;
 
 use App\Jobs\SendNewsletterJob;
-use App\Models\Article;
 use App\Models\Newsletter;
+use App\Services\WeeklyNewsletterDelivery;
+use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Console\Command;
 
 class SendWeeklyNewsletter extends Command
 {
     protected $signature = 'newsletter:send
         {--dry-run : Mostra anteprima senza inviare}
+        {--edition= : Impronta della edizione mostrata dal dry-run o dalla preview}
         {--confirm : Richiesto per un invio reale — conferma esplicita e intenzionale di un umano autorizzato}';
 
     protected $description = 'Invia la newsletter settimanale agli iscritti confermati';
@@ -41,67 +43,76 @@ class SendWeeklyNewsletter extends Command
             }
         }
 
-        // Top articoli più letti ultimi 7 giorni
-        $topRead = Article::published()
-            ->where('published_at', '>=', now()->subDays(7))
-            ->orderByDesc('views')
-            ->limit(3)
-            ->get();
+        $editionService = app(WeeklyNewsletterEdition::class);
+        $delivery = app(WeeklyNewsletterDelivery::class);
+        $weekKey = now()->startOfWeek()->format('Y-m-d');
+        $frozen = $delivery->edition($weekKey);
+        $edition = $frozen ?? $editionService->build();
+        $articles = $editionService->articles($edition);
+        $fingerprint = $editionService->fingerprint($edition);
 
-        // Fallback ai più letti globali
-        if ($topRead->count() < 3) {
-            $topRead = Article::published()
-                ->orderByDesc('views')
-                ->limit(3)
-                ->get();
-        }
-
-        $topReadIds = $topRead->pluck('id')->toArray();
-
-        // Ultimi articoli
-        $latest = Article::published()
-            ->whereNotIn('id', $topReadIds)
-            ->orderByDesc('published_at')
-            ->limit(2)
-            ->get();
-
-        $articles = $topRead->merge($latest);
-
-        if ($articles->isEmpty()) {
+        if (! $editionService->isValid($edition)) {
             $this->error('Nessun articolo disponibile.');
 
             return 1;
         }
 
-        $subscribers = Newsletter::where('confirmed', true)->get();
-
-        if ($subscribers->isEmpty()) {
-            $this->warn('Nessun iscritto.');
-
-            return 0;
-        }
+        $subscribers = Newsletter::where('confirmed', true)
+            ->when($frozen !== null, fn ($query) => $query->whereIn('id', $delivery->pendingSubscribers($weekKey)))
+            ->get();
 
         if ($dryRun) {
             $this->warn('-- DRY RUN --');
             $this->info('Articoli trovati: '.$articles->count());
             $this->info('Iscritti trovati: '.$subscribers->count());
+            $this->table(['ID', 'Titolo', 'Selezione'], $articles->map(fn ($article) => [
+                $article->id, $article->title, $article->selection_reason,
+            ])->all());
+            $this->info('Impronta edizione: '.$fingerprint);
+            $this->info('Esiti da verificare: '.$delivery->uncertainCount($weekKey));
 
             return 0;
         }
 
-        $queued = 0;
-        $weekKey = now()->startOfWeek()->format('Y-m-d');
+        $approvedFingerprint = $this->option('edition');
 
+        if (! is_string($approvedFingerprint) || ! hash_equals($fingerprint, $approvedFingerprint)) {
+            $this->error('Edizione assente o cambiata: rieseguire il dry-run o riaprire la preview e approvare la nuova impronta. Nessun job accodato.');
+
+            return self::FAILURE;
+        }
+
+        if ($frozen === null && $subscribers->isEmpty()) {
+            $this->warn('Nessun iscritto.');
+
+            return self::SUCCESS;
+        }
+
+        $edition = $frozen ?? $delivery->freeze($edition, $subscribers->modelKeys());
+
+        if (! hash_equals($editionService->fingerprint($edition), $approvedFingerprint)) {
+            $this->error('Per questa settimana è già stata approvata un’altra edizione.');
+
+            return self::FAILURE;
+        }
+
+        $pending = array_fill_keys($delivery->pendingSubscribers($weekKey), true);
+        $queued = 0;
         foreach ($subscribers as $subscriber) {
+            if (! isset($pending[$subscriber->id])) {
+                continue;
+            }
+
             $deliveryKey = $weekKey.':'.$subscriber->id;
 
             // Dispatch del job asincrono con identità stabile per subscriber/settimana.
-            SendNewsletterJob::dispatch($subscriber, $deliveryKey);
+            SendNewsletterJob::dispatch($subscriber, $deliveryKey, $edition);
 
             $queued++;
         }
 
         $this->info("Newsletter aggiunte alla queue: {$queued}");
+        $this->info('Esiti da verificare: '.$delivery->uncertainCount($weekKey));
 
         return 0;
     }

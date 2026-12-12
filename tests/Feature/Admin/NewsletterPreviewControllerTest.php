@@ -6,7 +6,9 @@ use App\Jobs\SendNewsletterJob;
 use App\Models\Article;
 use App\Models\Newsletter;
 use App\Models\User;
+use App\Services\WeeklyNewsletterEdition;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;
 
@@ -52,6 +54,38 @@ class NewsletterPreviewControllerTest extends TestCase
         ]);
     }
 
+    public function test_disabled_preview_matches_the_dry_run_edition(): void
+    {
+        $this->freezeTime();
+        config(['newsletter.weekly_send.enabled' => false]);
+        $this->confirmedSubscriber('preview-dry-run@example.test');
+        $this->publishedArticle();
+        $this->publishedArticle();
+        $this->publishedArticle();
+        Bus::fake();
+
+        $preview = $this->actingAs($this->editor())->get(route('admin.newsletter.preview'));
+        $preview->assertOk()
+            ->assertSee('Invio disabilitato')
+            ->assertDontSee('name="confirm_send"', false);
+
+        $articles = $preview->viewData('articles');
+        $this->assertCount(3, $articles);
+        $preview->assertSeeInOrder($articles->pluck('title')->all());
+
+        $this->assertSame(0, Artisan::call('newsletter:send', ['--dry-run' => true]));
+        $output = Artisan::output();
+        $this->assertMatchesRegularExpression('/Impronta edizione: [a-f0-9]{64}/', $output);
+        $this->assertStringContainsString('Impronta edizione: '.$preview->viewData('editionHash'), $output);
+
+        preg_match_all('/^\\|\\s*(\\d+)\\s*\\|\\s*([^|]+?)\\s*\\|/m', $output, $rows, PREG_SET_ORDER);
+        $this->assertSame(
+            $articles->map(fn ($article) => [$article->id, $article->title])->all(),
+            array_map(fn ($row) => [(int) $row[1], $row[2]], $rows),
+        );
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+    }
+
     public function test_send_now_without_confirmation_checkbox_dispatches_no_jobs(): void
     {
         config(['newsletter.weekly_send.enabled' => true]);
@@ -76,7 +110,12 @@ class NewsletterPreviewControllerTest extends TestCase
         Bus::fake();
 
         $response = $this->actingAs($this->editor())
-            ->post(route('admin.newsletter.send-now'), ['confirm_send' => '1']);
+            ->post(route('admin.newsletter.send-now'), [
+                'confirm_send' => '1',
+                'edition_hash' => app(WeeklyNewsletterEdition::class)->fingerprint(
+                    app(WeeklyNewsletterEdition::class)->build()
+                ),
+            ]);
 
         $response->assertRedirect(route('admin.newsletter.preview'));
         $response->assertSessionHas('error');
@@ -92,7 +131,12 @@ class NewsletterPreviewControllerTest extends TestCase
         Bus::fake();
 
         $response = $this->actingAs($this->editor())
-            ->post(route('admin.newsletter.send-now'), ['confirm_send' => '1']);
+            ->post(route('admin.newsletter.send-now'), [
+                'confirm_send' => '1',
+                'edition_hash' => app(WeeklyNewsletterEdition::class)->fingerprint(
+                    app(WeeklyNewsletterEdition::class)->build()
+                ),
+            ]);
 
         $response->assertRedirect(route('admin.newsletter'));
         $response->assertSessionHas('success');
@@ -101,5 +145,39 @@ class NewsletterPreviewControllerTest extends TestCase
             SendNewsletterJob::class,
             fn (SendNewsletterJob $job) => $job->subscriber->is($subscriber)
         );
+    }
+
+    public function test_a_changed_preview_returns_an_error_without_dispatching_jobs(): void
+    {
+        config(['newsletter.weekly_send.enabled' => true]);
+        $this->confirmedSubscriber('changed-preview@example.test');
+        $article = $this->publishedArticle();
+        $editor = $this->editor();
+        $preview = $this->actingAs($editor)->get(route('admin.newsletter.preview'));
+        $preview->assertOk();
+        $hash = $preview->viewData('editionHash');
+        $article->updateQuietly(['excerpt' => 'Nuovo estratto']);
+        Bus::fake();
+
+        $response = $this->actingAs($editor)->post(route('admin.newsletter.send-now'), [
+            'confirm_send' => '1',
+            'edition_hash' => $hash,
+        ]);
+
+        $response->assertRedirect(route('admin.newsletter.preview'));
+        $response->assertSessionHas('error');
+        Bus::assertNotDispatched(SendNewsletterJob::class);
+    }
+
+    public function test_confirmation_without_a_preview_hash_is_rejected(): void
+    {
+        config(['newsletter.weekly_send.enabled' => true]);
+        Bus::fake();
+
+        $this->actingAs($this->editor())
+            ->post(route('admin.newsletter.send-now'), ['confirm_send' => '1'])
+            ->assertSessionHasErrors('edition_hash');
+
+        Bus::assertNotDispatched(SendNewsletterJob::class);
     }
 }
