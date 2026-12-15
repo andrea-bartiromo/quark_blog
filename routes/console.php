@@ -9,7 +9,7 @@
 
 use Illuminate\Support\Facades\Schedule;
 
-// ── Newsletter settimanale — NESSUN invio automatico ────────────
+// ── Newsletter settimanale — invio manuale separato dal pilota ────────────
 // Gate di sicurezza P0 (kairus.it): l'invio settimanale non è più
 // schedulato. newsletter:send inviava realmente a tutti gli iscritti
 // confermati ogni giovedì, senza alcuna approvazione umana né interruttore
@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Schedule;
 // config). Se in futuro si volesse ripristinare una cadenza automatica,
 // serve una decisione di prodotto esplicita sul flusso di approvazione,
 // non la sola riaggiunta di questa riga.
+
+Schedule::command('newsletter:deliver-approved-pilot')->everyMinute()->withoutOverlapping(10);
 
 // ── Automazione notizie ────────────────────────────────────────
 // Raccoglie da feed RSS e genera bozze con AI

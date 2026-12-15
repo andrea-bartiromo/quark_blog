@@ -284,6 +284,9 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/newsletter', [AdminNewsletterController::class, 'index'])->name('newsletter');
     Route::get('/newsletter/export', [AdminNewsletterController::class, 'export'])->name('newsletter.export');
     Route::get('/newsletter/anteprima', [NewsletterPreviewController::class, 'preview'])->name('newsletter.preview');
+    Route::post('/newsletter/programmazione', [NewsletterPreviewController::class, 'schedule'])->name('newsletter.schedule');
+    Route::delete('/newsletter/programmazione/{week}', [NewsletterPreviewController::class, 'cancelSchedule'])
+        ->where('week', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('newsletter.schedule.cancel');
     Route::post('/newsletter/invia-ora', [NewsletterPreviewController::class, 'send'])->name('newsletter.send-now');
     Route::delete('/newsletter/{newsletter}', [AdminNewsletterController::class, 'destroy'])->name('newsletter.destroy');
     Route::post('/newsletter/{newsletter}/riconferma', [AdminNewsletterController::class, 'sendReconfirmation'])

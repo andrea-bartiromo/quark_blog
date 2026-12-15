@@ -27,6 +27,13 @@ class Newsletter extends Model
         return $this->hasMany(NewsletterConsentEvent::class);
     }
 
+    public function scopeEligibleForWeeklyDelivery(Builder $query): Builder
+    {
+        return $query->where('confirmed', true)
+            ->whereNotNull('unsubscribe_token')
+            ->where('unsubscribe_token', '!=', '');
+    }
+
     public function scopePending(Builder $query): Builder
     {
         return $query->where('confirmed', false);

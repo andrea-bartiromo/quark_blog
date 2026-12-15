@@ -85,10 +85,10 @@ class WeeklyNewsletterEdition
         return hash('sha256', json_encode($edition, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 
-    public function isValid(?array $edition): bool
+    public function isValid(?array $edition, ?string $week = null): bool
     {
         if (($edition['version'] ?? null) !== 1
-            || ($edition['week'] ?? null) !== now()->startOfWeek()->format('Y-m-d')
+            || ($edition['week'] ?? null) !== ($week ?? now()->startOfWeek()->format('Y-m-d'))
             || ! is_array($edition['articles'] ?? null)
             || ! array_is_list($edition['articles'])
             || count($edition['articles']) < 1
@@ -119,9 +119,15 @@ class WeeklyNewsletterEdition
         return true;
     }
 
-    /** Hydrate frozen presentation fields without writing article models. */
-    public function articles(array $edition): Collection
+    public function articlesArePublic(Collection $articles): bool
     {
-        return $this->isValid($edition) ? Article::hydrate($edition['articles']) : new Collection;
+        return $articles->isNotEmpty()
+            && Article::published()->whereIn('id', $articles->modelKeys())->count() === $articles->count();
+    }
+
+    /** Hydrate frozen presentation fields without writing article models. */
+    public function articles(array $edition, ?string $week = null): Collection
+    {
+        return $this->isValid($edition, $week) ? Article::hydrate($edition['articles']) : new Collection;
     }
 }

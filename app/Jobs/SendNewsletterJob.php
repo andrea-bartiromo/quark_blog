@@ -2,10 +2,10 @@
 
 namespace App\Jobs;
 
-use App\Models\Article;
 use App\Models\Newsletter;
 use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
+use App\Services\WeeklyNewsletterSchedule;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -22,38 +22,42 @@ class SendNewsletterJob implements ShouldQueue
 
     public ?array $edition = null;
 
+    public bool $scheduled = false;
+
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(Newsletter $subscriber, public ?string $deliveryKey = null, ?array $edition = null)
+    public function __construct(Newsletter $subscriber, public ?string $deliveryKey = null, ?array $edition = null, bool $scheduled = false)
     {
         $this->subscriber = $subscriber;
         $this->edition = $edition;
+        $this->scheduled = $scheduled;
     }
 
     public function handle(): void
     {
-        // Backstop fail-closed: il gate al comando/alla UI impedisce nuove
-        // accodature, ma un worker può consumare un payload già presente.
-        // Un job non deve quindi acquisire il diritto di inviare solo perché
-        // era stato creato in passato: ricontrolla l'abilitazione al momento
-        // della consegna e accetta esclusivamente la chiave della settimana
-        // corrente generata dal comando approvato.
-        if (! config('newsletter.weekly_send.enabled', false) || ! $this->hasCurrentWeeklyDeliveryKey()) {
+        $schedule = app(WeeklyNewsletterSchedule::class);
+        $week = $this->scheduled
+            ? ($this->edition['week'] ?? null)
+            : now()->startOfWeek()->format('Y-m-d');
+
+        if (! is_string($week)
+            || $this->deliveryKey !== $week.':'.$this->subscriber->getKey()
+            || ! app(WeeklyNewsletterEdition::class)->isValid($this->edition, $week)) {
             return;
         }
 
-        if (! app(WeeklyNewsletterEdition::class)->isValid($this->edition)) {
+        if (! $this->scheduled && (! config('newsletter.weekly_send.enabled', false)
+            || $schedule->activeReservations()->where('week', $week)->exists())) {
             return;
         }
 
-        $week = $this->edition['week'];
         $delivery = app(WeeklyNewsletterDelivery::class);
-
-        if ($delivery->edition($week) !== $this->edition) {
+        $frozen = $this->scheduled ? $delivery->edition($week) : $delivery->manualEdition($week);
+        if ($frozen !== $this->edition) {
             return;
         }
 
-        $articles = $this->getArticles();
+        $articles = $this->getArticles($week);
 
         if ($articles->isEmpty()) {
             return;
@@ -62,12 +66,10 @@ class SendNewsletterJob implements ShouldQueue
         // Re-read consent and unsubscribe data: serialized models may be stale.
         $subscriber = Newsletter::query()
             ->whereKey($this->subscriber->getKey())
-            ->where('confirmed', true)
-            ->whereNotNull('unsubscribe_token')
-            ->where('unsubscribe_token', '!=', '')
+            ->eligibleForWeeklyDelivery()
             ->first();
 
-        if (! $subscriber) {
+        if (! $subscriber || ($this->scheduled && ! $schedule->permitsDelivery($week, $this->edition, $subscriber))) {
             return;
         }
 
@@ -121,22 +123,14 @@ class SendNewsletterJob implements ShouldQueue
         }
     }
 
-    private function hasCurrentWeeklyDeliveryKey(): bool
+    private function getArticles(string $week)
     {
-        if ($this->deliveryKey === null) {
-            return false;
-        }
-
-        return $this->deliveryKey === now()->startOfWeek()->format('Y-m-d').':'.$this->subscriber->getKey();
-    }
-
-    private function getArticles()
-    {
-        $articles = app(WeeklyNewsletterEdition::class)->articles($this->edition ?? []);
+        $editions = app(WeeklyNewsletterEdition::class);
+        $articles = $editions->articles($this->edition ?? [], $week);
 
         // If one approved article is no longer public, abort the edition;
         // never silently replace it with different content at delivery time.
-        if (Article::published()->whereIn('id', $articles->modelKeys())->count() !== $articles->count()) {
+        if (! $editions->articlesArePublic($articles)) {
             return $articles->take(0);
         }
 
