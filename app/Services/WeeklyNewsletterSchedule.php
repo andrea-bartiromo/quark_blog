@@ -33,6 +33,11 @@ class WeeklyNewsletterSchedule
         return DB::table('weekly_newsletter_editions')->whereNotNull('scheduled_at');
     }
 
+    public function activeReservations(): Builder
+    {
+        return $this->reservations()->whereNull('cancelled_at');
+    }
+
     public function approve(string $fingerprint, string $localTime, int $approver): void
     {
         $allowlist = $this->allowlist();
@@ -76,8 +81,8 @@ class WeeklyNewsletterSchedule
 
     public function due(): Builder
     {
-        return $this->reservations()->whereNotNull('approved_by')->whereNotNull('approved_at')
-            ->whereNotNull('fingerprint')->whereNull('cancelled_at')
+        return $this->activeReservations()->whereNotNull('approved_by')->whereNotNull('approved_at')
+            ->whereNotNull('fingerprint')
             ->where('scheduled_at', '<=', $this->utcNow());
     }
 
@@ -89,7 +94,7 @@ class WeeklyNewsletterSchedule
 
     public function permitsDelivery(string $week, array $edition, Newsletter $subscriber): bool
     {
-        if (! $this->enabled() || ! in_array($this->normalizeEmail($subscriber->email), $this->allowlist(), true)) {
+        if (! $this->enabled()) {
             return false;
         }
 
@@ -98,9 +103,50 @@ class WeeklyNewsletterSchedule
             return false;
         }
 
-        $recipients = json_decode($row->test_recipients ?? '[]', true);
+        return $this->matchesApprovedRecipient($row, $subscriber);
+    }
 
-        return ($recipients[$subscriber->id] ?? null) === $this->normalizeEmail($subscriber->email);
+    public function pendingDeliverySummary(object $row): ?string
+    {
+        if ($row->cancelled_at !== null || $row->scheduled_at > $this->utcNow()) {
+            return null;
+        }
+
+        $pending = $this->delivery->pendingSubscribers($row->week);
+        $count = count($pending);
+        if ($count === 0) {
+            return null;
+        }
+
+        if (! $this->enabled() || $this->allowlist() === []) {
+            return "Consegne bloccate: {$count} (pilota disabilitato o lista di prova vuota).";
+        }
+
+        $edition = $this->delivery->edition($row->week);
+        if (! $this->editions->isValid($edition, $row->week)
+            || ! hash_equals($row->fingerprint ?? '', $this->editions->fingerprint($edition))) {
+            return "Consegne bloccate: {$count} (edizione approvata non valida).";
+        }
+
+        if (! $this->editions->articlesArePublic($this->editions->articles($edition, $row->week))) {
+            return "Consegne bloccate: {$count} (almeno un articolo approvato non è più pubblico).";
+        }
+
+        $eligible = Newsletter::whereIn('id', $pending)->eligibleForWeeklyDelivery()->get()
+            ->filter(fn (Newsletter $subscriber) => $this->matchesApprovedRecipient($row, $subscriber))->count();
+        $blocked = $count - $eligible;
+
+        return $blocked > 0
+            ? "Consegne in attesa: {$eligible}. Consegne bloccate: {$blocked} (destinatario non più idoneo o autorizzato)."
+            : "Consegne in attesa: {$count}.";
+    }
+
+    private function matchesApprovedRecipient(object $row, Newsletter $subscriber): bool
+    {
+        $recipients = json_decode($row->test_recipients ?? '[]', true);
+        $email = $this->normalizeEmail($subscriber->email);
+
+        return in_array($email, $this->allowlist(), true) && ($recipients[$subscriber->id] ?? null) === $email;
     }
 
     private function normalizeEmail(string $email): string

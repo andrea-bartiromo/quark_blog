@@ -8,9 +8,12 @@ use App\Models\Newsletter;
 use App\Models\User;
 use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
+use App\Services\WeeklyNewsletterSchedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Symfony\Component\Mime\Email;
@@ -116,6 +119,50 @@ class ScheduledWeeklyNewsletterTest extends TestCase
         $this->assertDatabaseHas('weekly_newsletter_editions', ['week' => self::WEEK, 'claimed_at' => null]);
     }
 
+    public function test_cancelled_reservation_restores_manual_send_with_a_fresh_snapshot_and_audience(): void
+    {
+        Bus::fake([SendNewsletterJob::class]);
+        $reader = $this->subscribe('reader@example.test');
+        $scheduledHash = $this->fingerprint();
+        $this->approve($scheduledHash)->assertSessionHas('success');
+        $this->actingAs($this->editor)
+            ->delete(route('admin.newsletter.schedule.cancel', self::WEEK))
+            ->assertSessionHas('success');
+
+        Article::query()->update(['excerpt' => 'Anteprima aggiornata']);
+        $this->get(route('admin.newsletter.preview'))->assertOk()
+            ->assertSee('Invia ora')->assertDontSee('Approva e programma');
+        $this->artisan('newsletter:send', ['--confirm' => true, '--edition' => $scheduledHash])->assertFailed();
+        $this->artisan('newsletter:send', ['--confirm' => true, '--edition' => $this->fingerprint()])->assertSuccessful();
+
+        Bus::assertDispatchedTimes(SendNewsletterJob::class, 2);
+        Bus::assertDispatched(SendNewsletterJob::class, fn ($job) => ! $job->scheduled && $job->subscriber->is($reader));
+        $row = DB::table('weekly_newsletter_editions')->where('week', self::WEEK)->first();
+        $archived = json_decode($row->cancelled_schedule, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($scheduledHash, $archived['fingerprint']);
+        $this->assertNotNull($archived['cancelled_at']);
+        $this->assertNull($row->scheduled_at);
+    }
+
+    public function test_preview_explains_pilot_deliveries_blocked_by_recipient_or_article_changes(): void
+    {
+        Mail::shouldReceive('send')->never();
+        $this->approve()->assertSessionHas('success');
+        Newsletter::where('email', 'pilot@example.test')->update(['confirmed' => false]);
+        $this->advancePastDue();
+        $this->artisan(self::PILOT)->assertSuccessful();
+
+        $this->get(route('admin.newsletter.preview'))->assertOk()
+            ->assertSee('Consegne bloccate: 1 (destinatario non più idoneo o autorizzato).');
+
+        Newsletter::where('email', 'pilot@example.test')->update(['confirmed' => true]);
+        Article::query()->update(['published_at' => now()->addDay()]);
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->get(route('admin.newsletter.preview'))->assertOk()
+            ->assertSee('Consegne bloccate: 1 (almeno un articolo approvato non è più pubblico).');
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['status' => 'pending']);
+    }
+
     public function test_flag_or_empty_allowlist_blocks_approval_and_delivery(): void
     {
         Mail::shouldReceive('send')->never();
@@ -148,7 +195,7 @@ class ScheduledWeeklyNewsletterTest extends TestCase
         // Simulate interruption after acceptance and one uncertain transport outcome.
         $this->advancePastDue();
         $edition = app(WeeklyNewsletterDelivery::class)->edition(self::WEEK);
-        app(\App\Services\WeeklyNewsletterSchedule::class)->claim(self::WEEK);
+        app(WeeklyNewsletterSchedule::class)->claim(self::WEEK);
         $mail = Mail::shouldReceive('send');
         $mail->once()->ordered()->andReturn(true);
         Mail::shouldReceive('send')->once()->ordered()->andThrow(new RuntimeException('Transport unavailable'));

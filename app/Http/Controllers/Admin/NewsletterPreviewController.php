@@ -15,18 +15,21 @@ class NewsletterPreviewController extends Controller
     {
         $service = app(WeeklyNewsletterEdition::class);
         $week = now()->startOfWeek()->format('Y-m-d');
-        $edition = app(WeeklyNewsletterDelivery::class)->edition($week) ?? $service->build();
+        $delivery = app(WeeklyNewsletterDelivery::class);
+        $reserved = $schedule->activeReservations()->where('week', $week)->exists();
+        $frozen = $reserved ? $delivery->edition($week) : $delivery->manualEdition($week);
+        $edition = $frozen ?? $service->build();
         $articles = $service->articles($edition);
         $editionHash = $service->fingerprint($edition);
 
-        $reserved = $schedule->reservations()->where('week', $week)->exists();
+        $canSchedule = $delivery->edition($week) === null;
         $schedules = $schedule->reservations()->orderByDesc('scheduled_at')->paginate(10);
         $uncertain = app(WeeklyNewsletterDelivery::class);
         $scheduleEnabled = $schedule->enabled();
         $testRecipients = $schedule->allowlist();
 
         return view('admin.newsletter-preview', compact(
-            'articles', 'editionHash', 'reserved', 'schedules', 'uncertain', 'scheduleEnabled', 'testRecipients',
+            'articles', 'editionHash', 'reserved', 'canSchedule', 'schedules', 'uncertain', 'scheduleEnabled', 'testRecipients', 'schedule',
         ));
     }
 

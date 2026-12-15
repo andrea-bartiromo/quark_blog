@@ -119,6 +119,12 @@ class WeeklyNewsletterEdition
         return true;
     }
 
+    public function articlesArePublic(Collection $articles): bool
+    {
+        return $articles->isNotEmpty()
+            && Article::published()->whereIn('id', $articles->modelKeys())->count() === $articles->count();
+    }
+
     /** Hydrate frozen presentation fields without writing article models. */
     public function articles(array $edition, ?string $week = null): Collection
     {

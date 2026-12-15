@@ -47,13 +47,14 @@ class SendWeeklyNewsletter extends Command
         $editionService = app(WeeklyNewsletterEdition::class);
         $delivery = app(WeeklyNewsletterDelivery::class);
         $weekKey = now()->startOfWeek()->format('Y-m-d');
-        $reservations = app(WeeklyNewsletterSchedule::class)->reservations();
-        if (! $dryRun && (clone $reservations)->where('week', $weekKey)->exists()) {
+        $reservations = app(WeeklyNewsletterSchedule::class)->activeReservations();
+        $reserved = (clone $reservations)->where('week', $weekKey)->exists();
+        if (! $dryRun && $reserved) {
             $this->error('Edizione riservata alla programmazione. Nessun invio manuale accodato.');
 
             return self::FAILURE;
         }
-        $frozen = $delivery->edition($weekKey);
+        $frozen = $reserved ? $delivery->edition($weekKey) : $delivery->manualEdition($weekKey);
         $edition = $frozen ?? $editionService->build();
         $articles = $editionService->articles($edition);
         $fingerprint = $editionService->fingerprint($edition);
@@ -98,7 +99,7 @@ class SendWeeklyNewsletter extends Command
         $edition = $frozen ?? $delivery->freeze($edition, $subscribers->modelKeys());
 
         // The schedule may have won the unique week reservation during freeze().
-        if ($reservations->where('week', $weekKey)->exists()) {
+        if ($edition === null || $reservations->where('week', $weekKey)->exists()) {
             $this->error('Edizione riservata alla programmazione. Nessun invio manuale accodato.');
 
             return self::FAILURE;

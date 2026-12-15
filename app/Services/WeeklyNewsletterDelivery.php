@@ -13,9 +13,17 @@ class WeeklyNewsletterDelivery
         return $snapshot === null ? null : json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR);
     }
 
-    public function freeze(array $edition, array $subscriberIds): array
+    public function manualEdition(string $week): ?array
     {
-        return $this->persist($edition, $subscriberIds) ?? $this->edition($edition['week']);
+        $snapshot = DB::table('weekly_newsletter_editions')->where('week', $week)
+            ->whereNull('scheduled_at')->value('snapshot');
+
+        return $snapshot === null ? null : json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    public function freeze(array $edition, array $subscriberIds): ?array
+    {
+        return $this->persist($edition, $subscriberIds) ?? $this->manualEdition($edition['week']);
     }
 
     public function reserveSchedule(array $edition, array $recipients, array $approval): bool
@@ -33,6 +41,30 @@ class WeeklyNewsletterDelivery
                 'week' => $week,
                 'snapshot' => json_encode($edition, JSON_THROW_ON_ERROR),
             ] + $metadata);
+
+            if ($created === 0 && $metadata === []) {
+                $cancelled = DB::table('weekly_newsletter_editions')->where('week', $week)
+                    ->whereNotNull('cancelled_at')->whereNull('claimed_at')->lockForUpdate()->first();
+
+                if ($cancelled !== null) {
+                    $created = DB::table('weekly_newsletter_editions')->where('week', $week)
+                        ->whereNotNull('cancelled_at')->whereNull('claimed_at')
+                        ->update([
+                            'snapshot' => json_encode($edition, JSON_THROW_ON_ERROR),
+                            'cancelled_schedule' => json_encode($cancelled, JSON_THROW_ON_ERROR),
+                            'fingerprint' => null,
+                            'approved_by' => null,
+                            'approved_at' => null,
+                            'scheduled_at' => null,
+                            'cancelled_at' => null,
+                            'test_recipients' => null,
+                        ]);
+
+                    if ($created === 1) {
+                        DB::table('weekly_newsletter_deliveries')->where('week', $week)->delete();
+                    }
+                }
+            }
 
             if ($created === 1) {
                 foreach (array_chunk($subscriberIds, 250) as $chunk) {

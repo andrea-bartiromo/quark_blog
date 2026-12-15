@@ -55,7 +55,7 @@
 
 <section class="admin-card" aria-labelledby="newsletter-schedule-title">
   <h2 id="newsletter-schedule-title">Invio programmato di prova</h2>
-  @if($scheduleEnabled && $testRecipients !== [] && !$reserved && $articles->isNotEmpty())
+  @if($scheduleEnabled && $testRecipients !== [] && $canSchedule && $articles->isNotEmpty())
     <p>Destinatari di prova: {{ implode(', ', $testRecipients) }}</p>
     <form method="POST" action="{{ route('admin.newsletter.schedule') }}">
       @csrf
@@ -74,6 +74,9 @@
       {{ $entry->week }} · {{ \Illuminate\Support\Carbon::parse($entry->scheduled_at, 'UTC')->tz('Europe/Rome')->format('d/m/Y H:i T') }}
       · {{ $entry->cancelled_at ? 'Annullata' : ($entry->claimed_at ? 'Presa in carico' : 'In attesa') }}
       · Esiti da verificare: {{ $uncertain->uncertainCount($entry->week) }}
+      @if($pendingSummary = $schedule->pendingDeliverySummary($entry))
+        · {{ $pendingSummary }}
+      @endif
     </p>
     @if(!$entry->cancelled_at && !$entry->claimed_at)
       <form method="POST" action="{{ route('admin.newsletter.schedule.cancel', $entry->week) }}">

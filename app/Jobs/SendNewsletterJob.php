@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Models\Article;
 use App\Models\Newsletter;
 use App\Services\WeeklyNewsletterDelivery;
 use App\Services\WeeklyNewsletterEdition;
@@ -48,12 +47,13 @@ class SendNewsletterJob implements ShouldQueue
         }
 
         if (! $this->scheduled && (! config('newsletter.weekly_send.enabled', false)
-            || $schedule->reservations()->where('week', $week)->exists())) {
+            || $schedule->activeReservations()->where('week', $week)->exists())) {
             return;
         }
 
         $delivery = app(WeeklyNewsletterDelivery::class);
-        if ($delivery->edition($week) !== $this->edition) {
+        $frozen = $this->scheduled ? $delivery->edition($week) : $delivery->manualEdition($week);
+        if ($frozen !== $this->edition) {
             return;
         }
 
@@ -125,11 +125,12 @@ class SendNewsletterJob implements ShouldQueue
 
     private function getArticles(string $week)
     {
-        $articles = app(WeeklyNewsletterEdition::class)->articles($this->edition ?? [], $week);
+        $editions = app(WeeklyNewsletterEdition::class);
+        $articles = $editions->articles($this->edition ?? [], $week);
 
         // If one approved article is no longer public, abort the edition;
         // never silently replace it with different content at delivery time.
-        if (Article::published()->whereIn('id', $articles->modelKeys())->count() !== $articles->count()) {
+        if (! $editions->articlesArePublic($articles)) {
             return $articles->take(0);
         }
 
