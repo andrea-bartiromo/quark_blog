@@ -35,7 +35,7 @@ class DeliverScheduledWeeklyNewsletter extends Command
 
             $schedule->claim($row->week);
 
-            foreach (Newsletter::whereIn('id', $pending)->eligibleForWeeklyDelivery()->cursor() as $subscriber) {
+            foreach (Newsletter::whereIn('id', $pending)->eligibleForWeeklyDelivery()->get() as $subscriber) {
                 SendNewsletterJob::dispatchSync($subscriber, $row->week.':'.$subscriber->id, $edition, true);
             }
 
