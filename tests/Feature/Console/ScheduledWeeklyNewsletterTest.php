@@ -57,6 +57,75 @@ class ScheduledWeeklyNewsletterTest extends TestCase
         $this->subscribe('pilot@example.test');
     }
 
+    public function test_automatic_pilot_reserves_and_delivers_once_at_nine_in_rome(): void
+    {
+        config([
+            'newsletter.weekly_send.enabled' => false,
+            'newsletter.weekly_schedule.automatic_pilot_enabled' => true,
+        ]);
+        $this->subscribe('reader@example.test');
+
+        $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(7, 59));
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseCount('weekly_newsletter_editions', 0);
+
+        Mail::shouldReceive('send')->once()->andReturnUsing(function ($view, $data, $render) {
+            $email = new Email;
+            $render(new Message($email));
+            $this->assertSame(['pilot@example.test'], array_map(fn ($to) => $to->getAddress(), $email->getTo()));
+
+            return true;
+        });
+
+        $this->travelTo(now('UTC')->setTime(8, 0));
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseHas('weekly_newsletter_editions', [
+            'week' => '2026-12-14',
+            'scheduled_at' => '2026-12-17 08:00:00',
+            'approved_by' => null,
+            'approved_automatically' => true,
+            'fingerprint' => $this->fingerprint(),
+        ]);
+        $this->assertDatabaseCount('weekly_newsletter_deliveries', 1);
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['status' => 'accepted']);
+    }
+
+    public function test_automatic_pilot_requires_an_explicit_flag_and_exactly_one_eligible_recipient(): void
+    {
+        Mail::shouldReceive('send')->never();
+        $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(8, 0));
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseCount('weekly_newsletter_editions', 0);
+
+        $this->subscribe('reader@example.test');
+        config([
+            'newsletter.weekly_schedule.automatic_pilot_enabled' => true,
+            'newsletter.weekly_schedule.test_recipients' => ['pilot@example.test', 'reader@example.test'],
+        ]);
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseCount('weekly_newsletter_editions', 0);
+
+        config(['newsletter.weekly_schedule.test_recipients' => ['absent@example.test']]);
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseCount('weekly_newsletter_editions', 0);
+    }
+
+    public function test_disabling_the_automatic_pilot_blocks_an_already_reserved_delivery(): void
+    {
+        Mail::shouldReceive('send')->never();
+        config(['newsletter.weekly_schedule.automatic_pilot_enabled' => true]);
+        $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(8, 0));
+
+        app(WeeklyNewsletterSchedule::class)->reserveAutomaticPilot();
+        $this->assertDatabaseHas('weekly_newsletter_editions', ['approved_automatically' => true]);
+        config(['newsletter.weekly_schedule.automatic_pilot_enabled' => false]);
+
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseHas('weekly_newsletter_editions', ['claimed_at' => null]);
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['status' => 'pending']);
+    }
+
     public function test_unapproved_or_changed_edition_does_not_send(): void
     {
         Mail::shouldReceive('send')->never();

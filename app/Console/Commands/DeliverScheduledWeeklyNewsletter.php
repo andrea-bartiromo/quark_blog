@@ -21,6 +21,8 @@ class DeliverScheduledWeeklyNewsletter extends Command
             return self::SUCCESS;
         }
 
+        $schedule->reserveAutomaticPilot();
+
         foreach ($schedule->due()->orderBy('scheduled_at')->get() as $row) {
             $edition = $delivery->edition($row->week);
             if (! $editions->isValid($edition, $row->week)

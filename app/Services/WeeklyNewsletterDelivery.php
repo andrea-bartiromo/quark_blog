@@ -54,6 +54,7 @@ class WeeklyNewsletterDelivery
                             'cancelled_schedule' => json_encode($cancelled, JSON_THROW_ON_ERROR),
                             'fingerprint' => null,
                             'approved_by' => null,
+                            'approved_automatically' => false,
                             'approved_at' => null,
                             'scheduled_at' => null,
                             'cancelled_at' => null,
