@@ -5,7 +5,12 @@
     const overlay = document.getElementById('newsletter-popup-overlay');
     const alert = document.getElementById('newsletter-alert');
 
-    fadeNewsletterAlert(alert);
+    if (alert?.classList.contains('newsletter-alert--success')) {
+      alert.focus({ preventScroll: true });
+      alert.scrollIntoView({ block: 'center' });
+    } else {
+      fadeNewsletterAlert(alert);
+    }
 
     if (!popup) {
       return;
