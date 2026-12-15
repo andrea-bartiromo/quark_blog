@@ -28,6 +28,44 @@ class WeeklyNewsletterSchedule
         ))));
     }
 
+    public function automaticPilotEnabled(): bool
+    {
+        return $this->enabled()
+            && config('newsletter.weekly_schedule.automatic_pilot_enabled') === true
+            && count($this->allowlist()) === 1;
+    }
+
+    public function reserveAutomaticPilot(): void
+    {
+        $localTime = now(self::TIMEZONE);
+        if (! $this->automaticPilotEnabled() || ! $localTime->isThursday() || $localTime->format('H:i') !== '09:00') {
+            return;
+        }
+
+        $week = now()->startOfWeek()->format('Y-m-d');
+        if ($this->delivery->edition($week) !== null) {
+            return;
+        }
+
+        $allowlist = $this->allowlist();
+        $recipients = $this->eligibleRecipients($allowlist);
+        if (array_values($recipients) !== $allowlist) {
+            return;
+        }
+
+        $edition = $this->editions->build();
+        if (! $this->editions->isValid($edition, $week)) {
+            return;
+        }
+
+        $this->delivery->reserveSchedule($edition, $recipients, [
+            'fingerprint' => $this->editions->fingerprint($edition),
+            'approved_automatically' => true,
+            'approved_at' => $this->utcNow(),
+            'scheduled_at' => $localTime->startOfMinute()->utc()->format('Y-m-d H:i:s'),
+        ]);
+    }
+
     public function reservations(): Builder
     {
         return DB::table('weekly_newsletter_editions')->whereNotNull('scheduled_at');
@@ -51,12 +89,7 @@ class WeeklyNewsletterSchedule
             throw ValidationException::withMessages(['schedule' => 'Edizione cambiata o vuota. Riapri l’anteprima.']);
         }
 
-        $recipients = Newsletter::query()
-            ->eligibleForWeeklyDelivery()
-            ->whereIn(DB::raw('LOWER(email)'), $allowlist)
-            ->pluck('email', 'id')
-            ->map($this->normalizeEmail(...))
-            ->all();
+        $recipients = $this->eligibleRecipients($allowlist);
 
         if (count($recipients) !== count($allowlist) || array_diff($allowlist, $recipients) !== []) {
             throw ValidationException::withMessages(['schedule' => 'Tutti i recapiti di prova devono appartenere a iscrizioni confermate e idonee.']);
@@ -81,9 +114,19 @@ class WeeklyNewsletterSchedule
 
     public function due(): Builder
     {
-        return $this->activeReservations()->whereNotNull('approved_by')->whereNotNull('approved_at')
+        return $this->activeReservations()->whereNotNull('approved_at')
             ->whereNotNull('fingerprint')
-            ->where('scheduled_at', '<=', $this->utcNow());
+            ->where('scheduled_at', '<=', $this->utcNow())
+            ->where(function (Builder $approved) {
+                $approved->where(fn (Builder $manual) => $manual
+                    ->where('approved_automatically', false)->whereNotNull('approved_by'));
+
+                if ($this->automaticPilotEnabled()) {
+                    $approved->orWhere(fn (Builder $automatic) => $automatic
+                        ->where('approved_automatically', true)
+                        ->where('week', now()->startOfWeek()->format('Y-m-d')));
+                }
+            });
     }
 
     public function claim(string $week): void
@@ -122,6 +165,11 @@ class WeeklyNewsletterSchedule
             return "Consegne bloccate: {$count} (pilota disabilitato o lista di prova vuota).";
         }
 
+        if ($row->approved_automatically && (! $this->automaticPilotEnabled()
+            || $row->week !== now()->startOfWeek()->format('Y-m-d'))) {
+            return "Consegne bloccate: {$count} (pilota automatico disabilitato o settimana conclusa).";
+        }
+
         $edition = $this->delivery->edition($row->week);
         if (! $this->editions->isValid($edition, $row->week)
             || ! hash_equals($row->fingerprint ?? '', $this->editions->fingerprint($edition))) {
@@ -139,6 +187,16 @@ class WeeklyNewsletterSchedule
         return $blocked > 0
             ? "Consegne in attesa: {$eligible}. Consegne bloccate: {$blocked} (destinatario non più idoneo o autorizzato)."
             : "Consegne in attesa: {$count}.";
+    }
+
+    private function eligibleRecipients(array $allowlist): array
+    {
+        return Newsletter::query()
+            ->eligibleForWeeklyDelivery()
+            ->whereIn(DB::raw('LOWER(email)'), $allowlist)
+            ->pluck('email', 'id')
+            ->map($this->normalizeEmail(...))
+            ->all();
     }
 
     private function matchesApprovedRecipient(object $row, Newsletter $subscriber): bool

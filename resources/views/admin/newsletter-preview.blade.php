@@ -55,6 +55,9 @@
 
 <section class="admin-card" aria-labelledby="newsletter-schedule-title">
   <h2 id="newsletter-schedule-title">Invio programmato di prova</h2>
+  @if($schedule->automaticPilotEnabled())
+    <p>Pilota automatico attivo ogni giovedì alle 09:00 (Europe/Rome) per {{ $testRecipients[0] }}.</p>
+  @endif
   @if($scheduleEnabled && $testRecipients !== [] && $canSchedule && $articles->isNotEmpty())
     <p>Destinatari di prova: {{ implode(', ', $testRecipients) }}</p>
     <form method="POST" action="{{ route('admin.newsletter.schedule') }}">
@@ -73,6 +76,9 @@
     <p>
       {{ $entry->week }} · {{ \Illuminate\Support\Carbon::parse($entry->scheduled_at, 'UTC')->tz('Europe/Rome')->format('d/m/Y H:i T') }}
       · {{ $entry->cancelled_at ? 'Annullata' : ($entry->claimed_at ? 'Presa in carico' : 'In attesa') }}
+      @if($entry->approved_automatically)
+        · Pilota automatico
+      @endif
       · Esiti da verificare: {{ $uncertain->uncertainCount($entry->week) }}
       @if($pendingSummary = $schedule->pendingDeliverySummary($entry))
         · {{ $pendingSummary }}
