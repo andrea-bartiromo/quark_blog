@@ -1,6 +1,11 @@
 <?php
 
 return [
+    40 => [
+        'after_section' => 'Perché alcuni quartieri sono molto più caldi di altri',
+        'before_section' => 'Come possiamo rendere le città più fresche',
+        'view' => 'components.article.one-sensor-exercise',
+    ],
     60 => [
         'id' => 'cambia-il-denominatore',
         'after_section' => 'Una percentuale ha bisogno di un punto di partenza',

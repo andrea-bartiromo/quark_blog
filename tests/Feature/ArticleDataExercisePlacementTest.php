@@ -85,6 +85,36 @@ class ArticleDataExercisePlacementTest extends TestCase
             ->assertDontSee('id="il-dato-mancante-title"', false);
     }
 
+    public function test_one_sensor_exercise_only_appears_between_the_target_article_sections(): void
+    {
+        $body = '<h2>Perché alcuni quartieri sono molto più caldi di altri</h2><p>Ultimo paragrafo della sezione.</p>'
+            .'<h2>Come possiamo rendere le città più fresche</h2><p>Alberi e ombra.</p>';
+        $marker = 'id="one-sensor-exercise-title"';
+        $article = $this->publishArticle(40, $body);
+
+        $response = $this->get(route('articolo', $article->slug))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Ultimo paragrafo della sezione.',
+                $marker,
+                'La piazza pavimentata vicino alla fermata',
+                'La strada tra i palazzi',
+                'Il parco alberato',
+                '<h2 id="come-possiamo-rendere-le-citta-piu-fresche">',
+            ], false)
+            ->assertSee('https://www.epa.gov/heatislands/measuring-heat-islands', false)
+            ->assertSee('WMO_2023_1292_en.pdf#page=42', false)
+            ->assertDontSee('href="#one-sensor-exercise-title"', false);
+        $this->assertSame(1, substr_count($response->getContent(), $marker));
+        $this->assertSame($body, $article->fresh()->body);
+
+        $other = $this->publishArticle(41, $body);
+        $this->get(route('articolo', $other->slug))->assertOk()->assertDontSee($marker, false);
+
+        $article->updateQuietly(['body' => str_replace('Come possiamo rendere', 'Come rendere', $body)]);
+        $this->get(route('articolo', $article->slug))->assertOk()->assertDontSee($marker, false);
+    }
+
     private function publishArticle(int $id, string $body): Article
     {
         $article = new Article([
