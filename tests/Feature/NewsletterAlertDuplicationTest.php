@@ -86,8 +86,9 @@ class NewsletterAlertDuplicationTest extends TestCase
         $page = $this->get('/');
         $page->assertOk();
 
-        $action = 'formaction="'.route('newsletter.resend-confirmation').'"';
+        $action = 'action="'.route('newsletter.resend-confirmation').'"';
         $this->assertSame(2, substr_count($page->getContent(), $action));
+        $this->assertSame(2, substr_count($page->getContent(), 'Hai già richiesto l’iscrizione?'));
 
         $this->from('/')->post(route('newsletter.resend-confirmation'), [
             'email' => 'unknown@example.test',

@@ -243,7 +243,9 @@ class HomePathsRefreshTest extends TestCase
         $this->assertStringContainsString('name="_token"', $section);
         $this->assertStringContainsString('name="source" value="homepage"', $section);
         $this->assertStringContainsString('name="email"', $section);
-        $this->assertSame(1, substr_count($section, '<form'), 'Deve esistere un solo <form>.');
+        $subscribeAction = 'action="'.route('newsletter.subscribe').'"';
+        $this->assertSame(1, substr_count($section, $subscribeAction), 'Deve esistere un solo form di iscrizione.');
+        $this->assertSame(1, substr_count($section, 'action="'.route('newsletter.resend-confirmation').'"'));
     }
 
     // ---- Speciale Turing (Prompt 51-55) ----
