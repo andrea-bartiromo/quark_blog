@@ -28,17 +28,25 @@ class WeeklyNewsletterSchedule
         ))));
     }
 
+    public function automaticSendEnabled(): bool
+    {
+        return $this->enabled() && config('newsletter.weekly_schedule.automatic_send_enabled') === true;
+    }
+
     public function automaticPilotEnabled(): bool
     {
         return $this->enabled()
+            && ! $this->automaticSendEnabled()
             && config('newsletter.weekly_schedule.automatic_pilot_enabled') === true
             && count($this->allowlist()) === 1;
     }
 
-    public function reserveAutomaticPilot(): void
+    public function reserveAutomaticEdition(): void
     {
+        $production = $this->automaticSendEnabled();
         $localTime = now(self::TIMEZONE);
-        if (! $this->automaticPilotEnabled() || ! $localTime->isThursday() || $localTime->format('H:i') !== '09:00') {
+        if ((! $production && ! $this->automaticPilotEnabled())
+            || ! $localTime->isThursday() || $localTime->format('H:i') !== '09:00') {
             return;
         }
 
@@ -47,9 +55,9 @@ class WeeklyNewsletterSchedule
             return;
         }
 
-        $allowlist = $this->allowlist();
+        $allowlist = $production ? null : $this->allowlist();
         $recipients = $this->eligibleRecipients($allowlist);
-        if (array_values($recipients) !== $allowlist) {
+        if ($recipients === [] || (! $production && array_values($recipients) !== $allowlist)) {
             return;
         }
 
@@ -63,7 +71,7 @@ class WeeklyNewsletterSchedule
             'approved_automatically' => true,
             'approved_at' => $this->utcNow(),
             'scheduled_at' => $localTime->startOfMinute()->utc()->format('Y-m-d H:i:s'),
-        ]);
+        ], $production);
     }
 
     public function reservations(): Builder
@@ -119,12 +127,20 @@ class WeeklyNewsletterSchedule
             ->where('scheduled_at', '<=', $this->utcNow())
             ->where(function (Builder $approved) {
                 $approved->where(fn (Builder $manual) => $manual
+                    ->whereNull('production_recipients')
                     ->where('approved_automatically', false)->whereNotNull('approved_by'));
 
-                if ($this->automaticPilotEnabled()) {
-                    $approved->orWhere(fn (Builder $automatic) => $automatic
-                        ->where('approved_automatically', true)
-                        ->where('week', now()->startOfWeek()->format('Y-m-d')));
+                if ($this->automaticSendEnabled() || $this->automaticPilotEnabled()) {
+                    $approved->orWhere(function (Builder $automatic) {
+                        $automatic->where('approved_automatically', true)
+                            ->where('week', now()->startOfWeek()->format('Y-m-d'));
+
+                        if ($this->automaticSendEnabled()) {
+                            $automatic->whereNotNull('production_recipients');
+                        } else {
+                            $automatic->whereNull('production_recipients');
+                        }
+                    });
                 }
             });
     }
@@ -161,13 +177,15 @@ class WeeklyNewsletterSchedule
             return null;
         }
 
-        if (! $this->enabled() || $this->allowlist() === []) {
-            return "Consegne bloccate: {$count} (pilota disabilitato o lista di prova vuota).";
+        $production = $row->production_recipients !== null;
+        if (! $production && (! $this->enabled() || $this->allowlist() === [])) {
+            return "Consegne bloccate: {$count} (invio di prova disabilitato o lista vuota).";
         }
 
-        if ($row->approved_automatically && (! $this->automaticPilotEnabled()
+        $automaticEnabled = $production ? $this->automaticSendEnabled() : $this->automaticPilotEnabled();
+        if ($row->approved_automatically && (! $automaticEnabled
             || $row->week !== now()->startOfWeek()->format('Y-m-d'))) {
-            return "Consegne bloccate: {$count} (pilota automatico disabilitato o settimana conclusa).";
+            return "Consegne bloccate: {$count} (modalità automatica disattivata o settimana conclusa).";
         }
 
         $edition = $this->delivery->edition($row->week);
@@ -189,11 +207,11 @@ class WeeklyNewsletterSchedule
             : "Consegne in attesa: {$count}.";
     }
 
-    private function eligibleRecipients(array $allowlist): array
+    private function eligibleRecipients(?array $allowlist): array
     {
         return Newsletter::query()
             ->eligibleForWeeklyDelivery()
-            ->whereIn(DB::raw('LOWER(email)'), $allowlist)
+            ->when($allowlist !== null, fn ($query) => $query->whereIn(DB::raw('LOWER(email)'), $allowlist))
             ->pluck('email', 'id')
             ->map($this->normalizeEmail(...))
             ->all();
@@ -201,10 +219,11 @@ class WeeklyNewsletterSchedule
 
     private function matchesApprovedRecipient(object $row, Newsletter $subscriber): bool
     {
-        $recipients = json_decode($row->test_recipients ?? '[]', true);
+        $recipients = json_decode($row->production_recipients ?? $row->test_recipients ?? '[]', true);
         $email = $this->normalizeEmail($subscriber->email);
 
-        return in_array($email, $this->allowlist(), true) && ($recipients[$subscriber->id] ?? null) === $email;
+        return ($row->production_recipients !== null || in_array($email, $this->allowlist(), true))
+            && ($recipients[$subscriber->id] ?? null) === $email;
     }
 
     private function normalizeEmail(string $email): string

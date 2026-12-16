@@ -26,10 +26,12 @@ class WeeklyNewsletterDelivery
         return $this->persist($edition, $subscriberIds) ?? $this->manualEdition($edition['week']);
     }
 
-    public function reserveSchedule(array $edition, array $recipients, array $approval): bool
+    public function reserveSchedule(array $edition, array $recipients, array $approval, bool $production = false): bool
     {
+        $column = $production ? 'production_recipients' : 'test_recipients';
+
         return $this->persist($edition, array_keys($recipients), $approval + [
-            'test_recipients' => json_encode($recipients, JSON_THROW_ON_ERROR),
+            $column => json_encode($recipients, JSON_THROW_ON_ERROR),
         ]) !== null;
     }
 
@@ -59,6 +61,7 @@ class WeeklyNewsletterDelivery
                             'scheduled_at' => null,
                             'cancelled_at' => null,
                             'test_recipients' => null,
+                            'production_recipients' => null,
                         ]);
 
                     if ($created === 1) {

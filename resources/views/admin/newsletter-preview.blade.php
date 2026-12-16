@@ -54,8 +54,10 @@
 @endif
 
 <section class="admin-card" aria-labelledby="newsletter-schedule-title">
-  <h2 id="newsletter-schedule-title">Invio programmato di prova</h2>
-  @if($schedule->automaticPilotEnabled())
+  <h2 id="newsletter-schedule-title">Invio programmato</h2>
+  @if($schedule->automaticSendEnabled())
+    <p>Invio automatico agli iscritti confermati ogni giovedì alle 09:00 (Europe/Rome).</p>
+  @elseif($schedule->automaticPilotEnabled())
     <p>Pilota automatico attivo ogni giovedì alle 09:00 (Europe/Rome) per {{ $testRecipients[0] }}.</p>
   @endif
   @if($scheduleEnabled && $testRecipients !== [] && $canSchedule && $articles->isNotEmpty())
@@ -76,7 +78,9 @@
     <p>
       {{ $entry->week }} · {{ \Illuminate\Support\Carbon::parse($entry->scheduled_at, 'UTC')->tz('Europe/Rome')->format('d/m/Y H:i T') }}
       · {{ $entry->cancelled_at ? 'Annullata' : ($entry->claimed_at ? 'Presa in carico' : 'In attesa') }}
-      @if($entry->approved_automatically)
+      @if($entry->production_recipients !== null)
+        · Invio automatico agli iscritti confermati
+      @elseif($entry->approved_automatically)
         · Pilota automatico
       @endif
       · Esiti da verificare: {{ $uncertain->uncertainCount($entry->week) }}
@@ -127,10 +131,18 @@
 
   <div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1rem;">
     <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;color:#6b7280;margin-bottom:.35rem;">
-      Invio automatico
+      Invio programmato
     </div>
-    <div style="font-size:.9rem;font-weight:700;color:#991b1b;">
-      {{ $scheduleEnabled && $testRecipients !== [] ? 'Solo prova, previa approvazione' : 'Disattivato' }}
+    <div style="font-size:.9rem;font-weight:700;">
+      @if($schedule->automaticSendEnabled())
+        Iscritti confermati · Giovedì alle 09:00
+      @elseif($schedule->automaticPilotEnabled())
+        Solo prova · Automatico il giovedì alle 09:00
+      @elseif($scheduleEnabled && $testRecipients !== [])
+        Solo prova · Richiede approvazione
+      @else
+        Disattivato
+      @endif
     </div>
   </div>
 
