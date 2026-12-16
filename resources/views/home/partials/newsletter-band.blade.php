@@ -11,7 +11,7 @@
     <x-kairus.section-heading
       eyebrow="Newsletter intelligence"
       title="La settimana scientifica, filtrata dalla redazione."
-      description="Analisi, storie e segnali emergenti da spazio, IA, energia, salute e ambiente."
+      description="Gli invii della newsletter sono temporaneamente sospesi. Puoi comunque iscriverti. Per completare l’iscrizione, apri l’email di Kairus e clicca su «Conferma l’iscrizione». Se non la trovi nella Posta in arrivo, controlla anche Spam."
     />
     <form action="{{ route('newsletter.subscribe') }}" method="POST">
       @csrf
