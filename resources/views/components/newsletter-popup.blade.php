@@ -34,9 +34,9 @@
         </h2>
 
         {{-- Descrizione --}}
-        <p class="newsletter-popup__sub">
-            Una email ogni settimana con i migliori articoli scientifici.
-            Nessuno spam.
+        <p class="newsletter-popup__sub" id="newsletter-popup-instructions">
+            Gli invii della newsletter sono temporaneamente sospesi. Puoi comunque iscriverti.
+            Apri l’email di Kairus per confermare. Se non la trovi nella Posta in arrivo, controlla anche Spam.
         </p>
 
         {{-- Form --}}
@@ -73,6 +73,7 @@
             {{-- Campo email --}}
             <input
                 id="newsletter-popup-email"
+                aria-describedby="newsletter-popup-instructions"
                 type="email"
                 name="email"
                 placeholder="La tua email"
