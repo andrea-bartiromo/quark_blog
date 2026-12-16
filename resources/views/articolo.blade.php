@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@php
+    $dataExercise = config('article-data-exercises.'.$article->id);
+@endphp
+
 @section('title', $article->metaTitle().' — '.config('laboratorio.name'))
 @section('description', $article->metaDescription())
 @section('og_type', 'article')
@@ -21,6 +25,9 @@
 @endif
 @if($timeDilationSimulatorEnabled ?? false)
 <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/time-dilation-simulator.css') }}">
+@endif
+@if($dataExercise !== null)
+<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/article-data-exercise.css') }}">
 @endif
 @if($pathNavigation)
 <meta name="path-continuation-stylesheet" content="{{ \App\Support\VersionedAsset::url('css/content-clusters-article.css') }}">
@@ -140,6 +147,20 @@
             $mainBodyWithTocIds,
             view('components.article.microwave-participation-pilot')->render(),
         );
+    }
+
+    if ($dataExercise !== null && $isHtml) {
+        $headings = collect($tocItems)->flatMap(fn (array $item) => [$item, ...$item['children']])->all();
+        $sectionIndex = array_search($dataExercise['after_section'], array_column($headings, 'text'), true);
+        $nextSection = $sectionIndex === false ? null : ($headings[$sectionIndex + 1] ?? null);
+
+        if (($nextSection['text'] ?? null) === $dataExercise['before_section']) {
+            $mainBodyWithTocIds = $tableOfContents->insertBeforeHeading(
+                $mainBodyWithTocIds,
+                $nextSection['id'],
+                view('components.article.data-exercise', ['exercise' => $dataExercise])->render(),
+            ) ?? $mainBodyWithTocIds;
+        }
     }
 
     $timeDilationSimulatorInBody = false;

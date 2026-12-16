@@ -1,0 +1,68 @@
+.article-data-exercise {
+    margin-block: 1.5rem;
+    padding: clamp(0.75rem, 3vw, 1.25rem);
+    border: 1px solid var(--kairus-line, #b5c7bf);
+    border-radius: var(--kairus-radius-md, 1rem);
+    background: var(--kairus-surface-raised, #fff);
+    color: var(--kairus-ink, #172e29);
+}
+
+.article-data-exercise__choices {
+    min-inline-size: 0;
+    margin-block: 1rem;
+    padding: 0.75rem;
+    border: 1px solid var(--kairus-line, #b5c7bf);
+    border-radius: var(--kairus-radius-md, 1rem);
+}
+
+.article-data-exercise__choices legend,
+.article-data-exercise summary {
+    font-weight: 700;
+}
+
+.article-data-exercise__choices input {
+    accent-color: var(--kairus-teal-deep, #07584a);
+}
+
+.article-data-exercise__choices label {
+    display: inline-block;
+    margin: 0 0.75rem 0.35rem 0;
+    cursor: pointer;
+}
+
+.article-data-exercise :focus-visible {
+    outline: 3px solid var(--kairus-teal-deep, #07584a);
+    outline-offset: 3px;
+}
+
+.article-data-exercise__result {
+    display: none;
+    margin-block-start: 0.5rem;
+    border-block-start: 1px solid var(--kairus-line, #b5c7bf);
+}
+
+.article-data-exercise__choice--0:checked ~ .article-data-exercise__result--0,
+.article-data-exercise__choice--1:checked ~ .article-data-exercise__result--1,
+.article-data-exercise__choice--2:checked ~ .article-data-exercise__result--2 {
+    display: block;
+}
+
+.article-data-exercise__result dl > div {
+    margin-block: 0.5rem;
+}
+
+.article-data-exercise__result dd {
+    margin-inline-start: 0;
+    font-weight: 700;
+}
+
+.article-data-exercise__bar {
+    width: var(--exercise-bar-width);
+    height: 0.45rem;
+    border-radius: 0.25rem;
+    background: var(--kairus-teal-deep, #07584a);
+}
+
+.article-data-exercise .kairus-table-scroll {
+    margin-block-start: 1rem;
+}
