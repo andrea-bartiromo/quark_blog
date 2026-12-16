@@ -127,10 +127,16 @@
 
   <div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1rem;">
     <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;color:#6b7280;margin-bottom:.35rem;">
-      Invio automatico
+      Invio programmato
     </div>
-    <div style="font-size:.9rem;font-weight:700;color:#991b1b;">
-      {{ $scheduleEnabled && $testRecipients !== [] ? 'Solo prova, previa approvazione' : 'Disattivato' }}
+    <div style="font-size:.9rem;font-weight:700;">
+      @if($schedule->automaticPilotEnabled())
+        Solo prova · Automatico il giovedì alle 09:00 (ora di Roma)
+      @elseif($scheduleEnabled && $testRecipients !== [])
+        Solo prova · Richiede approvazione
+      @else
+        Disattivato
+      @endif
     </div>
   </div>
 
