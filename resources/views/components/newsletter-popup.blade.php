@@ -36,10 +36,10 @@
         <div id="newsletter-popup-instructions"
              style="margin:12px 0 16px;padding:12px 14px;text-align:left;background:#fffbeb;color:#78350f;border:1px solid #d97706;border-left-width:4px;border-radius:10px;font-size:14px;line-height:1.45;">
             <strong style="display:block;margin-bottom:4px;font-size:16px;">
-                Invii della newsletter sospesi
+                Conferma la tua iscrizione
             </strong>
             <p style="margin:0;">
-                Puoi comunque iscriverti. <strong>Conferma dall’email di Kairus.</strong>
+                <strong>Conferma dall’email di Kairus.</strong>
                 Se non la trovi in Posta in arrivo, controlla anche <strong>Spam</strong>.
             </p>
         </div>
