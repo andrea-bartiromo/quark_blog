@@ -358,7 +358,13 @@ test('a successful subscription redirect suppresses the popup on the very same p
     const guards = await gotoPublicPage(page, fixture.routes.home + '?newsletter=ok');
     const dialog = page.getByRole('dialog', { name: 'Resta aggiornato su Kairus' });
 
+    const notice = page.locator('#newsletter-alert');
+    await expect(notice).toBeFocused();
+    await expect(notice).toBeInViewport();
+    await expect(notice).toContainText('controlla anche Spam');
+
     await page.clock.fastForward('00:31');
+    await expect(notice).toBeVisible();
     await expect(dialog).toHaveAttribute('hidden', '');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('newsletter_subscribed'))).toBe('1');
     guards.assertClean();
