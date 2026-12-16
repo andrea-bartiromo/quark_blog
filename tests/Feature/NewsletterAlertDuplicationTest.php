@@ -34,7 +34,7 @@ class NewsletterAlertDuplicationTest extends TestCase
             substr_count($response->getContent(), 'id="newsletter-alert"'),
             'id="newsletter-alert" must appear exactly once in the rendered HTML.'
         );
-        $response->assertSee('Iscrizione ricevuta', false);
+        $response->assertSee('Ti manca un passaggio: conferma la tua email', false);
     }
 
     public function test_success_alert_is_rendered_only_once_on_an_article_page(): void
