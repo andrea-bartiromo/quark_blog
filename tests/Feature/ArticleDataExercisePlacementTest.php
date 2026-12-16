@@ -12,9 +12,10 @@ class ArticleDataExercisePlacementTest extends TestCase
     use RefreshDatabase;
 
     private const DENOMINATOR_BODY = <<<'HTML'
-        <h2>Una percentuale ha bisogno di un punto di partenza</h2>
+        <h2>Leggere una notizia</h2>
+        <h3>Una percentuale ha bisogno di un punto di partenza</h3>
         <p>Un valore assoluto richiede un contesto.</p>
-        <h2 id="campione-editoriale">Chi è stato studiato e che cosa manca?</h2>
+        <h3 id="campione-editoriale">Chi è stato studiato e che cosa manca?</h3>
         <p>Esaminiamo il campione.</p>
         HTML;
 
@@ -34,7 +35,7 @@ class ArticleDataExercisePlacementTest extends TestCase
             ->assertSeeInOrder([
                 'Un valore assoluto richiede un contesto.',
                 'id="cambia-il-denominatore-title"',
-                '<h2 id="campione-editoriale">',
+                '<h3 id="campione-editoriale">',
             ], false)
             ->assertSee('href="#campione-editoriale"', false)
             ->assertDontSee('href="#cambia-il-denominatore-title"', false)

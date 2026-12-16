@@ -150,8 +150,9 @@
     }
 
     if ($dataExercise !== null && $isHtml) {
-        $sectionIndex = array_search($dataExercise['after_section'], array_column($tocItems, 'text'), true);
-        $nextSection = $sectionIndex === false ? null : ($tocItems[$sectionIndex + 1] ?? null);
+        $headings = collect($tocItems)->flatMap(fn (array $item) => [$item, ...$item['children']])->all();
+        $sectionIndex = array_search($dataExercise['after_section'], array_column($headings, 'text'), true);
+        $nextSection = $sectionIndex === false ? null : ($headings[$sectionIndex + 1] ?? null);
 
         if (($nextSection['text'] ?? null) === $dataExercise['before_section']) {
             $mainBodyWithTocIds = $tableOfContents->insertBeforeHeading(
