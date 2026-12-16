@@ -180,6 +180,30 @@ class NewsletterReconfirmationService
         });
     }
 
+    public function confirmManually(Newsletter $newsletter, int $operatorId, string $reference): bool
+    {
+        return DB::transaction(function () use ($newsletter, $operatorId, $reference) {
+            $subscriber = Newsletter::query()->lockForUpdate()->findOrFail($newsletter->getKey());
+            if ($subscriber->confirmed) {
+                return false;
+            }
+
+            $subscriber->update([
+                'confirmed' => true,
+                'token' => null,
+                'unsubscribe_token' => $subscriber->unsubscribe_token ?: Str::random(32),
+            ]);
+
+            $this->audit($subscriber, NewsletterConsentEvent::CONFIRMED, $subscriber->reconfirmations()->count(), [
+                'via' => 'manual_admin',
+                'operator_id' => $operatorId,
+                'consent_reference' => $reference,
+            ]);
+
+            return true;
+        });
+    }
+
     /**
      * Entry point dell'automazione. Restituisce contatori e non esegue
      * scritture né Mail con --dry-run.
