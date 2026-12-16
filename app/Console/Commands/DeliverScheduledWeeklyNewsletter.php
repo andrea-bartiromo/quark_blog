@@ -13,15 +13,15 @@ class DeliverScheduledWeeklyNewsletter extends Command
 {
     protected $signature = 'newsletter:deliver-approved-pilot';
 
-    protected $description = 'Consegna le edizioni approvate e scadute ai soli destinatari di prova';
+    protected $description = 'Consegna le edizioni settimanali dovute ai destinatari autorizzati';
 
     public function handle(WeeklyNewsletterSchedule $schedule, WeeklyNewsletterDelivery $delivery, WeeklyNewsletterEdition $editions): int
     {
-        if (! $schedule->enabled() || $schedule->allowlist() === []) {
+        if (! $schedule->enabled() || (! $schedule->automaticSendEnabled() && $schedule->allowlist() === [])) {
             return self::SUCCESS;
         }
 
-        $schedule->reserveAutomaticPilot();
+        $schedule->reserveAutomaticEdition();
 
         foreach ($schedule->due()->orderBy('scheduled_at')->get() as $row) {
             $edition = $delivery->edition($row->week);
@@ -37,8 +37,10 @@ class DeliverScheduledWeeklyNewsletter extends Command
 
             $schedule->claim($row->week);
 
-            foreach (Newsletter::whereIn('id', $pending)->eligibleForWeeklyDelivery()->get() as $subscriber) {
-                SendNewsletterJob::dispatchSync($subscriber, $row->week.':'.$subscriber->id, $edition, true);
+            foreach (array_chunk($pending, 250) as $subscriberIds) {
+                foreach (Newsletter::whereIn('id', $subscriberIds)->eligibleForWeeklyDelivery()->get() as $subscriber) {
+                    SendNewsletterJob::dispatchSync($subscriber, $row->week.':'.$subscriber->id, $edition, true);
+                }
             }
 
             $this->info('Edizione '.$row->week.' — esiti da verificare: '.$delivery->uncertainCount($row->week));

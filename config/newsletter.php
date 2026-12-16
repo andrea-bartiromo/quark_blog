@@ -21,6 +21,7 @@ return [
 
     'weekly_schedule' => [
         'enabled' => env('NEWSLETTER_WEEKLY_SCHEDULE_ENABLED', false) === true,
+        'automatic_send_enabled' => env('NEWSLETTER_WEEKLY_AUTOMATIC_SEND_ENABLED', false) === true,
         'automatic_pilot_enabled' => env('NEWSLETTER_WEEKLY_AUTOMATIC_PILOT_ENABLED', false) === true,
         'test_recipients' => explode(',', (string) env('NEWSLETTER_WEEKLY_SCHEDULE_TEST_RECIPIENTS', '')),
     ],

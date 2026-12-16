@@ -91,6 +91,73 @@ class ScheduledWeeklyNewsletterTest extends TestCase
         $this->assertDatabaseHas('weekly_newsletter_deliveries', ['status' => 'accepted']);
     }
 
+    public function test_automatic_send_uses_only_confirmed_eligible_recipients_at_the_rome_slot(): void
+    {
+        config([
+            'newsletter.weekly_send.enabled' => false,
+            'newsletter.weekly_schedule.automatic_send_enabled' => true,
+            'newsletter.weekly_schedule.automatic_pilot_enabled' => true,
+            'newsletter.weekly_schedule.test_recipients' => [],
+        ]);
+        $this->subscribe('reader@example.test');
+        $this->subscribe('pending@example.test')->update(['confirmed' => false]);
+        $this->subscribe('no-unsubscribe@example.test')->update(['unsubscribe_token' => null]);
+
+        $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(7, 59));
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseCount('weekly_newsletter_editions', 0);
+
+        $addresses = [];
+        Mail::shouldReceive('send')->twice()->andReturnUsing(function ($view, $data, $render) use (&$addresses) {
+            $email = new Email;
+            $render(new Message($email));
+            $addresses[] = $email->getTo()[0]->getAddress();
+
+            return true;
+        });
+
+        $this->travelTo(now('UTC')->setTime(8, 0));
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->artisan(self::PILOT)->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing(['pilot@example.test', 'reader@example.test'], $addresses);
+        $this->assertDatabaseCount('weekly_newsletter_deliveries', 2);
+        $this->assertSame(2, DB::table('weekly_newsletter_deliveries')->where('status', 'accepted')->count());
+        $this->assertDatabaseHas('weekly_newsletter_editions', [
+            'week' => '2026-12-14',
+            'scheduled_at' => '2026-12-17 08:00:00',
+            'test_recipients' => null,
+        ]);
+    }
+
+    public function test_automatic_send_drops_withdrawn_consent_and_blocks_with_flag_off(): void
+    {
+        config(['newsletter.weekly_schedule.automatic_send_enabled' => true]);
+        $reader = $this->subscribe('reader@example.test');
+        $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(8, 0));
+        app(WeeklyNewsletterSchedule::class)->reserveAutomaticEdition();
+
+        $reader->update(['confirmed' => false]);
+        $this->subscribe('late@example.test');
+        config(['newsletter.weekly_schedule.automatic_send_enabled' => false]);
+
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseHas('weekly_newsletter_editions', ['week' => '2026-12-14', 'claimed_at' => null]);
+
+        Mail::shouldReceive('send')->once()->andReturnUsing(function ($view, $data, $render) {
+            $email = new Email;
+            $render(new Message($email));
+            $this->assertSame('pilot@example.test', $email->getTo()[0]->getAddress());
+
+            return true;
+        });
+
+        config(['newsletter.weekly_schedule.automatic_send_enabled' => true]);
+        $this->artisan(self::PILOT)->assertSuccessful();
+        $this->assertDatabaseCount('weekly_newsletter_deliveries', 2);
+        $this->assertDatabaseHas('weekly_newsletter_deliveries', ['subscriber_id' => $reader->id, 'status' => 'pending']);
+    }
+
     public function test_automatic_pilot_requires_an_explicit_flag_and_exactly_one_eligible_recipient(): void
     {
         Mail::shouldReceive('send')->never();
@@ -117,7 +184,7 @@ class ScheduledWeeklyNewsletterTest extends TestCase
         config(['newsletter.weekly_schedule.automatic_pilot_enabled' => true]);
         $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(8, 0));
 
-        app(WeeklyNewsletterSchedule::class)->reserveAutomaticPilot();
+        app(WeeklyNewsletterSchedule::class)->reserveAutomaticEdition();
         $this->assertDatabaseHas('weekly_newsletter_editions', ['approved_automatically' => true]);
         config(['newsletter.weekly_schedule.automatic_pilot_enabled' => false]);
 
