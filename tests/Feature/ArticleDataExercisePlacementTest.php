@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Article;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -106,6 +108,21 @@ class ArticleDataExercisePlacementTest extends TestCase
             ->assertSee('WMO_2023_1292_en.pdf#page=42', false)
             ->assertDontSee('href="#one-sensor-exercise-title"', false);
         $this->assertSame(1, substr_count($response->getContent(), $marker));
+        $document = new DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+        $xpath = new DOMXPath($document);
+        $controls = $xpath->query('//input[@type="radio" and @name="one-sensor-location"]');
+
+        $this->assertCount(3, $controls);
+        foreach (['piazza', 'strada', 'parco'] as $index => $choice) {
+            $control = $controls->item($index);
+            $resultId = 'one-sensor-risultato-'.$choice;
+            $this->assertSame('one-sensor-'.$choice, $control->getAttribute('id'));
+            $this->assertFalse($control->hasAttribute('checked'));
+            $this->assertSame($resultId, $control->getAttribute('aria-controls'));
+            $this->assertCount(1, $xpath->query('//section[@id="'.$resultId.'" and @tabindex="0"]'));
+        }
+        $this->assertCount(1, $xpath->query('//section[@aria-labelledby="one-sensor-exercise-title"]/details[not(@open)]'));
         $this->assertSame($body, $article->fresh()->body);
 
         $other = $this->publishArticle(41, $body);
