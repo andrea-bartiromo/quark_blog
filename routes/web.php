@@ -289,6 +289,8 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
         ->where('week', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('newsletter.schedule.cancel');
     Route::post('/newsletter/invia-ora', [NewsletterPreviewController::class, 'send'])->name('newsletter.send-now');
     Route::delete('/newsletter/{newsletter}', [AdminNewsletterController::class, 'destroy'])->name('newsletter.destroy');
+    Route::post('/newsletter/{newsletter}/conferma-manuale', [AdminNewsletterController::class, 'confirmManually'])
+        ->name('newsletter.confirm-manually');
     Route::post('/newsletter/{newsletter}/riconferma', [AdminNewsletterController::class, 'sendReconfirmation'])
         ->middleware('throttle:10,1')
         ->name('newsletter.reconfirmation.send');

@@ -53,6 +53,10 @@
 </div>
 @endif
 
+@error('consent_reference')
+<p role="alert">{{ $message }}</p>
+@enderror
+
 @if(session('error'))
 <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;
             padding:.85rem 1.1rem;margin-bottom:1rem;color:#991b1b;font-size:.875rem;">
@@ -87,6 +91,9 @@
             @php($lastConsentEvent = $sub->consentEvents->first())
             <div style="font-size:.72rem;color:#6b7280;margin-top:.25rem;">
               Audit: {{ str_replace('_', ' ', $lastConsentEvent->event_type) }}
+              @if(data_get($lastConsentEvent->metadata, 'via') === 'manual_admin')
+                (conferma amministrativa)
+              @endif
               · {{ $lastConsentEvent->occurred_at->format('d/m/Y H:i') }}
             </div>
           @endif
@@ -96,6 +103,16 @@
         </td>
         <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
           @if(! $sub->confirmed)
+            <details>
+              <summary>Conferma manualmente</summary>
+              <form method="POST" action="{{ route('admin.newsletter.confirm-manually', $sub) }}">
+                @csrf
+                <label for="newsletter-consent-{{ $sub->id }}">Riferimento alla richiesta di conferma</label>
+                <input id="newsletter-consent-{{ $sub->id }}" name="consent_reference"
+                       type="text" maxlength="255" required>
+                <button type="submit" class="btn btn--secondary btn--sm">Registra la conferma</button>
+              </form>
+            </details>
             <form method="POST" action="{{ route('admin.newsletter.reconfirmation.send', $sub) }}">
               @csrf
               <button type="submit" class="btn btn--secondary btn--sm"
