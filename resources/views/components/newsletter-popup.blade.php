@@ -33,11 +33,16 @@
             Resta aggiornato su Kairus
         </h2>
 
-        {{-- Descrizione --}}
-        <p class="newsletter-popup__sub" id="newsletter-popup-instructions">
-            Gli invii della newsletter sono temporaneamente sospesi. Puoi comunque iscriverti.
-            Apri l’email di Kairus per confermare. Se non la trovi nella Posta in arrivo, controlla anche Spam.
-        </p>
+        <div id="newsletter-popup-instructions"
+             style="margin:12px 0 16px;padding:12px 14px;text-align:left;background:#fffbeb;color:#78350f;border:1px solid #d97706;border-left-width:4px;border-radius:10px;font-size:14px;line-height:1.45;">
+            <strong style="display:block;margin-bottom:4px;font-size:16px;">
+                Invii della newsletter sospesi
+            </strong>
+            <p style="margin:0;">
+                Puoi comunque iscriverti. <strong>Conferma dall’email di Kairus.</strong>
+                Se non la trovi in Posta in arrivo, controlla anche <strong>Spam</strong>.
+            </p>
+        </div>
 
         {{-- Form --}}
         <form class="newsletter-form newsletter-popup__form"
