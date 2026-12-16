@@ -158,7 +158,7 @@
             $mainBodyWithTocIds = $tableOfContents->insertBeforeHeading(
                 $mainBodyWithTocIds,
                 $nextSection['id'],
-                view('components.article.data-exercise', ['exercise' => $dataExercise])->render(),
+                view($dataExercise['view'] ?? 'components.article.data-exercise', ['exercise' => $dataExercise])->render(),
             ) ?? $mainBodyWithTocIds;
         }
     }
