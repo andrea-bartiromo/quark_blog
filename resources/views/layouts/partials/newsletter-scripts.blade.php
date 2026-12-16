@@ -24,7 +24,7 @@
 
     const dismissed = localStorage.getItem('newsletter_dismissed');
     const subscribed = localStorage.getItem('newsletter_subscribed');
-    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusableSelector = 'a[href], summary, button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     let lastFocusedElement = null;
     let hideTimer = null;
 
@@ -105,7 +105,8 @@
         return;
       }
 
-      const focusableElements = Array.from(popup.querySelectorAll(focusableSelector));
+      const focusableElements = Array.from(popup.querySelectorAll(focusableSelector))
+        .filter(element => element.matches('summary') || !element.closest('details:not([open])'));
 
       if (focusableElements.length === 0) {
         event.preventDefault();

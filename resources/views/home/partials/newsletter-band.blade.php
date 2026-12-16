@@ -12,16 +12,15 @@
       title="La settimana scientifica, filtrata dalla redazione."
       description="Gli invii della newsletter sono temporaneamente sospesi. Puoi comunque iscriverti. Per completare l’iscrizione, apri l’email di Kairus e clicca su «Conferma l’iscrizione». Se non la trovi nella Posta in arrivo, controlla anche Spam."
     />
-    <form action="{{ route('newsletter.subscribe') }}" method="POST" style="flex-wrap:wrap;">
-      @csrf
-      <input type="hidden" name="source" value="homepage">
-      <label class="sr-only" for="home-newsletter-email">La tua email</label>
-      <input id="home-newsletter-email" type="email" name="email" placeholder="La tua email" required autocomplete="email" class="kairus-focusable">
-      <button type="submit" class="kairus-focusable">Iscriviti gratis</button>
-      <button type="submit" formaction="{{ route('newsletter.resend-confirmation') }}" class="kairus-focusable"
-              style="flex:0 0 100%;background:transparent;color:inherit;border:0;text-decoration:underline;box-shadow:none;">
-        Richiedi una nuova conferma
-      </button>
-    </form>
+    <div>
+      <form action="{{ route('newsletter.subscribe') }}" method="POST">
+        @csrf
+        <input type="hidden" name="source" value="homepage">
+        <label class="sr-only" for="home-newsletter-email">La tua email</label>
+        <input id="home-newsletter-email" type="email" name="email" placeholder="La tua email" required autocomplete="email" class="kairus-focusable">
+        <button type="submit" class="kairus-focusable">Iscriviti gratis</button>
+      </form>
+      @include('components.newsletter-resend-form', ['resendInputId' => 'home-newsletter-resend-email'])
+    </div>
   </section>
 </div>

@@ -273,6 +273,7 @@ test('newsletter modal traps keyboard focus and restores semantic closed state w
     const email = dialog.getByRole('textbox', { name: 'Indirizzo email' });
     const close = dialog.getByRole('button', { name: 'Chiudi' });
     const submit = dialog.getByRole('button', { name: 'Iscriviti gratis' });
+    const recovery = dialog.getByText('Hai già richiesto l’iscrizione?', { exact: true });
     const resend = dialog.getByRole('button', { name: 'Richiedi una nuova conferma' });
 
     await trigger.focus();
@@ -286,8 +287,15 @@ test('newsletter modal traps keyboard focus and restores semantic closed state w
     await expect(email).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(submit).toBeFocused();
+    await expect(resend).toBeHidden();
     await page.keyboard.press('Tab');
-    await expect(resend).toBeFocused();
+    await expect(recovery).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+
+    await recovery.click();
+    await expect(resend).toBeVisible();
+    await resend.focus();
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
 
