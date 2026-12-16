@@ -165,9 +165,8 @@ class CategoryDiscoveryFlowTest extends TestCase
         $content = $response->getContent();
 
         $response->assertOk();
-        // Input email + bottone submit: due elementi interattivi, entrambi
-        // con la classe condivisa.
-        $this->assertSame(2, substr_count($content, 'class="kairus-focusable"'));
+        $this->assertSame(1, preg_match('/<form\b[^>]*\bkairus-category-newsletter__form\b[^>]*>.*?<\/form>/s', $content, $form));
+        $this->assertSame(2, substr_count($form[0], 'class="kairus-focusable"'));
     }
 
     public function test_newsletter_cta_is_absent_when_the_page_has_three_or_fewer_articles(): void

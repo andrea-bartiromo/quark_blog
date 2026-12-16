@@ -129,6 +129,12 @@
                 Iscriviti gratis
             </button>
 
+            <button type="submit"
+                    formaction="{{ route('newsletter.resend-confirmation') }}"
+                    class="kairus-focusable"
+                    style="width:100%;margin-top:8px;padding:8px;background:transparent;color:inherit;border:0;text-decoration:underline;">
+                Richiedi una nuova conferma
+            </button>
         </form>
 
     </div>
