@@ -81,6 +81,23 @@ class NewsletterAlertDuplicationTest extends TestCase
         );
     }
 
+    public function test_homepage_and_popup_offer_resending_with_neutral_feedback(): void
+    {
+        $page = $this->get('/');
+        $page->assertOk();
+
+        $action = 'formaction="'.route('newsletter.resend-confirmation').'"';
+        $this->assertSame(2, substr_count($page->getContent(), $action));
+
+        $this->from('/')->post(route('newsletter.resend-confirmation'), [
+            'email' => 'unknown@example.test',
+        ])->assertRedirect('/');
+
+        $followUp = $this->get('/');
+        $followUp->assertOk()->assertSee('Richiesta ricevuta.')->assertSee('il reinvio è disponibile');
+        $this->assertSame(1, substr_count($followUp->getContent(), 'id="newsletter-alert"'));
+    }
+
     public function test_no_alert_markup_is_rendered_without_the_query_parameter_or_errors(): void
     {
         $response = $this->get('/');
