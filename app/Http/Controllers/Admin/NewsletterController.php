@@ -6,6 +6,7 @@ use App\Exceptions\NewsletterReconfirmationIneligibleException;
 use App\Http\Controllers\Controller;
 use App\Models\Newsletter;
 use App\Services\NewsletterReconfirmationService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class NewsletterController extends Controller
@@ -66,6 +67,19 @@ class NewsletterController extends Controller
         return back()->with('success', $deleted === 0
             ? 'Nessun pendente scaduto da rimuovere.'
             : $deleted.' '.($deleted === 1 ? 'iscritto pendente scaduto rimosso.' : 'iscritti pendenti scaduti rimossi.'));
+    }
+
+    public function confirmManually(Request $request, Newsletter $newsletter, NewsletterReconfirmationService $service)
+    {
+        $data = $request->validate([
+            'consent_reference' => ['required', 'string', 'max:255'],
+        ]);
+
+        $confirmed = $service->confirmManually($newsletter, (int) $request->user()->getKey(), $data['consent_reference']);
+
+        return back()->with('success', $confirmed
+            ? 'Conferma amministrativa registrata.'
+            : 'Questo indirizzo risulta già confermato.');
     }
 
     public function export()
