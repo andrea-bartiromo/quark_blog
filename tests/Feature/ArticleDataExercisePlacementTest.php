@@ -66,7 +66,7 @@ class ArticleDataExercisePlacementTest extends TestCase
 
     public function test_another_article_with_the_same_headings_has_no_exercise_or_stylesheet(): void
     {
-        $article = $this->publishArticle(71, self::DENOMINATOR_BODY);
+        $article = $this->publishArticle(72, self::DENOMINATOR_BODY);
 
         $this->get(route('articolo', $article->slug))
             ->assertOk()
@@ -193,6 +193,45 @@ class ArticleDataExercisePlacementTest extends TestCase
 
         $article->updateQuietly(['body' => str_replace('Che cosa ci dice la mediana?', 'La mediana', $body)]);
         $this->get(route('articolo', $article->slug))->assertOk()->assertDontSee($marker, false);
+    }
+
+    public function test_electricity_bill_has_a_readable_example_and_loads_its_script_only_at_the_target_anchor(): void
+    {
+        $body = <<<'HTML'
+            <h2>Dall’apparecchio alla bolletta simulata</h2>
+            <p>Quale riga cambia quando accendi la stufa?</p>
+            <h2>Tre righe, tre domande diverse</h2>
+            <p>Qui distinguiamo le voci di spesa.</p>
+            HTML;
+        $marker = 'id="electricity-bill-title"';
+        $script = '/js/electricity-bill-exercise.js?';
+        $article = $this->publishArticle(71, $body);
+
+        $response = $this->get(route('articolo', $article->slug))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Quale riga cambia quando accendi la stufa?',
+                $marker,
+                '121 kWh × 0,25 €/kWh',
+                '44,25 €',
+                'Qui distinguiamo le voci di spesa.',
+            ], false)
+            ->assertSee($script, false)
+            ->assertDontSee('href="#electricity-bill-title"', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), $marker));
+        $this->assertSame(1, substr_count($response->getContent(), $script));
+        $this->assertSame($body, $article->fresh()->body);
+
+        $other = $this->publishArticle(72, $body);
+        $this->get(route('articolo', $other->slug))->assertOk()
+            ->assertDontSee($marker, false)
+            ->assertDontSee($script, false);
+
+        $article->updateQuietly(['body' => str_replace('Tre righe, tre domande diverse', 'Le voci di spesa', $body)]);
+        $this->get(route('articolo', $article->slug))->assertOk()
+            ->assertDontSee($marker, false)
+            ->assertDontSee($script, false);
     }
 
     private function publishArticle(int $id, string $body): Article
