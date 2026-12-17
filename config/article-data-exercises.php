@@ -92,4 +92,9 @@ return [
         'before_section' => 'Leggi le unità e il denominatore',
         'view' => 'components.article.zero-axis-exercise',
     ],
+    70 => [
+        'after_section' => 'Come fanno due attese così diverse ad avere la stessa media?',
+        'before_section' => 'Che cosa ci dice la mediana?',
+        'view' => 'components.article.mean-median-exercise',
+    ],
 ];

@@ -66,7 +66,7 @@ class ArticleDataExercisePlacementTest extends TestCase
 
     public function test_another_article_with_the_same_headings_has_no_exercise_or_stylesheet(): void
     {
-        $article = $this->publishArticle(70, self::DENOMINATOR_BODY);
+        $article = $this->publishArticle(71, self::DENOMINATOR_BODY);
 
         $this->get(route('articolo', $article->slug))
             ->assertOk()
@@ -159,6 +159,39 @@ class ArticleDataExercisePlacementTest extends TestCase
         $this->get(route('articolo', $other->slug))->assertOk()->assertDontSee($marker, false);
 
         $article->updateQuietly(['body' => str_replace('Leggi le unità', 'Esamina le unità', $body)]);
+        $this->get(route('articolo', $article->slug))->assertOk()->assertDontSee($marker, false);
+    }
+
+    public function test_mean_median_exercise_only_appears_at_the_expected_article_anchor(): void
+    {
+        $body = <<<'HTML'
+            <h2>Come fanno due attese così diverse ad avere la stessa media?</h2>
+            <p>Guarda i punti su una scala comune.</p>
+            <h2>Che cosa ci dice la mediana?</h2>
+            <p>Metti le cinque attese di ogni caffetteria in ordine.</p>
+            HTML;
+        $marker = 'id="mean-median-title"';
+        $article = $this->publishArticle(70, $body);
+
+        $response = $this->get(route('articolo', $article->slug))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Guarda i punti su una scala comune.',
+                $marker,
+                'Confronta media e mediana',
+                '5–34 min',
+                'Metti le cinque attese di ogni caffetteria in ordine.',
+            ], false)
+            ->assertSee('/css/article-data-exercise.css?', false)
+            ->assertDontSee('href="#mean-median-title"', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), $marker));
+        $this->assertSame($body, $article->fresh()->body);
+
+        $other = $this->publishArticle(71, $body);
+        $this->get(route('articolo', $other->slug))->assertOk()->assertDontSee($marker, false);
+
+        $article->updateQuietly(['body' => str_replace('Che cosa ci dice la mediana?', 'La mediana', $body)]);
         $this->get(route('articolo', $article->slug))->assertOk()->assertDontSee($marker, false);
     }
 
