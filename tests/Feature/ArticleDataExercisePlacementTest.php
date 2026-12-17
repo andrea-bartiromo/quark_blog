@@ -66,7 +66,7 @@ class ArticleDataExercisePlacementTest extends TestCase
 
     public function test_another_article_with_the_same_headings_has_no_exercise_or_stylesheet(): void
     {
-        $article = $this->publishArticle(69, self::DENOMINATOR_BODY);
+        $article = $this->publishArticle(70, self::DENOMINATOR_BODY);
 
         $this->get(route('articolo', $article->slug))
             ->assertOk()
@@ -149,6 +149,7 @@ class ArticleDataExercisePlacementTest extends TestCase
                 'id="leggi-le-unita-e-il-denominatore"',
             ], false)
             ->assertSee('/css/article-data-exercise.css?', false)
+            ->assertSee('https://service-manual.ons.gov.uk/data-visualisation/guidance/axes-and-gridlines', false)
             ->assertDontSee('href="#zero-axis-title"', false);
 
         $this->assertSame(1, substr_count($response->getContent(), $marker));
