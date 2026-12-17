@@ -66,7 +66,7 @@ class ArticleDataExercisePlacementTest extends TestCase
 
     public function test_another_article_with_the_same_headings_has_no_exercise_or_stylesheet(): void
     {
-        $article = $this->publishArticle(69, self::DENOMINATOR_BODY);
+        $article = $this->publishArticle(70, self::DENOMINATOR_BODY);
 
         $this->get(route('articolo', $article->slug))
             ->assertOk()
@@ -129,6 +129,36 @@ class ArticleDataExercisePlacementTest extends TestCase
         $this->get(route('articolo', $other->slug))->assertOk()->assertDontSee($marker, false);
 
         $article->updateQuietly(['body' => str_replace('Come possiamo rendere', 'Come rendere', $body)]);
+        $this->get(route('articolo', $article->slug))->assertOk()->assertDontSee($marker, false);
+    }
+
+    public function test_zero_axis_exercise_appears_only_between_the_expected_headings(): void
+    {
+        $body = '<h2>Da dove parte l’asse?</h2><p>Cambia la scala e osserva le colonne.</p>'
+            .'<h2>Leggi le unità e il denominatore</h2><p>Questi sono i dati di partenza.</p>';
+        $marker = 'id="zero-axis-title"';
+        $article = $this->publishArticle(69, $body);
+
+        $response = $this->get(route('articolo', $article->slug))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Cambia la scala e osserva le colonne.',
+                $marker,
+                'id="zero-axis-from-zero"',
+                'id="zero-axis-from-48"',
+                'id="leggi-le-unita-e-il-denominatore"',
+            ], false)
+            ->assertSee('/css/article-data-exercise.css?', false)
+            ->assertSee('https://service-manual.ons.gov.uk/data-visualisation/guidance/axes-and-gridlines', false)
+            ->assertDontSee('href="#zero-axis-title"', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), $marker));
+        $this->assertSame($body, $article->fresh()->body);
+
+        $other = $this->publishArticle($article->id + 1, $body);
+        $this->get(route('articolo', $other->slug))->assertOk()->assertDontSee($marker, false);
+
+        $article->updateQuietly(['body' => str_replace('Leggi le unità', 'Esamina le unità', $body)]);
         $this->get(route('articolo', $article->slug))->assertOk()->assertDontSee($marker, false);
     }
 

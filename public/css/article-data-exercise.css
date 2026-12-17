@@ -86,3 +86,71 @@
     outline: 3px solid currentColor;
     outline-offset: 3px;
 }
+
+.zero-axis figure {
+    margin: 1rem 0 0;
+}
+
+.zero-axis figcaption {
+    margin-block-start: 1rem;
+}
+
+.zero-axis__plot {
+    position: relative;
+    height: clamp(10rem, 42vw, 15rem);
+    margin: 2rem 0 0 2.8rem;
+    border-inline-start: 1px solid var(--kairus-line, #72837d);
+    border-block-end: 2px solid var(--kairus-ink, #172e29);
+}
+
+.zero-axis__tick {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--pos);
+    border-block-start: 1px solid var(--kairus-line, #b5c7bf);
+}
+
+.zero-axis__tick:first-child {
+    border-block-start: 0;
+}
+
+.zero-axis__tick span {
+    position: absolute;
+    inset-inline-end: 100%;
+    padding-inline-end: 0.55rem;
+    transform: translateY(-50%);
+    font-size: 0.84em;
+    font-variant-numeric: tabular-nums;
+}
+
+.zero-axis__bars {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    justify-items: center;
+}
+
+.zero-axis__bar {
+    position: relative;
+    width: min(57%, 6rem);
+    height: var(--bar-height);
+    border-radius: 0.3rem 0.3rem 0 0;
+    background: var(--kairus-teal-deep, #07584a);
+}
+
+.zero-axis__bar strong {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    margin-block-end: 0.15rem;
+    text-align: center;
+}
+
+.zero-axis__labels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline-start: 2.8rem;
+    text-align: center;
+}
