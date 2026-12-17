@@ -87,4 +87,9 @@ return [
             ['Valore stimato', '15 mm stimati', '45 mm stimati nei tre giorni'],
         ],
     ],
+    69 => [
+        'after_section' => 'Da dove parte l’asse?',
+        'before_section' => 'Leggi le unità e il denominatore',
+        'view' => 'components.article.zero-axis-exercise',
+    ],
 ];
