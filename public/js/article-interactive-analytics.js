@@ -64,9 +64,17 @@
             if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.5)
                 && send('article_interactive_view', parameters)) {
                 observer.disconnect();
+                document.removeEventListener('kairus:analytics-consent-granted', observeHeading);
             }
         }, { threshold: 0.5 });
 
+        function observeHeading() {
+            observer.takeRecords();
+            observer.disconnect();
+            observer.observe(heading);
+        }
+
+        document.addEventListener('kairus:analytics-consent-granted', observeHeading);
         observer.observe(heading);
     });
 })();

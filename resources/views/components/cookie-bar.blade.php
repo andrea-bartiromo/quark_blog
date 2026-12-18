@@ -146,6 +146,7 @@
         page_location: window.location.href,
         page_path: window.location.pathname
       });
+      document.dispatchEvent(new Event('kairus:analytics-consent-granted'));
     }
   }
 

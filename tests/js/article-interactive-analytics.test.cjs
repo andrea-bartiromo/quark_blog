@@ -27,7 +27,15 @@ function fixture({ cookie = granted, analytics = true, requiresStart = false } =
         dataset: { interactiveArticle: '32' },
         querySelectorAll: () => [block],
     };
-    const document = { cookie, querySelector: () => article, getElementById: () => heading };
+    const documentListeners = new Map();
+    const document = {
+        cookie,
+        querySelector: () => article,
+        getElementById: () => heading,
+        addEventListener: (name, callback) => documentListeners.set(name, callback),
+        removeEventListener: (name) => documentListeners.delete(name),
+    };
+    let observations = 0;
     class IntersectionObserver {
         constructor(callback) {
             observe = (ratio) => {
@@ -36,7 +44,10 @@ function fixture({ cookie = granted, analytics = true, requiresStart = false } =
         }
         observe(element) {
             assert.equal(element, heading);
+            disconnected = false;
+            observations++;
         }
+        takeRecords() { return []; }
         disconnect() {
             disconnected = true;
         }
@@ -66,6 +77,8 @@ function fixture({ cookie = granted, analytics = true, requiresStart = false } =
         view: (ratio) => observe?.(ratio),
         customResult: () => listeners.get('kairus:interactive-result')?.callback({ target: block }),
         changeConsent: (value) => { document.cookie = value; },
+        notifyConsentGranted: () => documentListeners.get('kairus:analytics-consent-granted')?.(),
+        observationCount: () => observations,
         listensForToggleInCapture: () => listeners.get('toggle')?.options,
     };
 }
@@ -83,6 +96,22 @@ test('views are counted only at threshold and once per load', () => {
     assert.deepEqual(visit.events, [
         ['event', 'article_interactive_view', { article_id: '32', interactive_id: 'test-block' }],
     ]);
+});
+
+test('accepting Analytics rechecks an already visible heading and counts it once', () => {
+    const visit = fixture({ cookie: denied });
+    visit.view(1);
+    assert.deepEqual(visit.events, []);
+    visit.changeConsent(granted);
+    visit.notifyConsentGranted();
+    assert.equal(visit.observationCount(), 2);
+    visit.view(0);
+    assert.deepEqual(visit.events, []);
+    visit.view(1);
+    visit.notifyConsentGranted();
+    visit.view(1);
+    assert.equal(visit.observationCount(), 2);
+    assert.deepEqual(names(visit.events), ['article_interactive_view']);
 });
 
 test('native changes and details opening do not include answers or duplicate events', () => {
