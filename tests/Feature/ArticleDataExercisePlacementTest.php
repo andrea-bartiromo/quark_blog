@@ -66,7 +66,7 @@ class ArticleDataExercisePlacementTest extends TestCase
 
     public function test_another_article_with_the_same_headings_has_no_exercise_or_stylesheet(): void
     {
-        $article = $this->publishArticle(72, self::DENOMINATOR_BODY);
+        $article = $this->publishArticle(73, self::DENOMINATOR_BODY);
 
         $this->get(route('articolo', $article->slug))
             ->assertOk()
@@ -232,6 +232,45 @@ class ArticleDataExercisePlacementTest extends TestCase
         $this->get(route('articolo', $article->slug))->assertOk()
             ->assertDontSee($marker, false)
             ->assertDontSee($script, false);
+    }
+
+    public function test_tree_cover_scales_appear_only_between_the_expected_headings(): void
+    {
+        $body = <<<'HTML'
+            <h2>Tre scale per lo stesso indicatore</h2>
+            <p>Quale scala descrive il tuo quartiere?</p>
+            <h2>Perché la media della città può nascondere le differenze</h2>
+            <p>Il perimetro cambia il denominatore.</p>
+            HTML;
+        $marker = 'id="tree-scale-title"';
+        $article = $this->publishArticle(72, $body);
+
+        $response = $this->get(route('articolo', $article->slug))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Quale scala descrive il tuo quartiere?',
+                $marker,
+                'Quartiere · 8% di copertura',
+                'Città · 24% di copertura',
+                'Regione · 35% di copertura',
+                'Il perimetro cambia il denominatore.',
+            ], false)
+            ->assertSee('/css/article-data-exercise.css?', false)
+            ->assertDontSee('href="#tree-scale-title"', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), $marker));
+        $this->assertSame($body, $article->fresh()->body);
+        $document = new DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+        $xpath = new DOMXPath($document);
+        $this->assertCount(3, $xpath->query('//input[@type="radio" and @name="tree-scale-territory"]'));
+        $this->assertCount(1, $xpath->query('//input[@id="tree-scale-quartiere" and @checked]'));
+
+        $other = $this->publishArticle(73, $body);
+        $this->get(route('articolo', $other->slug))->assertOk()->assertDontSee($marker, false);
+
+        $article->updateQuietly(['body' => str_replace('Perché la media', 'Come la media', $body)]);
+        $this->get(route('articolo', $article->slug))->assertOk()->assertDontSee($marker, false);
     }
 
     private function publishArticle(int $id, string $body): Article

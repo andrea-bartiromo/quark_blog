@@ -300,3 +300,42 @@
 .electricity-bill summary {
     cursor: pointer;
 }
+
+.tree-scale h4 {
+    margin: 0.65rem 0 0;
+}
+
+.tree-scale figure {
+    margin: 0.6rem 0 0;
+}
+
+.tree-scale figcaption {
+    margin-block-start: 0.35rem;
+}
+
+.tree-scale__bar {
+    height: 1.1rem;
+    overflow: hidden;
+    border: 1px solid var(--kairus-line, #72837d);
+    border-radius: 0.28rem;
+}
+
+.tree-scale__fill {
+    width: var(--coverage);
+    height: 100%;
+    background: var(--kairus-teal-deep, #07584a);
+}
+
+.tree-scale summary {
+    cursor: pointer;
+}
+
+.tree-scale__table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.tree-scale__table th,
+.tree-scale__table td {
+    overflow-wrap: anywhere;
+}
