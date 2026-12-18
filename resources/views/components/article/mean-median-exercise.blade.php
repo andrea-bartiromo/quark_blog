@@ -1,4 +1,4 @@
-<section class="article-data-exercise mean-median" aria-labelledby="mean-median-title">
+<section class="article-data-exercise mean-median" aria-labelledby="mean-median-title" data-interactive-id="mean-median">
     <h3 id="mean-median-title">La media nasconde qualcosa</h3>
     <p>Hai cinque rilevazioni dei tempi di attesa per ciascuna di due caffetterie. In entrambe la media è di 12 minuti. Se hai poco tempo, quale sceglieresti? Prima di rispondere, guarda come si distribuiscono le singole attese.</p>
     <figure>
@@ -32,7 +32,7 @@
         </div>
       </div>
     </figure>
-    <details>
+    <details data-interactive-result-on-open>
 
       <summary>Confronta media e mediana</summary>
       <div class="mean-median__answer">

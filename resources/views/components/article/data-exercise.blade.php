@@ -1,8 +1,8 @@
-<section class="article-data-exercise" aria-labelledby="{{ $exercise['id'] }}-title">
+<section class="article-data-exercise" aria-labelledby="{{ $exercise['id'] }}-title" data-interactive-id="{{ $exercise['id'] }}">
     <h3 id="{{ $exercise['id'] }}-title">{{ $exercise['title'] }}</h3>
     <p>{{ $exercise['intro'] }}</p>
 
-    <fieldset class="article-data-exercise__choices">
+    <fieldset class="article-data-exercise__choices" data-interactive-start-on-change>
         <legend>{{ $exercise['legend'] }}</legend>
         @foreach($exercise['options'] as $option)
             <input id="{{ $exercise['id'] }}-option-{{ $loop->index }}"
@@ -38,7 +38,7 @@
     </fieldset>
 
     <p><strong>{{ $exercise['question'] }}</strong></p>
-    <details>
+    <details data-interactive-result-on-open>
         <summary>Mostra la spiegazione</summary>
         <p>{{ $exercise['explanation'] }}</p>
     </details>

@@ -178,7 +178,7 @@
 @endphp
 
 <div class="public-shell">
-    <article class="article-premium">
+    <article class="article-premium" data-interactive-article="{{ $article->id }}">
         @include('articles.partials.breadcrumb')
         @include('articles.partials.hero')
         @include('articles.partials.reading-progress-banner')
@@ -217,6 +217,9 @@
 @endsection
 
 @push('scripts')
+    @unless($previewMode ?? false)
+        <script defer src="{{ \App\Support\VersionedAsset::url('js/article-interactive-analytics.js') }}"></script>
+    @endunless
     @include('articles.partials.scripts')
     @include('partials.content-clusters-analytics')
     @include('partials.reading-progress-script')

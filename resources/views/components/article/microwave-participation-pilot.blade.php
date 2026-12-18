@@ -1,4 +1,4 @@
-<section class="microwave-pilot" data-microwave-pilot aria-labelledby="microwave-pilot-title">
+<section class="microwave-pilot" data-microwave-pilot aria-labelledby="microwave-pilot-title" data-interactive-id="microwave-quiz" data-interactive-requires-start>
   <div class="microwave-pilot__intro" data-pilot-intro>
     <svg class="microwave-pilot__illustration" viewBox="0 0 180 130" aria-hidden="true" focusable="false">
       <rect x="12" y="20" width="156" height="94" rx="16" fill="none" stroke="currentColor" stroke-width="3"/>
@@ -13,7 +13,7 @@
     <p>Secondo te cosa succede? Metti alla prova un’intuizione quotidiana, poi scopri che cosa c’è dietro.</p>
     <p>Tre domande, circa due minuti. Nessun voto: scegli, scopri la spiegazione e torna alla lettura quando vuoi.</p>
     <div class="microwave-pilot__actions">
-      <button type="button" class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" data-pilot-start>Proviamo <span aria-hidden="true">&rarr;</span></button>
+      <button type="button" class="microwave-pilot__button microwave-pilot__button--primary kairus-focusable" data-pilot-start data-interactive-start-on-click>Proviamo <span aria-hidden="true">&rarr;</span></button>
       <a class="microwave-pilot__skip kairus-focusable" href="#microwave-pilot-resume" data-pilot-skip>Salta alla lettura</a>
     </div>
   </div>

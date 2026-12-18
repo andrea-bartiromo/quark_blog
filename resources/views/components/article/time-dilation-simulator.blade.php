@@ -1,4 +1,4 @@
-<section class="time-dilation-simulator" aria-labelledby="time-dilation-title">
+<section class="time-dilation-simulator" aria-labelledby="time-dilation-title" data-interactive-id="time-dilation">
   <h2 id="time-dilation-title">Quanto tempo passa?</h2>
   <p class="time-dilation-simulator__intro">Nel sistema di riferimento dell’osservatore trascorrono sempre <strong>10 secondi</strong>. Cambia la velocità relativa. Il risultato indica il <strong>tempo proprio segnato dall’orologio in moto</strong> tra gli stessi due eventi.</p>
   <div data-time-dilation-controls hidden>

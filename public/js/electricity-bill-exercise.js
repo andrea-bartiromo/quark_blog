@@ -29,7 +29,12 @@
       subtotal.textContent = euro.format(consumptionCost + monthlyFixedCosts);
     }
 
-    power.addEventListener('change', updateBill);
-    minutes.addEventListener('change', updateBill);
+    function updateFromSelection() {
+      updateBill();
+      exercise.dispatchEvent(new Event('kairus:interactive-result'));
+    }
+
+    power.addEventListener('change', updateFromSelection);
+    minutes.addEventListener('change', updateFromSelection);
     exercise.querySelector('.electricity-bill__options').hidden = false;
 })();
