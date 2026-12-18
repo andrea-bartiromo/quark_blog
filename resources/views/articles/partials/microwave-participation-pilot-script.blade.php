@@ -10,6 +10,22 @@
   const resumeHeading = resume?.nextElementSibling;
   const resumeTarget = resumeHeading?.matches('h2') ? resumeHeading : resume;
   const resumeNote = resume?.querySelector('[data-pilot-resume-note]');
+  let startRecorded = false;
+  let completionRecorded = false;
+
+  const recordQuizEvent = (eventName) => {
+    try {
+      if (typeof window.gtag !== 'function') return false;
+
+      const consent = document.cookie.match(/(?:^|;\s*)kairus_cookie_consent=([^;]+)/);
+      if (!consent || JSON.parse(decodeURIComponent(consent[1]))?.analytics !== true) return false;
+
+      window.gtag('event', eventName);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
 
   // Con JavaScript disponibile l'introduzione è il primo stato; senza
   // JavaScript non viene eseguita questa riga e tutte le domande restano leggibili.
@@ -40,6 +56,7 @@
   pilot.querySelector('[data-pilot-start]')?.addEventListener('click', () => {
     intro.hidden = true;
     showQuestion(0);
+    if (!startRecorded) startRecorded = recordQuizEvent('microwave_quiz_start');
   });
 
   questions.forEach((question, index) => {
@@ -91,6 +108,9 @@
     if (!feedback.hidden) {
       closing.hidden = false;
       closing.focus?.();
+      if (startRecorded && !completionRecorded) {
+        completionRecorded = recordQuizEvent('microwave_quiz_complete');
+      }
     }
   });
 })();
