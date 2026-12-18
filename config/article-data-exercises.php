@@ -102,4 +102,9 @@ return [
         'before_section' => 'Tre righe, tre domande diverse',
         'view' => 'components.article.electricity-bill-exercise',
     ],
+    72 => [
+        'after_section' => 'Tre scale per lo stesso indicatore',
+        'before_section' => 'Perché la media della città può nascondere le differenze',
+        'view' => 'components.article.tree-cover-scale-exercise',
+    ],
 ];
