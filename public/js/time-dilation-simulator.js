@@ -17,7 +17,10 @@
     result.textContent = `Tempo proprio dell’orologio in moto al ${percent}% di c: ${format.format(time)} secondi`;
   }
 
-  slider.addEventListener('input', updateResult);
+  slider.addEventListener('input', () => {
+    updateResult();
+    section.dispatchEvent(new Event('kairus:interactive-result'));
+  });
   updateResult();
   controls.hidden = false;
 })();

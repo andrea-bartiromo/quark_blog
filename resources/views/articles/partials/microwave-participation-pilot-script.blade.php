@@ -91,6 +91,7 @@
     if (!feedback.hidden) {
       closing.hidden = false;
       closing.focus?.();
+      pilot.dispatchEvent(new Event('kairus:interactive-result'));
     }
   });
 })();

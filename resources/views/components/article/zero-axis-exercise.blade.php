@@ -1,6 +1,6 @@
-<section class="article-data-exercise zero-axis" aria-labelledby="zero-axis-title">
+<section class="article-data-exercise zero-axis" aria-labelledby="zero-axis-title" data-interactive-id="zero-axis">
     <h3 id="zero-axis-title">Lo zero sull’asse</h3>
-    <fieldset class="article-data-exercise__choices">
+    <fieldset class="article-data-exercise__choices" data-interactive-start-on-change>
         <legend>Scegli da dove parte l’asse verticale</legend>
         <input class="article-data-exercise__choice--0" type="radio" name="zero-axis-scale" id="zero-axis-from-zero" aria-controls="zero-axis-zero-view" checked>
         <label for="zero-axis-from-zero">Da 0 kWh</label>
@@ -45,7 +45,7 @@
     </fieldset>
 
     <p><strong>I valori sono cambiati o è cambiato il modo in cui li vediamo?</strong></p>
-    <details>
+    <details data-interactive-result-on-open>
       <summary>Mostra la spiegazione</summary>
       <p>Il consumo aumenta di 4 kWh in entrambe le viste, pari all’8% rispetto a lunedì. Con l’asse che parte da 48, le parti visibili delle colonne misurano 2 e 6 kWh. Per questo la seconda sembra tre volte la prima, anche se il consumo effettivo è passato da 50 a 54 kWh. Per confrontare i totali con le colonne, fai partire l’asse da zero.</p>
     </details>

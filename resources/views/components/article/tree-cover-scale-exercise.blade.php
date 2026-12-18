@@ -1,9 +1,9 @@
-<section class="article-data-exercise tree-scale" aria-labelledby="tree-scale-title">
+<section class="article-data-exercise tree-scale" aria-labelledby="tree-scale-title" data-interactive-id="tree-cover-scale">
     <h3 id="tree-scale-title">Dove cambia il quadro</h3>
     <p>Un rapporto dice che le chiome degli alberi coprono il 35% della regione. Se vuoi capire quanto è alberato il tuo quartiere, quale scala scegli?</p>
     <p>La copertura arborea è la percentuale di superficie coperta dalle chiome, viste dall’alto. I dati sono fittizi. Il quartiere è dentro la città e la città è dentro la regione.</p>
 
-    <fieldset class="article-data-exercise__choices">
+    <fieldset class="article-data-exercise__choices" data-interactive-start-on-change>
       <legend>Scegli il territorio</legend>
       <input class="article-data-exercise__choice--0" id="tree-scale-quartiere" type="radio" name="tree-scale-territory" value="quartiere" aria-controls="tree-scale-result-quartiere" checked>
       <label for="tree-scale-quartiere">Quartiere</label>
@@ -38,7 +38,7 @@
       </section>
     </fieldset>
 
-    <details>
+    <details data-interactive-result-on-open>
       <summary>Confronta le tre scale</summary>
       <div class="kairus-table-scroll">
         <table class="tree-scale__table">

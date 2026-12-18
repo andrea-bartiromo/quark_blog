@@ -2,7 +2,7 @@
     <script defer src="{{ \App\Support\VersionedAsset::url('js/electricity-bill-exercise.js') }}"></script>
 @endpush
 
-<section class="article-data-exercise electricity-bill" data-electricity-bill aria-labelledby="electricity-bill-title">
+<section class="article-data-exercise electricity-bill" data-electricity-bill aria-labelledby="electricity-bill-title" data-interactive-id="electricity-bill">
     <h3 id="electricity-bill-title">Controlla l’unità</h3>
     <p class="electricity-bill__intro">Un apparecchio da 2 kW acceso per mezz’ora e uno da 1 kW acceso per un’ora consumano la stessa energia? Cambia potenza e durata, poi osserva quali righe cambiano nella bolletta simulata.</p>
     <h4>Simula un utilizzo</h4>

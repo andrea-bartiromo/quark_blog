@@ -1,9 +1,9 @@
-<section class="article-data-exercise one-sensor-exercise" aria-labelledby="one-sensor-exercise-title">
+<section class="article-data-exercise one-sensor-exercise" aria-labelledby="one-sensor-exercise-title" data-interactive-id="one-sensor">
     <h3 id="one-sensor-exercise-title">Hai un solo sensore. Dove lo metti?</h3>
     <p class="article-data-exercise__intro">Sono le 16 di un pomeriggio d’estate. Hai un solo sensore e vuoi misurare la temperatura dell’aria in un quartiere immaginario. Dove lo metteresti per descrivere l’aria intorno a chi aspetta l’autobus?</p>
     <p>Nei tre scenari cambiamo soltanto il punto di misura. Usiamo lo stesso sensore schermato dal sole diretto, alla stessa altezza e alla stessa ora.</p>
 
-    <fieldset class="article-data-exercise__choices">
+    <fieldset class="article-data-exercise__choices" data-interactive-start-on-change>
         <legend>Scegli dove mettere il sensore</legend>
 
         <input type="radio" name="one-sensor-location" id="one-sensor-piazza"
@@ -52,7 +52,7 @@
         </section>
     </fieldset>
 
-    <details>
+    <details data-interactive-result-on-open>
         <summary>Perché conta il punto di misura?</summary>
         <p>Per descrivere l’aria alla fermata, la piazza è il punto più pertinente. Se volessi descrivere l’aria lungo il vialetto alberato, sceglieresti il parco. Con un solo punto puoi riferire come sono le condizioni lì e a quell’ora. Per confrontare le tre zone servono letture in più punti, raccolte in condizioni comparabili.</p>
     </details>
