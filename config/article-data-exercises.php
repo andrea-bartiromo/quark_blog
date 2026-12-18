@@ -97,4 +97,9 @@ return [
         'before_section' => 'Che cosa ci dice la mediana?',
         'view' => 'components.article.mean-median-exercise',
     ],
+    71 => [
+        'after_section' => 'Dall’apparecchio alla bolletta simulata',
+        'before_section' => 'Tre righe, tre domande diverse',
+        'view' => 'components.article.electricity-bill-exercise',
+    ],
 ];

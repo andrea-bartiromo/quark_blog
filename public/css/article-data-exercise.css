@@ -217,3 +217,86 @@
 .mean-median__table td {
     overflow-wrap: anywhere;
 }
+
+.electricity-bill h4 {
+    margin: 1.15rem 0 0.4rem;
+}
+
+.electricity-bill__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.75rem;
+}
+
+.electricity-bill__options[hidden] {
+    display: none;
+}
+
+.electricity-bill__options label {
+    display: grid;
+    gap: 0.25rem;
+    font-weight: 650;
+}
+
+.electricity-bill select {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--kairus-line, #72837d);
+    border-radius: 0.4rem;
+    background: var(--kairus-surface-raised, #fff);
+    color: inherit;
+    font: inherit;
+}
+
+.electricity-bill__result,
+.electricity-bill__receipt {
+    padding: 0.75rem;
+    border: 1px solid var(--kairus-line, #b5c7bf);
+    border-radius: 0.6rem;
+}
+
+.electricity-bill__result {
+    margin-block-start: 0.9rem;
+    border-inline-start: 0.25rem solid var(--kairus-teal-deep, #07584a);
+}
+
+.electricity-bill__lines {
+    margin: 0;
+}
+
+.electricity-bill__line,
+.electricity-bill__subtotal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0.65rem;
+}
+
+.electricity-bill__line {
+    padding-block: 0.65rem;
+    border-block-end: 1px solid var(--kairus-line, #b5c7bf);
+}
+
+.electricity-bill__line dt,
+.electricity-bill__subtotal {
+    font-weight: 650;
+}
+
+.electricity-bill__line dt span {
+    display: block;
+    font-size: 0.92em;
+    font-weight: 400;
+}
+
+.electricity-bill__line dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.electricity-bill__subtotal,
+.electricity-bill details {
+    margin-block-start: 0.75rem;
+}
+
+.electricity-bill summary {
+    cursor: pointer;
+}
