@@ -6,12 +6,14 @@ use App\Exceptions\NewsletterReconfirmationIneligibleException;
 use App\Http\Controllers\Controller;
 use App\Models\Newsletter;
 use App\Services\NewsletterReconfirmationService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class NewsletterController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $sourceReport = Newsletter::query()
             ->selectRaw("COALESCE(source, 'unknown_legacy') AS source")
@@ -25,6 +27,7 @@ class NewsletterController extends Controller
             'subscribers' => Newsletter::with(['reconfirmations', 'consentEvents' => fn ($query) => $query->latest('occurred_at')])->latest()->paginate(50),
             'total' => Newsletter::count(),
             'confirmed' => Newsletter::where('confirmed', true)->count(),
+            'confirmablePending' => $request->user()->role === 'admin' ? Newsletter::pending()->count() : null,
             'sourceReport' => $sourceReport,
             'maxReconfirmationAttempts' => (int) config('newsletter.reconfirmation.max_attempts'),
         ]);
@@ -80,6 +83,44 @@ class NewsletterController extends Controller
         return back()->with('success', $confirmed
             ? 'Conferma amministrativa registrata.'
             : 'Questo indirizzo risulta già confermato.');
+    }
+
+    public function confirmAllPending(Request $request, NewsletterReconfirmationService $service)
+    {
+        abort_unless($request->user()->role === 'admin', 403);
+
+        $data = $request->validate([
+            'consent_reference' => ['required', 'string', 'max:255'],
+            'confirm_all' => ['required', 'accepted'],
+        ]);
+
+        $confirmed = $skipped = $failed = 0;
+        $operator = (int) $request->user()->getKey();
+
+        foreach (Newsletter::pending()->get(['id']) as $subscriber) {
+            try {
+                if ($service->confirmManually($subscriber, $operator, $data['consent_reference'])) {
+                    $confirmed++;
+                } else {
+                    $skipped++;
+                }
+            } catch (ModelNotFoundException) {
+                $skipped++;
+            } catch (Throwable $exception) {
+                report($exception);
+                $failed++;
+            }
+        }
+
+        $message = 'Iscritti confermati: '.$confirmed.'.';
+        if ($skipped > 0) {
+            $message .= ' Iscritti saltati: '.$skipped.'.';
+        }
+        if ($failed > 0) {
+            $message .= ' Conferme non riuscite: '.$failed.'. Puoi riprovare per gli iscritti ancora pendenti.';
+        }
+
+        return back()->with($failed > 0 ? 'error' : 'success', $message);
     }
 
     public function export()

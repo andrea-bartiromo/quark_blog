@@ -57,12 +57,42 @@
 <p role="alert">{{ $message }}</p>
 @enderror
 
+@error('confirm_all')
+<p role="alert">{{ $message }}</p>
+@enderror
+
 @if(session('error'))
 <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;
             padding:.85rem 1.1rem;margin-bottom:1rem;color:#991b1b;font-size:.875rem;">
   ⚠️ {{ session('error') }}
 </div>
 @endif
+
+<div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem;">
+  <h2 style="margin:0;font-size:1rem;">Iscritti</h2>
+  @if($confirmablePending > 0)
+    <button type="button" class="btn btn--secondary btn--sm"
+            onclick="document.getElementById('confirm-all-pending-dialog').showModal()">
+      Conferma tutti i pendenti ({{ $confirmablePending }})
+    </button>
+    <dialog id="confirm-all-pending-dialog" aria-labelledby="confirm-all-pending-title">
+      <h3 id="confirm-all-pending-title">Conferma tutti i pendenti ({{ $confirmablePending }})</h3>
+      <p>La conferma riguarda gli iscritti pendenti di tutte le pagine e ignora eventuali filtri.</p>
+      <form method="POST" action="{{ route('admin.newsletter.confirm-all-pending') }}">
+        @csrf
+        <p>
+          <label for="newsletter-bulk-consent">Riferimento alla richiesta di conferma</label>
+          <input id="newsletter-bulk-consent" name="consent_reference" type="text" maxlength="255" required>
+        </p>
+        <p><label><input type="checkbox" name="confirm_all" value="1" required>
+          Attesto che il riferimento al consenso copre tutti gli iscritti coinvolti.
+        </label></p>
+        <button type="button" class="btn btn--secondary btn--sm" onclick="this.closest('dialog').close()">Annulla</button>
+        <button type="submit" class="btn btn--primary btn--sm">Registra le conferme</button>
+      </form>
+    </dialog>
+  @endif
+</div>
 
 <div style="background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;">
   <table class="admin-table">
