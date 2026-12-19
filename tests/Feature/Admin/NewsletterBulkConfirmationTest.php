@@ -41,7 +41,7 @@ class NewsletterBulkConfirmationTest extends TestCase
             $this->subscribe("pending-{$index}@example.test");
         }
         $confirmed = $this->subscribe('confirmed@example.test', true);
-        $confirmedBefore = $confirmed->getAttributes();
+        $confirmedBefore = $confirmed->fresh()->getAttributes();
         $unsubscribed = $this->subscribe('unsubscribed@example.test');
         $unsubscribed->delete();
 
