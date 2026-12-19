@@ -2,6 +2,11 @@
 @section('title','Articoli')
 @section('content')
 
+@php
+    $createdFrom = request()->query('created_from');
+    $createdTo = request()->query('created_to');
+@endphp
+
 <div class="admin-topbar">
   <h1 class="admin-page-title">Articoli</h1>
   <a href="{{ route('admin.articles.create') }}" class="btn btn--primary">+ Nuovo articolo</a>
@@ -52,6 +57,16 @@
     </div>
     @endif
 
+    <div class="articles-toolbar__field">
+      <label class="form-label" for="articles-created-from">Creazione dal</label>
+      <input type="date" id="articles-created-from" name="created_from" value="{{ $createdFrom }}" class="form-input">
+    </div>
+
+    <div class="articles-toolbar__field">
+      <label class="form-label" for="articles-created-to">Creazione al</label>
+      <input type="date" id="articles-created-to" name="created_to" value="{{ $createdTo }}" class="form-input">
+    </div>
+
     <button type="submit" class="btn btn--primary">Filtra</button>
     @if($hasActiveFilters)
       <a href="{{ route('admin.articles') }}" class="btn btn--secondary">Azzera filtri</a>
@@ -68,6 +83,8 @@
       @if($search !== '')<span class="badge badge--filter">Ricerca: “{{ $search }}”</span>@endif
       @if($status !== null)<span class="badge badge--filter">Stato: {{ $statusOptions[$status] }}</span>@endif
       @if($category !== null)<span class="badge badge--filter">Categoria: {{ $categoryOptions[$category] ?? $category }}</span>@endif
+      @if($createdFrom !== null)<span class="badge badge--filter">Creazione dal {{ $createdFrom }}</span>@endif
+      @if($createdTo !== null)<span class="badge badge--filter">Creazione al {{ $createdTo }}</span>@endif
       @if($authorId !== null)<span class="badge badge--filter">Autore: {{ $authorOptions[$authorId] ?? $authorId }}</span>@endif
     </div>
     @endif
