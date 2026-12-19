@@ -70,6 +70,33 @@ class ArticlesIndexTest extends TestCase
         $this->get($nextPage)->assertOk()->assertSee($oldest->title);
     }
 
+    public function test_creation_order_stays_stable_and_scheduled_time_uses_editorial_timezone(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 19)->setTime(8, 0));
+        $editor = $this->editor();
+        $draft = $this->article($editor, ['title' => 'Bozza senza pubblicazione']);
+        $scheduled = $this->article($editor, [
+            'title' => 'Uscita a mezzanotte passata',
+            'status' => Article::STATUS_SCHEDULED,
+            'published_at' => '2027-01-01T23:30:00+00:00',
+        ]);
+
+        foreach ([$draft, $scheduled] as $article) {
+            $article->forceFill(['created_at' => '2026-12-18 12:00:00'])->saveQuietly();
+        }
+
+        $draft->forceFill(['updated_at' => '2026-12-19 07:00:00'])->saveQuietly();
+
+        $response = $this->actingAs($editor)->get(route('admin.articles'))
+            ->assertOk()
+            ->assertSeeInOrder([$scheduled->title, $draft->title])
+            ->assertSee('00:30')
+            ->assertSee('18/12/2026');
+
+        $this->assertSame([$scheduled->id, $draft->id], $response->viewData('articles')->getCollection()->modelKeys());
+        $this->assertNull($draft->fresh()->published_at);
+    }
+
     // La riga compatta conserva titolo, copertina, stato e tutte le azioni esistenti.
     public function test_compact_row_preserves_title_thumbnail_status_and_actions(): void
     {
