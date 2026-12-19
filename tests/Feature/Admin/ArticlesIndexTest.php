@@ -32,6 +32,44 @@ class ArticlesIndexTest extends TestCase
         ], $overrides));
     }
 
+    public function test_creation_date_range_combines_with_status_category_and_pagination(): void
+    {
+        $editor = $this->editor();
+        $make = function (string $title, string $createdAt, array $fields = []) use ($editor): Article {
+            $article = $this->article($editor, ['title' => $title] + $fields);
+            $article->forceFill(['created_at' => $createdAt])->saveQuietly();
+
+            return $article;
+        };
+
+        $oldest = $make('Confine iniziale', '2026-12-10 00:00:00');
+        for ($index = 1; $index <= 25; $index++) {
+            $make('Corrispondenza '.$index, '2026-12-12 23:59:59');
+        }
+        $make('Prima del periodo', '2026-12-09 23:59:59');
+        $make('Dopo il periodo', '2026-12-13 00:00:00');
+        $make('Altra categoria', '2026-12-11 12:00:00', ['category' => 'fisica']);
+        $make('Altro stato', '2026-12-11 12:00:00', ['status' => Article::STATUS_PUBLISHED]);
+
+        $filters = [
+            'status' => 'draft',
+            'category' => 'scienza',
+            'created_from' => '2026-12-10',
+            'created_to' => '2026-12-12',
+        ];
+
+        $firstPage = $this->actingAs($editor)->get(route('admin.articles', $filters))->assertOk();
+        $articles = $firstPage->viewData('articles');
+        $this->assertSame(26, $articles->total());
+        $this->assertCount(25, $articles->items());
+
+        $nextPage = $articles->nextPageUrl();
+        parse_str(parse_url($nextPage, PHP_URL_QUERY), $query);
+        $this->assertSame($filters + ['page' => '2'], $query);
+
+        $this->get($nextPage)->assertOk()->assertSee($oldest->title);
+    }
+
     // La riga compatta conserva titolo, copertina, stato e tutte le azioni esistenti.
     public function test_compact_row_preserves_title_thumbnail_status_and_actions(): void
     {
