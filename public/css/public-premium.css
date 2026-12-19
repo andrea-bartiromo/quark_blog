@@ -46,7 +46,7 @@
   padding: 0.5rem 0.85rem;
   cursor: pointer;
   list-style: none;
-  color: var(--ink-faint, #9ca3af);
+  color: var(--ink-muted, #6b7280);
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.01em;
