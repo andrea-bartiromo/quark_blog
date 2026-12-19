@@ -17,6 +17,8 @@ use App\Services\MediaRetirementService;
 use App\Services\MediaService;
 use App\Services\PublicMediaSyncService;
 use App\Services\ResponsiveImageVariantService;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -94,7 +96,30 @@ class ArticleDiscoveryController extends ArticleController
             $authorId = $validatedAuthorId === false ? null : $validatedAuthorId;
         }
 
+        $createdFrom = $this->parseCreationDate($request->query('created_from'));
+        $createdTo = $this->parseCreationDate($request->query('created_to'));
+
+        if ($createdFrom !== null && $createdTo !== null && $createdFrom > $createdTo) {
+            $createdFrom = $createdTo = null;
+        }
+
+        foreach (['created_from' => $createdFrom, 'created_to' => $createdTo] as $key => $date) {
+            if ($date === null) {
+                $request->query->remove($key);
+            } else {
+                $request->query->set($key, $date->format('Y-m-d'));
+            }
+        }
+
         $query = Article::query()->latest()->with('author');
+
+        if ($createdFrom !== null) {
+            $query->where('created_at', '>=', $createdFrom);
+        }
+
+        if ($createdTo !== null) {
+            $query->where('created_at', '<', $createdTo->modify('+1 day'));
+        }
 
         if ($search !== '') {
             $likeTerm = '%'.$this->escapeLike($search).'%';
@@ -141,7 +166,7 @@ class ArticleDiscoveryController extends ArticleController
             }
         }
 
-        $hasActiveFilters = $search !== '' || $status !== null || $category !== null || $authorId !== null;
+        $hasActiveFilters = $search !== '' || $status !== null || $category !== null || $authorId !== null || $createdFrom !== null || $createdTo !== null;
         $articlesExistAtAll = ! $articles->isEmpty() || Article::query()->exists();
 
         return view('admin.articles', [
@@ -156,6 +181,17 @@ class ArticleDiscoveryController extends ArticleController
             'hasActiveFilters' => $hasActiveFilters,
             'articlesExistAtAll' => $articlesExistAtAll,
         ]);
+    }
+
+    private function parseCreationDate(mixed $value): ?DateTimeImmutable
+    {
+        if (! is_string($value) || ! preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/D', $value)) {
+            return null;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone(config('app.timezone')));
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
     }
 
     /** @return array<string, string> */
