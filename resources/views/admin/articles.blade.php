@@ -2,6 +2,11 @@
 @section('title','Articoli')
 @section('content')
 
+@php
+    $createdFrom = request()->query('created_from');
+    $createdTo = request()->query('created_to');
+@endphp
+
 <div class="admin-topbar">
   <h1 class="admin-page-title">Articoli</h1>
   <a href="{{ route('admin.articles.create') }}" class="btn btn--primary">+ Nuovo articolo</a>

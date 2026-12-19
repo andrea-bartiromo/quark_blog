@@ -237,8 +237,6 @@ class ArticleController extends Controller
             'status' => $status,
             'category' => $category,
             'authorId' => $authorId,
-            'createdFrom' => $createdFrom?->format('Y-m-d'),
-            'createdTo' => $createdTo?->format('Y-m-d'),
             'statusOptions' => Article::statusOptions(),
             'categoryOptions' => $this->categoryFilterOptions(),
             'authorOptions' => $this->authorFilterOptions(),
