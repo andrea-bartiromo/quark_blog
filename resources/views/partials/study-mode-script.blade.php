@@ -67,6 +67,7 @@
   syncAll();
 
   toggles.forEach(function (toggle) {
+    toggle.disabled = false;
     toggle.addEventListener('click', function () {
       const next = ! isActive();
 

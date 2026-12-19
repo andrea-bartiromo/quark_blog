@@ -48,6 +48,7 @@ class StudyModeToggleTest extends TestCase
         $response->assertSee(
             'class="kairus-focusable btn-save-for-later"'."\n".
             '          aria-pressed="false"'."\n".
+            '          disabled'."\n".
             '          data-study-mode-toggle',
             false
         );
