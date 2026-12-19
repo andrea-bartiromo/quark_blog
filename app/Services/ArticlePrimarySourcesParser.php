@@ -50,6 +50,56 @@ class ArticlePrimarySourcesParser
     }
 
     /**
+     * Interpret complete bibliographies separated by blank lines.
+     * Return null when the field should use the existing line-by-line format.
+     *
+     * @return list<array{type: string, text: string, url: string, note: string, group: ?string, alternate: ?array}>|null
+     */
+    public function parseGrouped(?string $raw): ?array
+    {
+        $normalized = str_replace(["\r\n", "\r"], "\n", trim((string) $raw));
+        $blocks = preg_split('/\n(?:\h*\n)+/', $normalized) ?: [];
+        $group = null;
+        $needsCitation = false;
+        $citations = [];
+
+        foreach ($blocks as $block) {
+            $lines = $this->parse($block);
+            if (count($lines) === 1 && $lines[0]['type'] === 'text'
+                && preg_match('/^\p{Lu}[\p{Lu}\p{M}]+(?: +[\p{Lu}\p{M}]+)+$/u', $lines[0]['text'])) {
+                if ($needsCitation) {
+                    return null;
+                }
+                $group = $lines[0]['text'];
+                $needsCitation = true;
+
+                continue;
+            }
+
+            $types = array_column($lines, 'type');
+            $alternate = null;
+            if ($types === ['text', 'text', 'link', 'text', 'link']
+                && strcasecmp($lines[3]['text'], 'Versione accessibile:') === 0) {
+                $alternate = ['text' => rtrim($lines[3]['text'], ':'), 'url' => $lines[4]['url']];
+            } elseif ($types !== ['text', 'text', 'link']) {
+                return null;
+            }
+
+            $citations[] = [
+                'type' => 'citation',
+                'text' => $lines[0]['text'],
+                'url' => $lines[2]['url'],
+                'note' => $lines[1]['text'],
+                'group' => $group,
+                'alternate' => $alternate,
+            ];
+            $needsCitation = false;
+        }
+
+        return ! $needsCitation && count($citations) >= 2 ? $citations : null;
+    }
+
+    /**
      * @return array{type: string, text: string, url: ?string}
      */
     private function classify(string $line): array

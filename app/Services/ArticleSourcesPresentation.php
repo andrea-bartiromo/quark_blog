@@ -19,16 +19,19 @@ class ArticleSourcesPresentation
      */
     public function resolve(?string $body, ?string $raw): array
     {
-        $items = $this->parser->parse($raw);
         $manual = $this->detector->hasManualSourcesSection($body);
         if (! $manual) {
-            return ['items' => $items, 'has_manual_section' => false, 'body_link_urls' => []];
+            return [
+                'items' => $this->parser->parseGrouped($raw) ?? $this->parser->parse($raw),
+                'has_manual_section' => false,
+                'body_link_urls' => [],
+            ];
         }
 
         [$links, $texts] = $this->manualReferences((string) $body);
         $seen = array_fill_keys($links, true);
         $remaining = [];
-        foreach ($items as $item) {
+        foreach ($this->parser->parse($raw) as $item) {
             if ($item['type'] === 'link') {
                 if (isset($seen[$item['url']])) {
                     continue;
