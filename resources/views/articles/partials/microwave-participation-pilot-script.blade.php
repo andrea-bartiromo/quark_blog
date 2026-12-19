@@ -90,7 +90,6 @@
     const feedback = questions.at(-1).querySelector('[data-pilot-feedback]');
     if (!feedback.hidden) {
       closing.hidden = false;
-      closing.focus?.();
       pilot.dispatchEvent(new Event('kairus:interactive-result'));
     }
   });

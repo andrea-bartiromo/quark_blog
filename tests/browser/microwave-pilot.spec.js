@@ -35,6 +35,7 @@ for (const width of [390, 1440]) {
 
             const feedback = question.locator('[data-pilot-feedback]');
             await expect(feedback).toBeVisible();
+            await expect(feedback).toBeFocused();
             await expect(question.getByRole('radio').first()).toBeDisabled();
             await expect(question.locator('[data-pilot-result]')).toHaveText(
                 index === 0
