@@ -26,7 +26,7 @@
               :diskName="$item->cover_image ?: null"
               :src="asset('assets/img/placeholder-1.svg')"
               :onerrorSrc="asset('assets/img/placeholder-1.svg')"
-              :alt="$item->title"
+              alt=""
               :sizes="'(max-width: 900px) 100vw, 33vw'"
           />
         </x-slot:image>
