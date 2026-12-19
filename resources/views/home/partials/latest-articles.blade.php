@@ -40,7 +40,7 @@
                 :diskName="$article->cover_image ?: null"
                 :src="$visualFor($article)"
                 :onerrorSrc="$visualFor($article)"
-                :alt="$article->title"
+                alt=""
                 :sizes="'(max-width: 640px) 100vw, (max-width: 820px) 50vw, 33vw'"
               />
             </x-slot:image>
