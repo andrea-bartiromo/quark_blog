@@ -111,7 +111,7 @@ class ArticleDiscoveryController extends ArticleController
             }
         }
 
-        $query = Article::query()->latest()->with('author');
+        $query = Article::query()->latest()->orderByDesc('id')->with('author');
 
         if ($createdFrom !== null) {
             $query->where('created_at', '>=', $createdFrom);
