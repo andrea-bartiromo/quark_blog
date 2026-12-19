@@ -33,6 +33,35 @@ test.describe('Public primary sources panel', () => {
         await expect(page.locator('.article-primary-sources__list a')).toBeVisible();
     });
 
+    test('long URLs wrap in both the article body and the sources panel at 390px', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(articleWithSources);
+
+        const widths = await page.evaluate(() => {
+            const url = 'https://example.org/' + 'longsourcereference'.repeat(12);
+            const measure = (container) => {
+                const link = document.createElement('a');
+                link.href = url;
+                link.textContent = url;
+                container.append(link);
+                return Math.round(link.getBoundingClientRect().right - container.getBoundingClientRect().right);
+            };
+
+            const body = document.querySelector('.kairus-article-body');
+            const paragraph = document.createElement('p');
+            body.append(paragraph);
+            const sources = document.querySelector('.article-primary-sources__list');
+            const item = document.createElement('li');
+            sources.append(item);
+
+            return [measure(paragraph), measure(item)];
+        });
+
+        for (const width of widths) {
+            expect(width).toBeLessThanOrEqual(1);
+        }
+    });
+
     test('the source link is reachable by keyboard and receives visible focus', async ({ page }) => {
         await page.goto(articleWithSources);
 
