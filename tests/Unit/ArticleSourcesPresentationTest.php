@@ -83,4 +83,28 @@ class ArticleSourcesPresentationTest extends TestCase
         $this->assertSame('https://doi.org/10.1234/example', $result['items'][0]['url']);
         $this->assertSame('text', $result['items'][1]['type']);
     }
+
+    public function test_bibliography_groups_notes_and_accessible_versions_into_citations(): void
+    {
+        $raw = "DOCUMENTAZIONE TECNICA\n\nTitolo A\nNota A\nhttps://example.org/a\n\nRICERCA E RASSEGNE\n\nTitolo B\nNota B\n10.1234/example\nVersione accessibile:\nhttps://example.org/b";
+        $items = app(ArticleSourcesPresentation::class)->resolve('<p>Body.</p>', $raw)['items'];
+
+        $this->assertCount(2, $items);
+        $this->assertSame('citation', $items[0]['type']);
+        $this->assertSame('DOCUMENTAZIONE TECNICA', $items[0]['group']);
+        $this->assertSame('Nota A', $items[0]['note']);
+        $this->assertSame('https://doi.org/10.1234/example', $items[1]['url']);
+        $this->assertSame(['text' => 'Versione accessibile', 'url' => 'https://example.org/b'], $items[1]['alternate']);
+    }
+
+    public function test_ambiguous_bibliography_keeps_every_original_item(): void
+    {
+        $raw = "Titolo A\nNota A\nhttps://example.org/a\n\nTitolo B\nNota B\njavascript:example";
+
+        $items = app(ArticleSourcesPresentation::class)->resolve('<p>Body.</p>', $raw)['items'];
+
+        $this->assertCount(6, $items);
+        $this->assertSame('link', $items[2]['type']);
+        $this->assertSame('text', $items[5]['type']);
+    }
 }
