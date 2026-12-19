@@ -34,6 +34,7 @@
   <button type="button"
           class="kairus-focusable btn-save-for-later"
           aria-pressed="false"
+          disabled
           data-study-mode-toggle
           data-label-active="Modalità studio attiva ✓"
           data-label-inactive="Modalità studio">
