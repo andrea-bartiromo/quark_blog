@@ -106,6 +106,36 @@ test.describe('editor autosave e recovery', () => {
         await expect(page.locator('[data-editor-autosave-banner]')).toBeHidden();
     });
 
+    test('due schede sulla stessa bozza si avvisano senza sovrascrivere il form aperto', async ({ page, context }) => {
+        await loginAsEditor(page);
+        await page.goto('/admin/articoli');
+        await page.locator('.articles-table tbody tr').first().getByRole('link', { name: 'Modifica' }).click();
+
+        const editUrl = page.url();
+        const firstTitle = page.getByLabel('Titolo *');
+        const serverTitle = await firstTitle.inputValue();
+        const secondPage = await context.newPage();
+        await secondPage.goto(editUrl);
+        const secondTitle = secondPage.getByLabel('Titolo *');
+
+        await firstTitle.fill('Bozza salvata dalla prima scheda');
+        await expect(page.locator('[data-editor-autosave-status]')).toContainText('Bozza salvata localmente');
+        await expect(secondPage.locator('[data-editor-autosave-status]')).toContainText("modificato in un'altra scheda");
+        await expect(secondTitle).toHaveValue(serverTitle);
+
+        const latestTitle = 'Bozza salvata dalla seconda scheda';
+        await secondTitle.fill(latestTitle);
+        await expect(secondPage.locator('[data-editor-autosave-status]')).toContainText('Bozza salvata localmente');
+        await expect(page.locator('[data-editor-autosave-status]')).toContainText("modificato in un'altra scheda");
+        await expect(firstTitle).toHaveValue('Bozza salvata dalla prima scheda');
+
+        const recoveryPage = await context.newPage();
+        await recoveryPage.goto(editUrl);
+        await expect(recoveryPage.getByLabel('Titolo *')).toHaveValue(serverTitle);
+        await recoveryPage.locator('[data-editor-autosave-restore]').click();
+        await expect(recoveryPage.getByLabel('Titolo *')).toHaveValue(latestTitle);
+    });
+
     // TEST 10: submit manuale non genera beforeunload warning.
     test('un submit intenzionale non genera il warning beforeunload', async ({ page }) => {
         await loginAsEditor(page);
