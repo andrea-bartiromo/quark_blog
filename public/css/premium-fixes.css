@@ -653,3 +653,13 @@ button[type="submit"]:hover {
   outline: 3px solid #0d9488;
   outline-offset: 4px;
 }
+
+.kairus-category-newsletter .public-hero__kicker {
+  color: #0f766e;
+}
+
+.public-feature-band input:focus-visible,
+.public-feature-band button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
