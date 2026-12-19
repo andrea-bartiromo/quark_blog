@@ -1415,6 +1415,11 @@
   max-width: var(--kairus-measure-body);
 }
 
+.kairus-article-body a,
+.article-primary-sources a {
+  overflow-wrap: anywhere;
+}
+
 .kairus-article-body h3 {
   font-family: var(--kairus-font-display);
   font-size: var(--kairus-text-xl);
