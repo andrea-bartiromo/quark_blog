@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Article;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SearchPageRecoveryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_stale_search_page_resets_without_losing_the_filters(): void
+    {
+        $author = User::factory()->create();
+        $publishedAt = now()->subDays(5)->startOfDay();
+        Article::withoutEvents(function () use ($author, $publishedAt): void {
+            foreach (range(0, 15) as $index) {
+                Article::create([
+                    'user_id' => $author->id,
+                    'title' => $index === 0 ? 'Nebulosa' : "Nebulosa $index",
+                    'slug' => "nebulosa-fixture-$index",
+                    'body' => 'Corpo editoriale di prova.',
+                    'category' => 'spazio',
+                    'status' => Article::STATUS_PUBLISHED,
+                    'published_at' => $publishedAt->copy()->addMinutes($index),
+                    'read_minutes' => 3,
+                ]);
+            }
+        });
+
+        $filters = [
+            'q' => 'Nebulosa',
+            'categoria' => 'spazio',
+            'autore' => $author->id,
+            'da' => $publishedAt->toDateString(),
+            'a' => $publishedAt->toDateString(),
+        ];
+        $canonical = route('ricerca', $filters);
+
+        $this->get(route('ricerca', $filters + ['page' => 3]))
+            ->assertRedirect($canonical);
+
+        $this->get($canonical)->assertOk()->assertViewHas('results', function ($results) use ($filters): bool {
+            parse_str(parse_url($results->url(2), PHP_URL_QUERY), $query);
+
+            return $results->total() === 16
+                && $results->count() === 15
+                && $results->items()[0]->slug === 'nebulosa-fixture-0'
+                && $query === array_map('strval', $filters + ['page' => 2]);
+        });
+
+        $this->get(route('ricerca', $filters + ['page' => 2]))
+            ->assertOk()
+            ->assertViewHas('results', fn ($results) => $results->currentPage() === 2 && $results->count() === 1);
+
+        $this->get(route('ricerca', ['categoria' => 'spazio-inesistente', 'page' => 3]))
+            ->assertOk()
+            ->assertViewHas('results', fn ($results) => $results->total() === 0);
+    }
+}

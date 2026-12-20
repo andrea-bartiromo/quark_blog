@@ -35,6 +35,10 @@ class SearchController extends Controller
                 $to ?: null
             );
 
+            if ($results->total() > 0 && $results->currentPage() > $results->lastPage()) {
+                return redirect()->route('ricerca', $request->except('page'));
+            }
+
             // Diagnostica interna (Mission 31): solo per query testuali
             // reali che tornano zero risultati — mai per un filtro senza
             // testo (categoria/autore/data da soli non sono una "ricerca
