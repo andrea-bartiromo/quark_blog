@@ -43,6 +43,10 @@ class PublicImageIntrinsicSizingTest extends TestCase
             'bg' => static fn () => '',
         ]);
 
+        $portrait = asset('assets/img/turing/portraits/alan-turing-portrait.webp');
+
+        $this->assertSame([1122, 1402], PublicImageDimensions::forUrl($portrait));
+        $this->assertStringContainsString('src="'.$portrait.'"', $html);
         $this->assertStringContainsString('width="1122"', $html);
         $this->assertStringContainsString('height="1402"', $html);
     }
