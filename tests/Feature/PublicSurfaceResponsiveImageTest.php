@@ -179,8 +179,12 @@ class PublicSurfaceResponsiveImageTest extends TestCase
         $response->assertSee('srcset="'.asset('assets/img/articles/covers/ricerca-cover-480w.jpg').' 480w, '
             .asset('assets/img/articles/covers/ricerca-cover-960w.jpg').' 960w, '
             .asset('assets/img/articles/covers/ricerca-cover.jpg').' 1800w"', false);
-        $response->assertSee('sizes="180px"', false);
-        $response->assertSee('alt="Risultato con copertina"', false);
+        $response->assertSee('kairus-article-card--list', false);
+        $response->assertSee('sizes="96px"', false);
+        $this->assertMatchesRegularExpression(
+            '/<img\b(?=[^>]*\bsrc="[^"]*\/ricerca-cover\.jpg")(?=[^>]*\balt="")[^>]*>/',
+            $response->getContent()
+        );
         $response->assertSee('loading="lazy"', false);
     }
 
