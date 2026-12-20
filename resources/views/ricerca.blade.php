@@ -105,14 +105,14 @@
                 <x-kairus.article-card
                     :href="route('articolo', $article->slug)"
                     :title="$article->title"
-                    :excerpt="$article->excerpt ? Str::limit($article->excerpt, 140) : null"
+                    variant="list"
                     :category-label="$categories[$article->category] ?? $article->category"
                 >
                   <x-slot:image>
                     <x-responsive-image
                         :disk-name="$article->cover_image ?? 'placeholder-1.svg'"
-                        :alt="$article->title"
-                        sizes="180px"
+                        alt=""
+                        sizes="96px"
                         :onerror-src="asset('assets/img/placeholder-1.svg')"
                     />
                   </x-slot:image>
