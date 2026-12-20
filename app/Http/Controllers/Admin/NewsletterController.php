@@ -9,6 +9,7 @@ use App\Services\NewsletterReconfirmationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class NewsletterController extends Controller
@@ -107,7 +108,11 @@ class NewsletterController extends Controller
             } catch (ModelNotFoundException) {
                 $skipped++;
             } catch (Throwable $exception) {
-                report($exception);
+                Log::error('Conferma massiva newsletter non riuscita.', [
+                    'subscriber_id' => $subscriber->getKey(),
+                    'operator_id' => $operator,
+                    'exception_type' => $exception::class,
+                ]);
                 $failed++;
             }
         }

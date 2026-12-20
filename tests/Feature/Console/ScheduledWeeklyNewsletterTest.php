@@ -134,10 +134,24 @@ class ScheduledWeeklyNewsletterTest extends TestCase
     {
         config(['newsletter.weekly_schedule.automatic_send_enabled' => true]);
         $reader = $this->subscribe('reader@example.test');
+        $single = $this->subscribe('manual-after-reservation@example.test');
+        $single->update(['confirmed' => false]);
+        $bulk = $this->subscribe('bulk-after-reservation@example.test');
+        $bulk->update(['confirmed' => false]);
         $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(8, 0));
         app(WeeklyNewsletterSchedule::class)->reserveAutomaticEdition();
 
+        $this->actingAs($this->editor)->post(route('admin.newsletter.confirm-manually', $single), [
+            'consent_reference' => 'Consenso di prova per la conferma singola',
+        ])->assertSessionHas('success', 'Conferma amministrativa registrata.');
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->post(route('admin.newsletter.confirm-all-pending'), [
+                'consent_reference' => 'Consenso di prova per la conferma massiva',
+                'confirm_all' => '1',
+            ])->assertSessionHas('success', 'Iscritti confermati: 1.');
         $reader->update(['confirmed' => false]);
+        $this->assertTrue($single->fresh()->confirmed);
+        $this->assertTrue($bulk->fresh()->confirmed);
         $this->subscribe('late@example.test');
         config(['newsletter.weekly_schedule.automatic_send_enabled' => false]);
 
