@@ -97,6 +97,10 @@
           </x-slot:form>
         </x-kairus.form-shell>
 
+        @if($suggestionUrl)
+          <p>Forse cercavi <a href="{{ $suggestionUrl }}" class="kairus-focusable">{{ $suggestedQuery }}</a>?</p>
+        @endif
+
         @if($results instanceof \Illuminate\Contracts\Pagination\Paginator && $results->count() > 0)
           <h2 class="sr-only">Risultati di ricerca</h2>
           <ul class="public-list-stack kairus-search-results">
