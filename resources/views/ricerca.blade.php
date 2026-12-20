@@ -134,20 +134,24 @@
               {{ $results->links('components.pagination') }}
             </div>
           @endif
-        @elseif(request()->hasAny(['q','categoria','autore','da','a']))
+        @elseif($results instanceof \Illuminate\Contracts\Pagination\Paginator)
           <x-kairus.empty-state
               title="Nessun risultato trovato"
-              message="Prova a rimuovere qualche filtro o cerca una parola chiave più ampia."
+              message="Controlla l’ortografia oppure riprova con una o due parole chiave."
               icon="search"
           >
             <x-slot:action>
-              <a href="{{ route('ricerca') }}" class="kairus-focusable">Rimuovi i filtri</a>
+              @if($category || $authorId || $from || $to)
+                <a href="{{ route('ricerca', $query !== '' ? ['q' => $query] : []) }}" class="kairus-focusable">Cerca senza filtri</a>
+              @else
+                <a href="#premium-search-input" class="kairus-focusable">Modifica la ricerca</a>
+              @endif
             </x-slot:action>
           </x-kairus.empty-state>
         @else
           <x-kairus.empty-state
               title="Inizia una ricerca"
-              message="Usa la barra in alto per esplorare l’archivio Kairus."
+              message="Scrivi un titolo o un argomento nel campo di ricerca. Per esempio, «Come nasce una stella?»."
               icon="search"
           />
         @endif

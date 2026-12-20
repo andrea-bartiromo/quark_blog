@@ -59,4 +59,30 @@ class SearchPageRecoveryTest extends TestCase
             ->assertOk()
             ->assertViewHas('results', fn ($results) => $results->total() === 0);
     }
+
+    public function test_empty_search_guidance_distinguishes_blank_text_and_active_filters(): void
+    {
+        foreach (['', '   '] as $query) {
+            $this->get(route('ricerca', ['q' => $query]))
+                ->assertOk()
+                ->assertSeeText('Inizia una ricerca')
+                ->assertDontSeeText('Nessun risultato trovato');
+        }
+
+        $query = 'termine-di-prova-senza-corrispondenze';
+
+        $this->get(route('ricerca', ['q' => $query]))
+            ->assertOk()
+            ->assertSeeText('Nessun risultato trovato')
+            ->assertSee('href="#premium-search-input"', false)
+            ->assertDontSeeText('Cerca senza filtri');
+
+        $this->get(route('ricerca', ['q' => $query, 'categoria' => 'spazio']))
+            ->assertOk()
+            ->assertSee('href="'.route('ricerca', ['q' => $query]).'" class="kairus-focusable">Cerca senza filtri</a>', false);
+
+        $this->get(route('ricerca', ['categoria' => 'spazio']))
+            ->assertOk()
+            ->assertSee('href="'.route('ricerca').'" class="kairus-focusable">Cerca senza filtri</a>', false);
+    }
 }
