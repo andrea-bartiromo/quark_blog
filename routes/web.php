@@ -452,6 +452,10 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/salute-pubblica', [PublicHealthDashboardController::class, 'index'])->name('public-health');
     // Cantiere 31: workflow "presa in carico"/"ignorato" per singolo finding.
     Route::post('/salute-pubblica/stato', [PublicHealthDashboardController::class, 'updateFindingStatus'])->name('public-health.update-status');
+    Route::get('/salute-pubblica/media/correzione', [PublicHealthDashboardController::class, 'previewMediaRepair'])
+        ->name('public-health.media-repair.preview');
+    Route::post('/salute-pubblica/media/correzione', [PublicHealthDashboardController::class, 'applyMediaRepair'])
+        ->name('public-health.media-repair.apply');
 
     // Editorial Quality Gate — sitewide audit (Missione 35, batch KAIRUS)
     Route::get('/qualita-editoriale', [EditorialQualityAuditController::class, 'index'])->name('editorial-quality');

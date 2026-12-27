@@ -332,6 +332,7 @@
     </div>
     @endif
 
+    @include('admin.analysis-guidance')
     @yield('content')
 
   </main>

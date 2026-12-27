@@ -274,7 +274,7 @@
         <li style="font-size:.85rem;">
           <span style="font-weight:600;color:{{ $row['priority'] === 'HIGH' ? '#b91c1c' : '#92400e' }};">{{ $row['priority'] }}</span>
           <a href="{{ route('admin.articles.edit', $row['article_id']) }}">{{ $row['title'] }}</a>
-          <div style="font-size:.72rem;color:#9ca3af;margin-top:.1rem;">{{ implode(' · ', $row['reason_summary']) }}</div>
+          <div style="font-size:.72rem;color:#9ca3af;margin-top:.1rem;"><x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.articles.edit', $row['article_id'])"><p>{{ implode(' · ', $row['reason_summary']) }}</p><p>Verifica le segnalazioni della scheda prima di modificare il contenuto o assegnare un Percorso.</p></x-admin.analysis-detail></div>
         </li>
       @endforeach
     </ul>

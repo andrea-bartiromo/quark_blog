@@ -484,7 +484,7 @@
                 <td style="font-weight:850;color:#0d9488;">
                   {{ number_format($art->period_views, 0, ',', '.') }}
                 </td>
-                <td class="stats-muted">{{ number_format($art->lifetime_views, 0, ',', '.') }}</td>
+                <td class="stats-muted"><x-admin.analysis-detail label="Visualizzazioni storiche"><p>{{ number_format($art->lifetime_views, 0, ',', '.') }}</p><p>Il totale riguarda le visualizzazioni storiche di questo articolo. I risultati della finestra selezionata possono differire.</p></x-admin.analysis-detail></td>
                 <td class="stats-muted">{{ $art->read_minutes }} min</td>
               </tr>
             @endforeach

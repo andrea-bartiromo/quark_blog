@@ -174,7 +174,7 @@
               <td>{{ $opportunity->impressions }}</td>
               <td>{{ $opportunity->ctr !== null ? number_format($opportunity->ctr * 100, 1).'%' : '—' }}</td>
               <td>{{ $opportunity->position !== null ? number_format($opportunity->position, 1) : '—' }}</td>
-              <td style="max-width:360px;font-size:.8rem;color:var(--admin-ink-soft);">{{ $opportunity->explanation }}</td>
+              <td style="max-width:360px;font-size:.8rem;color:var(--admin-ink-soft);"><x-admin.analysis-detail label="Dettaglio del rilievo"><p>{{ $opportunity->explanation }}</p><p>Confronta impressioni, CTR e posizione sulla stessa finestra. Per registrare un intervento usa la decisione della riga.</p></x-admin.analysis-detail></td>
               <td>
                 <form method="POST" action="{{ route('admin.search-opportunities.update-status') }}">
                   @csrf

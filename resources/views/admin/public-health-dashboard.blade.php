@@ -9,7 +9,7 @@
 <p style="color:var(--admin-muted);font-size:.85rem;margin-bottom:1rem;max-width:70ch;">
   Riepilogo degli audit tecnici delle pagine pubbliche (SEO/canonical,
   redirect, 404 reali, collegamenti, media, accessibilità WCAG statica) —
-  nessun nuovo controllo, nessuna correzione automatica. Ogni card rimanda
+  apri i dettagli dei rilievi o l’anteprima delle correzioni Media. Ogni card rimanda
   al comando Artisan corrispondente per il dettaglio completo. Ogni riga
   segnalata ha una gravità (Alta/Media) e può essere presa in carico o
   ignorata: un finding ignorato resta visibile ma esce dai conteggi "da
@@ -114,7 +114,16 @@
               <td>{!! $severityBadge($row['severity']) !!}</td>
               <td>{{ $row['label'] }}</td>
               <td>{{ $row['sample_url'] ?? '—' }}</td>
-              <td>{{ implode(' | ', $row['findings']) }}</td>
+              <td>
+                <details>
+                  <summary style="cursor:pointer;">{{ $row['findings'][0] }}</summary>
+                  <ul>
+                    @foreach($row['findings'] as $finding)
+                      <li>{{ $finding }}</li>
+                    @endforeach
+                  </ul>
+                </details>
+              </td>
               <td><x-admin.finding-status-cell domain="seo" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" /></td>
             </tr>
           @endforeach
@@ -144,7 +153,16 @@
                 <td>{{ $row['url'] }}</td>
               @endif
               <td>{{ $row['http_status'] }}</td>
-              <td>{{ implode(' | ', $row['findings']) }}</td>
+              <td>
+                <details>
+                  <summary style="cursor:pointer;">{{ $row['findings'][0] }}</summary>
+                  <ul>
+                    @foreach($row['findings'] as $finding)
+                      <li>{{ $finding }}</li>
+                    @endforeach
+                  </ul>
+                </details>
+              </td>
               <td><x-admin.finding-status-cell domain="redirects_canonical" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" /></td>
             </tr>
           @endforeach
@@ -196,7 +214,16 @@
               <td>{!! $severityBadge($row['severity']) !!}</td>
               <td>{{ $row['url'] }}</td>
               <td>{{ implode(', ', $row['articles']) }}</td>
-              <td>{{ implode(' | ', $row['findings']) }}</td>
+              <td>
+                <details>
+                  <summary style="cursor:pointer;">{{ $row['findings'][0] }}</summary>
+                  <ul>
+                    @foreach($row['findings'] as $finding)
+                      <li>{{ $finding }}</li>
+                    @endforeach
+                  </ul>
+                </details>
+              </td>
               <td><x-admin.finding-status-cell domain="links" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" /></td>
             </tr>
           @endforeach
@@ -208,6 +235,9 @@
 
 <section class="admin-card" style="margin-bottom:1.5rem;">
   <h2 style="font-size:1rem;margin:0 0 .75rem;">Media (alt/crediti/peso/formato/file mancanti)</h2>
+  @if($repairableMedia !== [])
+    <p><a href="{{ route('admin.public-health.media-repair.preview') }}">Risolvi tutto · Metadati Media</a></p>
+  @endif
   @if($media['flagged'] === [])
     <p style="font-size:.82rem;color:var(--admin-muted);margin:0;">Nessun finding — {{ $media['checked_count'] }} media analizzati.</p>
   @else
@@ -224,7 +254,22 @@
             <tr>
               <td>{!! $severityBadge($row['severity']) !!}</td>
               <td><a href="{{ route('admin.media') }}">{{ $row['filename'] }}</a></td>
-              <td>{{ implode(' | ', $row['findings']) }}</td>
+              <td>
+                <details>
+                  <summary style="cursor:pointer;">{{ $row['findings'][0] }}</summary>
+                  <ul>
+                    @foreach($row['findings'] as $finding)
+                      <li>{{ $finding }}</li>
+                    @endforeach
+                  </ul>
+                  @if(in_array((int) $row['id'], $repairableMedia, true))
+                    <p>I campi mancanti possono essere recuperati dall’articolo che usa questo file come copertina.</p>
+                    <a href="{{ route('admin.public-health.media-repair.preview', ['media' => $row['id']]) }}">Risolvi problema</a>
+                  @else
+                    <p>Apri la Libreria media per verificare il file e i suoi metadati.</p>
+                  @endif
+                </details>
+              </td>
               <td><x-admin.finding-status-cell domain="media" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" /></td>
             </tr>
           @endforeach
@@ -248,7 +293,16 @@
               <td>{!! $severityBadge($row['severity']) !!}</td>
               <td>{{ $row['label'] }}</td>
               <td>{{ $row['url'] ?? '—' }}</td>
-              <td>{{ implode(' | ', $row['findings']) }}</td>
+              <td>
+                <details>
+                  <summary style="cursor:pointer;">{{ $row['findings'][0] }}</summary>
+                  <ul>
+                    @foreach($row['findings'] as $finding)
+                      <li>{{ $finding }}</li>
+                    @endforeach
+                  </ul>
+                </details>
+              </td>
               <td><x-admin.finding-status-cell domain="wcag" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" /></td>
             </tr>
           @endforeach

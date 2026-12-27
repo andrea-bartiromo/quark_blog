@@ -59,7 +59,7 @@
           <tr>
             <td><a href="{{ route('admin.organic-discovery-readiness.show', $row['article_id']) }}">{{ Str::limit($row['title'], 55) }}</a></td>
             <td><strong style="color:{{ $stateColors[$row['state']] ?? '#6b7280' }};">{{ $row['state_label'] }}</strong></td>
-            <td>{{ $row['findings'] === [] ? '—' : implode(', ', $row['findings']) }}</td>
+            <td><x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.organic-discovery-readiness.show', $row['article_id'])"><p>{{ $row['findings'] === [] ? '—' : implode(', ', $row['findings']) }}</p><p>Il dettaglio dell’articolo mostra i controlli che contribuiscono allo stato indicato.</p></x-admin.analysis-detail></td>
             <td>
               {{ $row['has_search_console_data'] ? 'Sì' : 'No' }}
               @foreach($row['search_console_sources'] as $source)

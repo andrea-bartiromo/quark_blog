@@ -68,7 +68,7 @@
               <td><a href="{{ route('categoria', $row['slug']) }}">{{ $row['name'] }}</a></td>
               <td>{{ number_format($row['impressions']) }}</td>
               <td>{{ number_format($row['click_throughs']) }}</td>
-              <td>{{ number_format($row['ctr'] * 100, 1) }}%</td>
+              <td><x-admin.analysis-detail label="Come leggere il CTR"><p>{{ number_format($row['ctr'] * 100, 1) }}%</p><p>Il CTR si riferisce agli ingressi e alle impressioni dell’hub nella finestra selezionata. Confronta campioni omogenei.</p></x-admin.analysis-detail></td>
             </tr>
           @endforeach
         </tbody>

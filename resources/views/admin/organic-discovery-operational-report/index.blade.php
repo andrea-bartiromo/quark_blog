@@ -40,7 +40,7 @@
 
   <div class="admin-card">
     <h2 style="font-size:.95rem;margin:0 0 .6rem">Cannibalizzazione di ricerca</h2>
-    <p style="font-size:.82rem;margin:.2rem 0">Query con più articoli in competizione (periodo corrente): <strong>{{ $snapshot['cannibalization']['current_period_findings'] }}</strong></p>
+    <p style="font-size:.82rem;margin:.2rem 0">Query con più articoli in competizione (periodo corrente): <strong><x-admin.analysis-detail label="Query da esaminare" :action="route('admin.search-cannibalization')"><p>{{ $snapshot['cannibalization']['current_period_findings'] }}</p><p>Il totale conta le query con più articoli nel periodo corrente. Apri le singole query e confronta gli URL.</p></x-admin.analysis-detail></strong></p>
     <p style="font-size:.78rem;margin-top:.5rem"><a href="{{ route('admin.search-cannibalization') }}">Vedi il dettaglio →</a></p>
   </div>
 

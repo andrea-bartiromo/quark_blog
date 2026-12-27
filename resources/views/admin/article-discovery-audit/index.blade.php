@@ -53,7 +53,7 @@
             <td>{{ number_format($row['discovery_path_count']) }}</td>
             <td>{{ number_format($row['active_path_count']) }}</td>
             <td>{{ number_format($row['body_incoming_count']) }}</td>
-            <td>{{ $row['risks'] === [] ? '—' : implode(', ', $row['risks']) }}</td>
+            <td><x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.articles.edit', $row['article_id'])"><p>{{ $row['risks'] === [] ? '—' : implode(', ', $row['risks']) }}</p><p>Esamina i rimandi in ingresso e i Percorsi attivi prima di aggiungere collegamenti.</p></x-admin.analysis-detail></td>
           </tr>
         @endforeach
       </tbody>

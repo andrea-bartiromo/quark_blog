@@ -72,7 +72,7 @@
               <td><a href="{{ route('admin.content-clusters.edit', $row['content_cluster_id']) }}">{{ $row['name'] }}</a></td>
               <td>{{ number_format($row['impressions']) }}</td>
               <td>{{ number_format($row['second_reads']) }}</td>
-              <td>{{ number_format($row['second_read_rate'] * 100, 1) }}%</td>
+              <td><x-admin.analysis-detail label="Come leggere il tasso"><p>{{ number_format($row['second_read_rate'] * 100, 1) }}%</p><p>Leggi la percentuale insieme a impressioni e seconde letture della riga. Con un campione piccolo, confronta un periodo più ampio.</p></x-admin.analysis-detail></td>
               <td>{{ number_format($row['source_articles_engaged']) }}</td>
             </tr>
           @endforeach

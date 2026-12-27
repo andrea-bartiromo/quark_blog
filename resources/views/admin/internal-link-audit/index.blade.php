@@ -164,7 +164,7 @@
           <tr>
             <td><a href="{{ route('admin.articles.edit', $row->articleId) }}">{{ $row->title }}</a></td>
             <td>{{ ucfirst($row->status) }}</td>
-            <td>{{ implode(', ', $reasons) }}</td>
+            <td><x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.articles.edit', $row->articleId)"><p>{{ implode(', ', $reasons) }}</p><p>Controlla la pagina di origine e la disponibilità della destinazione prima di inserire un rimando.</p></x-admin.analysis-detail></td>
           </tr>
         @endforeach
       </tbody>

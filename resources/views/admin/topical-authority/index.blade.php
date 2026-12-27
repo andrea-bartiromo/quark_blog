@@ -28,7 +28,7 @@
             @foreach($groups as $row)
               <tr>
                 <td>{{ $row['name'] }}</td>
-                <td style="text-align:right">{{ $row['article_count'] }}</td>
+                <td style="text-align:right"><x-admin.analysis-detail label="Copertura del tema" :action="route('admin.organic-discovery-readiness')"><p>{{ $row['article_count'] }}</p><p>Il conteggio indica gli articoli associati al tema. Verifica i singoli contenuti e la loro prontezza.</p></x-admin.analysis-detail></td>
                 <td>
                   {{ $stateLabels[$row['state']] ?? $row['state'] }}
                   @if(!empty($row['readiness_counts']))

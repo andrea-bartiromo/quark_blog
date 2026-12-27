@@ -32,7 +32,7 @@
           <tr>
             <td>
               <strong>{{ $finding->query }}</strong><br>
-              <small>{{ $finding->opportunity->impressions }} impression totali · {{ $finding->competitors->count() }} articoli</small>
+              <small>{{ $finding->opportunity->impressions }} impression totali · <x-admin.analysis-detail label="Articoli in competizione"><p>{{ $finding->competitors->count() }}</p><p>Questi articoli compaiono per la stessa query. Confronta intento, impressioni e posizione e usa il modulo di decisione della riga.</p></x-admin.analysis-detail> articoli</small>
             </td>
             <td style="min-width:280px;">
               <ul style="margin:0;padding-left:1.1rem;">

@@ -5,38 +5,22 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditFindingStatus;
 use App\Services\PublicPages\AuditFindingStatusService;
+use App\Services\PublicPages\MediaFindingRepair;
 use App\Services\PublicPages\PublicHealthBaselineService;
 use App\Services\PublicPages\PublicHealthDashboardService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/**
- * Cantiere 30 (programma 100-cantieri Kairus) — dashboard admin "Salute
- * pubblica": un'unica pagina che riassume gli audit tecnici delle pagine
- * pubbliche già introdotti nei Cantieri 22-29 (SEO/canonical, redirect,
- * 404 reali, collegamenti, media, WCAG), finora raggiungibili solo da
- * riga di comando. Nessuna azione di correzione automatica: solo un
- * riepilogo con rimando al comando Artisan corrispondente per il
- * dettaglio completo.
- *
- * Cantiere 31: aggiunge l'unica azione che questa pagina compie
- * (`updateFindingStatus`) — un workflow editoriale "presa in carico"/
- * "ignorato" per singolo finding, stesso pattern già in produzione per
- * SearchOpportunityController::updateStatus(). Nessuna correzione
- * automatica del finding stesso: solo uno stato assegnato a mano.
- *
- * Cantiere 35: aggiunge il confronto "vs mese scorso" per dominio,
- * letto da PublicHealthBaselineService — solo lettura, nessuna
- * registrazione qui (quella è compito esclusivo del comando schedulato
- * public-health:record-monthly-baseline).
- */
 class PublicHealthDashboardController extends Controller
 {
     public function __construct(
         private readonly PublicHealthDashboardService $dashboard,
         private readonly AuditFindingStatusService $findingStatuses,
         private readonly PublicHealthBaselineService $baselines,
+        private readonly MediaFindingRepair $mediaRepair,
     ) {}
 
     public function index(): View
@@ -49,10 +33,67 @@ class PublicHealthDashboardController extends Controller
             ]);
 
         return view('admin.public-health-dashboard', [
+            'analysisRouteOverride' => 'admin.public-health',
             'snapshot' => $snapshot,
             'statusOptions' => AuditFindingStatus::statusOptions(),
             'trends' => $trends,
+            'repairableMedia' => array_keys($this->mediaRepair->plan($this->openMediaIds($snapshot))),
         ]);
+    }
+
+    public function previewMediaRepair(Request $request): View
+    {
+        abort_unless($request->user()?->isEditor() === true, 403);
+        $validated = $request->validate(['media' => ['nullable', 'integer', 'min:1']]);
+        $mediaId = isset($validated['media']) ? (int) $validated['media'] : null;
+        $plan = $this->mediaRepair->plan($this->openMediaIds($this->dashboard->snapshot(), $mediaId));
+
+        return view('admin.public-health-media-repair', [
+            'plan' => $plan,
+            'mediaId' => $mediaId,
+            'fingerprint' => $this->mediaRepair->fingerprint($plan),
+        ]);
+    }
+
+    public function applyMediaRepair(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->isEditor() === true, 403);
+        $validated = $request->validate([
+            'media' => ['nullable', 'integer', 'min:1'],
+            'fingerprint' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
+        ]);
+        $mediaId = isset($validated['media']) ? (int) $validated['media'] : null;
+        $ids = $this->openMediaIds($this->dashboard->snapshot(), $mediaId);
+
+        $count = DB::transaction(function () use ($ids, $validated): int {
+            $plan = $this->mediaRepair->plan($ids, lock: true);
+            if ($plan === [] || ! hash_equals($this->mediaRepair->fingerprint($plan), $validated['fingerprint'])) {
+                throw ValidationException::withMessages([
+                    'fingerprint' => 'I dati sono cambiati. Torna a Salute pubblica e riapri l’anteprima.',
+                ]);
+            }
+
+            foreach ($plan as $row) {
+                if (! $row['media']->update($row['changes'])) {
+                    throw new \RuntimeException('Aggiornamento della scheda media non riuscito.');
+                }
+            }
+
+            return count($plan);
+        });
+
+        return redirect()->route('admin.public-health')
+            ->with('success', "Schede media aggiornate: {$count}. Controllo Media ricalcolato.");
+    }
+
+    private function openMediaIds(array $snapshot, ?int $mediaId = null): array
+    {
+        return collect($snapshot['domains']['media']['flagged'])
+            ->filter(fn (array $row) => $row['status'] !== AuditFindingStatus::STATUS_DISMISSED
+                && ($mediaId === null || (int) $row['id'] === $mediaId))
+            ->pluck('id')
+            ->map(static fn ($id) => (int) $id)
+            ->all();
     }
 
     public function updateFindingStatus(Request $request): RedirectResponse

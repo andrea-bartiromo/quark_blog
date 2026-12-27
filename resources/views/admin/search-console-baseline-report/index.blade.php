@@ -55,7 +55,7 @@
         @forelse($report['device_breakdown'] as $device)
           <tr>
             <td>{{ $device['device'] === 'all' ? 'Aggregato (all)' : ucfirst($device['device']) }}</td>
-            <td>{{ $device['status'] === 'available' ? 'Disponibile' : 'Dato assente' }}</td>
+            <td><x-admin.analysis-detail label="Copertura del dispositivo" :action="route('admin.search-opportunities.import-form')"><p>{{ $device['status'] === 'available' ? 'Disponibile' : 'Dato assente' }}</p><p>La disponibilità si riferisce al dispositivo e al periodo selezionati. Un dato assente richiede il relativo export.</p></x-admin.analysis-detail></td>
             <td>{{ number_format($device['clicks']) }}</td>
             <td>{{ number_format($device['impressions']) }}</td>
             <td>{{ $device['ctr'] !== null ? number_format($device['ctr'] * 100, 1).'%' : '—' }}</td>

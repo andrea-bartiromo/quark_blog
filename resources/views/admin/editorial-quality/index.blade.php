@@ -104,7 +104,7 @@
             <td><span style="color:{{ $levelColor }};font-weight:600;">{{ $report->levelLabel() }}</span></td>
             <td>{{ $report->passedCount() }}/{{ $report->applicableCount() }}</td>
             @if($selectedIssueCode !== null)
-              <td style="color:var(--admin-muted);">{{ $matchedIssue?->message }}</td>
+              <td style="color:var(--admin-muted);"><x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.articles.edit', $article)"><p>{{ $matchedIssue?->message }}</p><p>Il controllo riguarda questo articolo e il filtro selezionato. Riapri l’audit dopo averlo aggiornato.</p></x-admin.analysis-detail></td>
             @endif
           </tr>
         @endforeach

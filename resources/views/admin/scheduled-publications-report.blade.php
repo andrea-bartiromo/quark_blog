@@ -51,7 +51,7 @@
             <td>{{ $item['has_sources'] ? 'sì' : 'no' }}</td>
             <td>
               @if($item['collision_count'] > 1)
-                <span style="color:#b91c1c;font-weight:600;">{{ $item['collision_count'] }} stesso orario</span>
+                <span style="color:#b91c1c;font-weight:600;"><x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.articles.edit', $item['id'])"><p>{{ $item['collision_count'] }}</p><p>Più articoli condividono la stessa data di uscita. Verifica se lo slot è intenzionale e correggilo dalla scheda articolo.</p></x-admin.analysis-detail></span>
               @else
                 —
               @endif
