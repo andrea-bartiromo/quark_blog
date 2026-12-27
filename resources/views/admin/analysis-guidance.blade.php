@@ -19,6 +19,9 @@
         <summary style="cursor:pointer;">Come interpretare i rilievi</summary>
         <p>{{ $analysisGuidance[0] }}</p>
         <p>{{ $analysisGuidance[1] }}</p>
+        @if($analysisRoute !== 'admin.public-health')
+            <p>La correzione in blocco non è disponibile in questa area. Apri il dettaglio del rilievo per vedere il passaggio applicabile.</p>
+        @endif
         @if($analysisAction)
             <p><a href="{{ route($analysisAction[0]) }}">{{ $analysisAction[1] }}</a></p>
         @endif
