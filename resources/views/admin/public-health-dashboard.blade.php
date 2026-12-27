@@ -237,6 +237,8 @@
   <h2 style="font-size:1rem;margin:0 0 .75rem;">Media (alt/crediti/peso/formato/file mancanti)</h2>
   @if($repairableMedia !== [])
     <p><a href="{{ route('admin.public-health.media-repair.preview') }}">Risolvi tutto · Metadati Media</a></p>
+  @else
+    <p>Nessuna correzione automatica disponibile per i rilievi Media aperti.</p>
   @endif
   @if($media['flagged'] === [])
     <p style="font-size:.82rem;color:var(--admin-muted);margin:0;">Nessun finding — {{ $media['checked_count'] }} media analizzati.</p>
@@ -259,14 +261,29 @@
                   <summary style="cursor:pointer;">{{ $row['findings'][0] }}</summary>
                   <ul>
                     @foreach($row['findings'] as $finding)
-                      <li>{{ $finding }}</li>
+                      @php
+                        $manual = match (true) {
+                            str_starts_with($finding, 'Testo alternativo mancante') => 'Apri la scheda nella Libreria media e aggiungi un testo alternativo che descriva ciò che l’immagine comunica.',
+                            str_starts_with($finding, 'Credito e fonte non completi') => 'Apri la scheda e aggiungi il credito e almeno una fonte documentata o il suo URL.',
+                            str_starts_with($finding, 'Peso elevato') => 'La sincronizzazione modifica solo i metadati. Ottimizza il file dopo aver verificato qualità e riferimenti all’immagine.',
+                            str_starts_with($finding, 'Formato non ottimale') => 'La sincronizzazione non converte il file. Verifica una conversione WebP e i riferimenti esistenti prima di sostituirlo.',
+                            str_starts_with($finding, 'File assente ') => 'I metadati non ripristinano un file mancante. Recupera il file originale o sostituiscilo aggiornando i riferimenti.',
+                            default => 'Apri la Libreria media e verifica il file e i suoi metadati.',
+                        };
+                      @endphp
+                      <li>{{ $finding }} <span>{{ $manual }}</span></li>
                     @endforeach
                   </ul>
                   @if(in_array((int) $row['id'], $repairableMedia, true))
                     <p>I campi mancanti possono essere recuperati dall’articolo che usa questo file come copertina.</p>
                     <a href="{{ route('admin.public-health.media-repair.preview', ['media' => $row['id']]) }}">Risolvi problema</a>
                   @else
-                    <p>Apri la Libreria media per verificare il file e i suoi metadati.</p>
+                    @if($row['status'] === \App\Models\AuditFindingStatus::STATUS_DISMISSED)
+                      <p>Il rilievo è ignorato. Riportalo tra quelli aperti per rivalutare le correzioni disponibili.</p>
+                    @else
+                      <p>Nessuna correzione automatica per questa scheda. La sincronizzazione richiede un file leggibile, una sola copertina associata e almeno un valore valido da copiare in un campo vuoto.</p>
+                    @endif
+                    <a href="{{ route('admin.media') }}">Apri Libreria media</a>
                   @endif
                 </details>
               </td>
