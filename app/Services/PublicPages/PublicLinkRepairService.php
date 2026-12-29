@@ -10,6 +10,7 @@ use App\Models\PublicLinkRepair;
 use App\Models\User;
 use App\Services\ArticleLinkInsertionService;
 use App\Services\ArticleRevisionService;
+use App\Services\ArticleSlugLocks;
 use App\Services\LinkHealth\ArticleLinkExtractor;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -36,8 +37,21 @@ class PublicLinkRepairService
         $articles = Article::published()->whereKey(array_values(array_unique(array_filter([$row['target_article'], $sourceId]))))
             ->orderBy('id')->when($lock, fn ($query) => $query->lockForUpdate())->get()->keyBy('id');
         $target = $articles->get($row['target_article']);
-        if ($slug === null || $target === null || Article::where('slug', $slug)->exists()
-            || ArticleSlugRedirect::whereIn('old_slug', [$slug, $target->slug])->exists()) {
+        if ($slug === null || $target === null) {
+            return null;
+        }
+
+        if ($lock && $row['source'] === null) {
+            app(ArticleSlugLocks::class)->acquire($target->getConnection(), $slug);
+        }
+
+        // Una lettura con lock vede le scritture confermate mentre il piano
+        // attendeva gli articoli o lo slug, anche in REPEATABLE READ.
+        $occupied = Article::where('slug', $slug)->when($lock, fn ($query) => $query->lockForUpdate());
+        $aliases = ArticleSlugRedirect::whereIn('old_slug', [$slug, $target->slug])
+            ->when($lock, fn ($query) => $query->lockForUpdate());
+
+        if ($occupied->value('id') !== null || $aliases->value('id') !== null) {
             return null;
         }
 

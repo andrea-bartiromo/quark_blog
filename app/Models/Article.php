@@ -13,6 +13,7 @@
 namespace App\Models;
 
 use App\Events\ArticlePublished;
+use App\Services\ArticleSlugLocks;
 use App\Services\ContentClusters\PathContinuationNotifier;
 use App\Services\InternalLinking\InternalLinkTemporalEligibility;
 use App\Services\ProjectEditorialLinkService;
@@ -471,6 +472,7 @@ class Article extends Model
                 throw new \DomainException('Lo slug è cambiato durante il salvataggio.');
             }
 
+            app(ArticleSlugLocks::class)->acquire($this->getConnection(), $current, $this->slug);
             $aliases = ArticleSlugRedirect::whereIn('old_slug', [$current, $this->slug])->lockForUpdate()->get();
             if ($aliases->contains(fn (ArticleSlugRedirect $alias) => (int) $alias->article_id !== $this->id)
                 || ($current !== $this->slug && strcasecmp((string) $current, $this->slug) === 0)) {
