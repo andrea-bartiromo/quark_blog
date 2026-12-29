@@ -86,31 +86,22 @@ class Article extends Model
         // deve poter essere ripristinato automaticamente da una modifica.
         static::created(fn (Article $article) => app(ProjectEditorialLinkService::class)->linkToDefaultProject($article));
 
-        // Registra lo slug precedente per un redirect 301 (vedi
-        // ArticleSlugRedirect e ArticleController::show()) invece di
-        // lasciare che un link esterno o un risultato di ricerca non
-        // ancora ricrawlato punti a un 404 dopo una rinomina.
         static::updated(function (Article $article) {
-            if (! $article->wasChanged('slug')) {
+            if (! $article->wasChanged('slug') || blank($article->getOriginal('slug'))) {
                 return;
             }
 
-            $oldSlug = $article->getOriginal('slug');
-
-            if (blank($oldSlug) || $oldSlug === $article->slug) {
-                return;
-            }
-
-            ArticleSlugRedirect::updateOrCreate(
-                ['old_slug' => $oldSlug],
-                ['article_id' => $article->id]
+            $previous = $article->getOriginal('slug');
+            $oldAlias = ArticleSlugRedirect::firstOrCreate(
+                ['old_slug' => $previous],
+                ['article_id' => $article->id],
             );
+            if ((int) $oldAlias->article_id !== $article->id) {
+                throw new \DomainException('Lo slug precedente è riservato a un altro articolo.');
+            }
 
-            // Il nuovo slug potrebbe essere stato, in passato, lo slug di
-            // un'altra rinomina: un redirect che punterebbe da uno slug
-            // ora di nuovo "attivo" verso se stesso non ha senso e
-            // andrebbe rimosso, non lasciato a fare da eco.
-            ArticleSlugRedirect::where('old_slug', $article->slug)->delete();
+            // Un articolo può riattivare un proprio alias. Gli altri alias puntano all’ID.
+            ArticleSlugRedirect::where('old_slug', $article->slug)->where('article_id', $article->id)->delete();
         });
 
         // "Avvisami quando continua" (Percorsi): il punto reale e comune di
@@ -468,6 +459,28 @@ class Article extends Model
 
     // ── Metodi ────────────────────────────────────────────────
 
+    protected function performUpdate(Builder $query)
+    {
+        if (! $this->isDirty('slug')) {
+            return parent::performUpdate($query);
+        }
+
+        return $this->getConnection()->transaction(function () use ($query): bool {
+            $current = static::whereKey($this->id)->lockForUpdate()->value('slug');
+            if ($current === null || (string) $current !== (string) $this->getOriginal('slug')) {
+                throw new \DomainException('Lo slug è cambiato durante il salvataggio.');
+            }
+
+            $aliases = ArticleSlugRedirect::whereIn('old_slug', [$current, $this->slug])->lockForUpdate()->get();
+            if ($aliases->contains(fn (ArticleSlugRedirect $alias) => (int) $alias->article_id !== $this->id)
+                || ($current !== $this->slug && strcasecmp((string) $current, $this->slug) === 0)) {
+                throw new \DomainException('Lo slug è riservato o crea un redirect ambiguo.');
+            }
+
+            return parent::performUpdate($query);
+        });
+    }
+
     /**
      * S6 FASE 4 — slug derivato con GARANZIA di unicità: Str::slug($title)
      * da solo (usato prima da Admin\ArticleController::store() e
@@ -493,6 +506,9 @@ class Article extends Model
             static::query()
                 ->where('slug', $slug)
                 ->when($excludeId, fn (Builder $q) => $q->where('id', '!=', $excludeId))
+                ->exists()
+            || ArticleSlugRedirect::query()->where('old_slug', $slug)
+                ->when($excludeId, fn (Builder $q) => $q->where('article_id', '!=', $excludeId))
                 ->exists()
         ) {
             $slug = $base.'-'.$suffix;

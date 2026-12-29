@@ -168,6 +168,17 @@
         <label class="form-label">Testo alternativo (opzionale)</label>
         <input type="text" name="alt_text" value="{{ old('alt_text') }}" maxlength="200" class="form-input" placeholder="Descrivi l'immagine...">
       </div>
+      <fieldset class="media-panel__grid">
+        <legend class="form-label">Attribuzione dell’immagine</legend>
+        <div><label class="form-label" for="upload-credit">Credito</label>
+          <input class="form-input" id="upload-credit" name="credit" maxlength="255" value="{{ old('credit') }}"></div>
+        <div><label class="form-label" for="upload-source">Fonte</label>
+          <input class="form-input" id="upload-source" name="source" maxlength="255" value="{{ old('source') }}"></div>
+        <div><label class="form-label" for="upload-source-url">URL della fonte</label>
+          <input class="form-input" id="upload-source-url" name="source_url" type="url" maxlength="2048" value="{{ old('source_url') }}"></div>
+        <div><label class="form-label" for="upload-license">Licenza</label>
+          <input class="form-input" id="upload-license" name="license" maxlength="255" value="{{ old('license') }}"></div>
+      </fieldset>
     </form>
   </div>
 </details>

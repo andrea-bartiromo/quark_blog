@@ -14,14 +14,14 @@ class UtmLinkGeneratorTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function article(): Article
+    private function article(string $slug = 'onde-gravitazionali-osservate-di-nuovo'): Article
     {
         $author = User::factory()->create(['role' => 'author']);
 
         return Article::create([
             'user_id' => $author->id,
             'title' => 'Onde gravitazionali osservate di nuovo',
-            'slug' => 'onde-gravitazionali-osservate-di-nuovo',
+            'slug' => $slug,
             'body' => 'Corpo.',
             'category' => 'spazio',
             'status' => Article::STATUS_PUBLISHED,
@@ -163,7 +163,7 @@ class UtmLinkGeneratorTest extends TestCase
     {
         $first = $this->article();
         $first->update(['slug' => str_repeat('segmento-lungo-', 15).'alpha']);
-        $second = $this->article();
+        $second = $this->article('onde-gravitazionali-secondo-articolo');
         $second->update(['slug' => str_repeat('segmento-lungo-', 15).'beta']);
         $generator = app(UtmLinkGenerator::class);
 

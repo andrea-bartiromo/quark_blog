@@ -28,13 +28,16 @@ use App\Services\ArticleLinkSuggestionService;
 use App\Services\ArticleRevisionService;
 use App\Services\ContentGraph\ConceptSuggestionService;
 use App\Services\ContentGraph\ContentGraphService;
+use App\Services\CoverAttribution;
 use App\Services\EditorialQuality\EditorialQualityChecker;
 use App\Services\EditorialQuality\FeaturedArticleCertificationService;
 use App\Services\ImageService;
+use App\Services\InternalLinking\ScheduledLinkWarnings;
 use App\Services\MediaRetirementService;
 use App\Services\MediaService;
 use App\Services\OrganicDiscovery\OrganicDiscoveryReadinessService;
 use App\Services\PublicMediaSyncService;
+use App\Services\PublicPages\NotFoundEvidence;
 use App\Services\ResponsiveImageVariantService;
 use App\Services\SearchProfile\ArticleSearchProfileCollisionService;
 use Carbon\Carbon;
@@ -464,6 +467,11 @@ class ArticleController extends Controller
 
         $payload = $data + ['user_id' => auth()->id()];
 
+        $attribution = app(CoverAttribution::class);
+        $save = fn (array $payload) => $attribution->hasDocumentedInput($payload)
+            ? DB::transaction(fn () => Article::create($attribution->fill($payload, uploaded: $newCoverWasUploaded)))
+            : Article::create($attribution->fill($payload, persistMedia: false));
+
         // S10 — integrazione #221 + #224: il blocco interno (S6 FASE 4)
         // resta invariato e resta l'unica vera garanzia contro la finestra
         // di concorrenza reale sotto vero carico simultaneo (due editor che
@@ -484,10 +492,10 @@ class ArticleController extends Controller
                 // vincolo UNIQUE, si rigenera uno slug (che non può più collidere
                 // con la riga appena inserita dall'altro processo) e si ritenta
                 // UNA sola volta — mai un retry-loop illimitato.
-                Article::create($payload);
+                $savedArticle = $save($payload);
             } catch (UniqueConstraintViolationException) {
                 $payload['slug'] = Article::uniqueSlug($data['title']);
-                Article::create($payload);
+                $savedArticle = $save($payload);
             }
         } catch (\Throwable $exception) {
             if ($newCoverWasUploaded && array_key_exists('cover_image', $data)) {
@@ -504,6 +512,7 @@ class ArticleController extends Controller
             ->route('admin.articles')
             ->with([
                 'success' => 'Articolo creato.',
+                'warning' => implode(' ', app(ScheduledLinkWarnings::class)->forArticle($savedArticle)),
                 // EDITORIAL RESILIENCE: marcatore dedicato, letto SOLO dallo
                 // script di pulizia della bozza locale — deve restare
                 // distinto dal flash 'success' generico (condiviso da ogni
@@ -686,11 +695,20 @@ class ArticleController extends Controller
             // lascerebbe l'articolo pubblicato con un link ormai non
             // sicuro ancora nel testo, o un suggerimento già marcato
             // superato senza che il body sia stato ripulito.
-            DB::transaction(function () use ($article, $data, $request) {
+            $savedArticle = DB::transaction(function () use ($article, $data, $request, $newCoverWasUploaded) {
                 $lockedArticle = Article::query()
                     ->whereKey($article->getKey())
                     ->lockForUpdate()
                     ->firstOrFail();
+
+                $previousSlug = $lockedArticle->slug;
+                $wasPublic = $lockedArticle->isPublished() && $lockedArticle->published_at?->lte(now());
+                $data['slug'] = $data['title'] === $lockedArticle->title
+                    ? $previousSlug : Article::uniqueSlug($data['title'], $lockedArticle->id);
+                if ($wasPublic && $data['status'] === Article::STATUS_PUBLISHED) {
+                    $data['published_at'] = $lockedArticle->published_at;
+                }
+                $data = app(CoverAttribution::class)->fill($data, $lockedArticle, $newCoverWasUploaded);
 
                 // EDITORIAL SAFETY: snapshot dello stato ATTUALE prima di
                 // applicare $data — vedi ArticleRevisionService per la
@@ -705,6 +723,17 @@ class ArticleController extends Controller
                     (array) $request->input('applied_link_suggestions', []),
                     $request->user()->id
                 );
+
+                if ($wasPublic && $lockedArticle->isPublished() && $previousSlug !== $lockedArticle->slug) {
+                    $evidence = app(NotFoundEvidence::class);
+                    $response = $evidence->probe(route('articolo', $previousSlug, false));
+                    if ($response?->getStatusCode() !== 301
+                        || $response->headers->get('Location') !== route('articolo', $lockedArticle->slug)) {
+                        throw new \DomainException('Redirect verso il nuovo slug non verificato.');
+                    }
+                }
+
+                return $lockedArticle->refresh();
             });
         } catch (\Throwable $exception) {
             // Codex (PR #165, round 18): applyBusinessRules() carica la
@@ -750,6 +779,7 @@ class ArticleController extends Controller
             ->route('admin.articles')
             ->with([
                 'success' => 'Articolo aggiornato.',
+                'warning' => implode(' ', app(ScheduledLinkWarnings::class)->forArticle($savedArticle)),
                 // EDITORIAL RESILIENCE: create/update reindirizzano entrambi
                 // qui (mai a una pagina che "conosce" ancora il form appena
                 // inviato), quindi la pulizia della bozza locale corrispon-

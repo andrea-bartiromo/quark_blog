@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\ArticleBodySanitizer;
 use App\Services\ArticleLinkSuggestionService;
 use App\Services\ArticleRevisionService;
+use App\Services\CoverAttribution;
 use App\Services\ImageService;
 use App\Services\MediaRetirementService;
 use App\Services\MediaService;
@@ -162,35 +163,39 @@ class ArticleController extends Controller
             $data['cover_image'] = $diskName;
         }
 
-        $article = Article::create([
-            'user_id' => auth()->id(),
-            'title' => $data['title'],
-            'slug' => Str::slug($data['title']).'-'.time(),
-            'excerpt' => $data['excerpt'] ?? null,
-            'body' => $data['body'],
-            'category' => $data['category'],
-            'cover_image' => $data['cover_image'] ?? null,
-            'cover_alt' => $data['cover_alt'] ?? null,
-            'cover_caption' => $data['cover_caption'] ?? null,
-            'cover_credit' => $data['cover_credit'] ?? null,
-            'cover_source' => $data['cover_source'] ?? null,
-            'cover_source_url' => $data['cover_source_url'] ?? null,
-            'cover_license' => $data['cover_license'] ?? null,
-            'status' => 'review',
-            'read_minutes' => Article::calculateReadMinutes($data['body']),
-            'verification_status' => 'unverified',
-            'published_at' => now(),
-            'seo_title' => $data['seo_title'] ?? null,
-            'seo_description' => $data['seo_description'] ?? null,
-            'canonical_url' => $data['canonical_url'] ?? null,
-            'robots' => $data['robots'] ?? null,
-            'og_title' => $data['og_title'] ?? null,
-            'og_description' => $data['og_description'] ?? null,
-            'og_image' => $data['og_image'] ?? null,
-            'twitter_title' => $data['twitter_title'] ?? null,
-            'twitter_description' => $data['twitter_description'] ?? null,
-            'twitter_image' => $data['twitter_image'] ?? null,
-        ]);
+        $article = DB::transaction(function () use ($data, $request) {
+            $data = app(CoverAttribution::class)->fill($data, uploaded: $request->hasFile('cover_image_upload'));
+
+            return Article::create([
+                'user_id' => auth()->id(),
+                'title' => $data['title'],
+                'slug' => Str::slug($data['title']).'-'.time(),
+                'excerpt' => $data['excerpt'] ?? null,
+                'body' => $data['body'],
+                'category' => $data['category'],
+                'cover_image' => $data['cover_image'] ?? null,
+                'cover_alt' => $data['cover_alt'] ?? null,
+                'cover_caption' => $data['cover_caption'] ?? null,
+                'cover_credit' => $data['cover_credit'] ?? null,
+                'cover_source' => $data['cover_source'] ?? null,
+                'cover_source_url' => $data['cover_source_url'] ?? null,
+                'cover_license' => $data['cover_license'] ?? null,
+                'status' => 'review',
+                'read_minutes' => Article::calculateReadMinutes($data['body']),
+                'verification_status' => 'unverified',
+                'published_at' => now(),
+                'seo_title' => $data['seo_title'] ?? null,
+                'seo_description' => $data['seo_description'] ?? null,
+                'canonical_url' => $data['canonical_url'] ?? null,
+                'robots' => $data['robots'] ?? null,
+                'og_title' => $data['og_title'] ?? null,
+                'og_description' => $data['og_description'] ?? null,
+                'og_image' => $data['og_image'] ?? null,
+                'twitter_title' => $data['twitter_title'] ?? null,
+                'twitter_description' => $data['twitter_description'] ?? null,
+                'twitter_image' => $data['twitter_image'] ?? null,
+            ]);
+        });
 
         $this->notifyEditor($article);
 
@@ -355,6 +360,8 @@ class ArticleController extends Controller
                     ->whereKey($article->getKey())
                     ->lockForUpdate()
                     ->firstOrFail();
+
+                $data = app(CoverAttribution::class)->fill($data, $lockedArticle, $request->hasFile('cover_image_upload'));
 
                 // EDITORIAL SAFETY: snapshot dello stato ATTUALE prima di
                 // applicare la modifica — stesso motivo di

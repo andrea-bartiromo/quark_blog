@@ -163,10 +163,11 @@ class MediaController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'image' => 'required|image|mimes:jpeg,jpg,png,webp,gif|max:5120',
             'alt_text' => 'nullable|string|max:200',
             'media_folder_id' => 'nullable|integer|exists:media_folders,id',
+            ...UpdateMediaRequest::attributionRules(),
         ]);
 
         $folder = $request->exists('media_folder_id')
@@ -295,7 +296,8 @@ class MediaController extends Controller
                 'disk_name' => $diskName,
                 'mime_type' => $mimeType,
                 'size' => filesize($fullPath) ?: 0,
-                'alt_text' => $request->input('alt_text'),
+                'alt_text' => $data['alt_text'] ?? null,
+                ...array_intersect_key($data, UpdateMediaRequest::attributionRules()),
             ]);
         } catch (\Throwable $exception) {
             $this->publicMediaSync->cleanupAfterFailedCreate($fullPath);
