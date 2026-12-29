@@ -93,8 +93,15 @@ class ScheduledPublicationsReportControllerTest extends TestCase
 
         $response = $this->actingAs($this->editor())->get(route('admin.scheduled-publications-report'));
 
-        $response->assertOk();
-        $response->assertSee('2 stesso orario');
+        $response->assertOk()
+            ->assertSeeText('Più articoli condividono la stessa data di uscita.');
+
+        $items = $response->viewData('report')['items'];
+        $this->assertSame([2, 2], array_column($items, 'collision_count'));
+
+        $warningCount = $items[0]['content_health']['warning_count'];
+        $this->assertGreaterThan(0, $warningCount);
+        $response->assertSeeText($warningCount.' warning');
     }
 
     public function test_shows_an_empty_state_when_nothing_is_scheduled(): void

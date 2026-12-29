@@ -212,6 +212,8 @@ class ContentClusterScheduledActivationTest extends TestCase
      */
     public function test_admin_index_shows_the_scheduled_date_and_time_for_a_programmato_cluster(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-23 12:00:00', 'UTC'));
+
         ContentCluster::factory()->create([
             'slug' => 'scenario-index-programmato',
             'name' => 'Scenario Index Programmato',
@@ -230,6 +232,8 @@ class ContentClusterScheduledActivationTest extends TestCase
 
     public function test_admin_can_create_a_cluster_with_a_future_publish_date_and_time(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-23 12:00:00', 'UTC'));
+
         $response = $this->actingAs($this->editor)->post(route('admin.content-clusters.store'), [
             'name' => 'Percorso programmato',
             'slug' => '',
