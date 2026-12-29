@@ -9,7 +9,7 @@
 <p style="color:var(--admin-muted);font-size:.85rem;margin-bottom:1rem;max-width:70ch;">
   Riepilogo degli audit tecnici delle pagine pubbliche (SEO/canonical,
   redirect, 404 reali, collegamenti, media, accessibilità WCAG statica) —
-  apri i dettagli dei rilievi o l’anteprima delle correzioni Media. Ogni card rimanda
+  apri i dettagli dei rilievi e le anteprime delle correzioni disponibili. Ogni card rimanda
   al comando Artisan corrispondente per il dettaglio completo. Ogni riga
   segnalata ha una gravità (Alta/Media) e può essere presa in carico o
   ignorata: un finding ignorato resta visibile ma esce dai conteggi "da
@@ -175,12 +175,19 @@
 <section class="admin-card" style="margin-bottom:1.5rem;">
   <h2>404 con impatto verificato</h2>
   <p>Controllo degli ultimi {{ $notFound['review_limit'] }} URL distinti osservati. <a href="{{ route('admin.public-health.not-found') }}">Apri il Registro 404 completo</a></p>
+  <p>
+    @if($repairableLinks !== [])
+      <a href="{{ route('admin.public-health.link-repair.preview') }}">Risolvi tutto · Collegamenti</a> ·
+    @endif
+    <a href="{{ route('admin.public-health.link-repair.history') }}">Registro delle modifiche ai collegamenti</a>
+  </p>
   @forelse($notFound['flagged'] as $row)
     <details>
       <summary>{{ $row['path'] }} · HTTP {{ $row['http_status'] ?? '—' }} · {{ $row['hits'] }} richieste</summary>
       <p>{{ $row['proof'] }}</p>
       @if($row['source']) <p>Pagina sorgente <code>{{ $row['source'] }}</code></p> @endif
       <p>Ultimo controllo {{ $row['checked_at']?->copy()->timezone('Europe/Rome')->format('d/m/Y H:i:s') }}</p>
+      @include('admin.partials.public-link-repair-action')
       <x-admin.finding-status-cell domain="not_found" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" />
     </details>
   @empty

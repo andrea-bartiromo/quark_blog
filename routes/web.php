@@ -452,6 +452,12 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     Route::get('/salute-pubblica', [PublicHealthDashboardController::class, 'index'])->name('public-health');
     Route::get('/salute-pubblica/registro-404', [PublicHealthDashboardController::class, 'notFoundRegistry'])
         ->name('public-health.not-found');
+    Route::get('/salute-pubblica/collegamenti/correzione', [PublicHealthDashboardController::class, 'previewLinkRepair'])
+        ->name('public-health.link-repair.preview');
+    Route::post('/salute-pubblica/collegamenti/correzione', [PublicHealthDashboardController::class, 'applyLinkRepair'])
+        ->name('public-health.link-repair.apply');
+    Route::get('/salute-pubblica/collegamenti/registro-modifiche', [PublicHealthDashboardController::class, 'linkRepairHistory'])
+        ->name('public-health.link-repair.history');
     // Cantiere 31: workflow "presa in carico"/"ignorato" per singolo finding.
     Route::post('/salute-pubblica/stato', [PublicHealthDashboardController::class, 'updateFindingStatus'])->name('public-health.update-status');
     Route::get('/salute-pubblica/media/correzione', [PublicHealthDashboardController::class, 'previewMediaRepair'])

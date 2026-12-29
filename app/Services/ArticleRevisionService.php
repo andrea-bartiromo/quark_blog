@@ -30,7 +30,7 @@ class ArticleRevisionService
      *               scope deliberatamente minima (vedi docs/article-revision-history.md
      *               per il perché SEO/copertina restano fuori da questa v1).
      */
-    private const SNAPSHOT_FIELDS = ['title', 'excerpt', 'body', 'category', 'status', 'published_at'];
+    private const SNAPSHOT_FIELDS = ['slug', 'title', 'excerpt', 'body', 'category', 'status', 'published_at'];
 
     /**
      * Scrive una revisione con lo stato ATTUALE di $article, ma solo se
@@ -69,6 +69,7 @@ class ArticleRevisionService
         ArticleRevision::create([
             'article_id' => $article->id,
             'user_id' => $actor?->id,
+            'slug' => $article->slug,
             'title' => $article->title,
             'excerpt' => $article->excerpt,
             'body' => $article->body,

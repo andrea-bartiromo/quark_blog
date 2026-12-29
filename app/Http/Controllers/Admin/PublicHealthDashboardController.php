@@ -5,14 +5,18 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditFindingStatus;
 use App\Models\NotFoundHit;
+use App\Models\PublicLinkRepair;
 use App\Services\PublicPages\AuditFindingStatusService;
 use App\Services\PublicPages\MediaFindingRepair;
+use App\Services\PublicPages\NotFoundEvidence;
 use App\Services\PublicPages\NotFoundTrafficPeriods;
 use App\Services\PublicPages\PublicHealthBaselineService;
 use App\Services\PublicPages\PublicHealthDashboardService;
+use App\Services\PublicPages\PublicLinkRepairService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -23,6 +27,8 @@ class PublicHealthDashboardController extends Controller
         private readonly AuditFindingStatusService $findingStatuses,
         private readonly PublicHealthBaselineService $baselines,
         private readonly MediaFindingRepair $mediaRepair,
+        private readonly PublicLinkRepairService $linkRepair,
+        private readonly NotFoundEvidence $notFoundEvidence,
     ) {}
 
     public function index(): View
@@ -39,6 +45,7 @@ class PublicHealthDashboardController extends Controller
             'snapshot' => $snapshot,
             'statusOptions' => AuditFindingStatus::statusOptions(),
             'trends' => $trends,
+            'repairableLinks' => $this->linkPlans($snapshot['domains']['not_found']['flagged']),
             'repairableMedia' => array_keys($this->mediaRepair->plan($this->openMediaIds($snapshot))),
         ]);
     }
@@ -46,7 +53,8 @@ class PublicHealthDashboardController extends Controller
     public function notFoundRegistry(NotFoundTrafficPeriods $traffic): View
     {
         $hits = NotFoundHit::query()->latest('last_seen_at')->orderByDesc('id')->paginate(25);
-        $rows = $hits->map(fn (NotFoundHit $hit) => $this->dashboard->notFoundRow($hit));
+        $sources = $this->notFoundEvidence->articleSourcesFor($hits->pluck('path')->all());
+        $rows = $hits->map(fn (NotFoundHit $hit) => $this->dashboard->notFoundRow($hit, $sources[$hit->path] ?? []));
         $statuses = $this->findingStatuses->statusesFor($rows->pluck('finding_key')->all());
 
         return view('admin.public-health-not-found', [
@@ -56,7 +64,95 @@ class PublicHealthDashboardController extends Controller
             'statuses' => $statuses,
             'statusOptions' => AuditFindingStatus::statusOptions(),
             'periods' => $traffic->compare(),
+            'repairableLinks' => $this->linkPlans($rows->map(fn (array $row) => [
+                ...$row, 'status' => $statuses[$row['finding_key']] ?? AuditFindingStatus::STATUS_NEW,
+            ])->all()),
         ]);
+    }
+
+    public function previewLinkRepair(Request $request): View
+    {
+        $validated = $request->validate(['hit' => ['nullable', 'integer', 'min:1']]);
+        $hitId = isset($validated['hit']) ? (int) $validated['hit'] : null;
+        if ($hitId !== null) {
+            $hit = NotFoundHit::findOrFail($hitId);
+            $sources = $this->notFoundEvidence->articleSourcesFor([$hit->path]);
+            $row = $this->dashboard->notFoundRow($hit, $sources[$hit->path] ?? []);
+            $status = $this->findingStatuses->statusesFor([$row['finding_key']]);
+            $rows = [[...$row, 'status' => $status[$row['finding_key']] ?? AuditFindingStatus::STATUS_NEW]];
+        } else {
+            $rows = $this->dashboard->snapshot()['domains']['not_found']['flagged'];
+        }
+
+        $plans = $this->linkPlans($rows);
+        $batch = (string) Str::uuid();
+        $request->session()->put('public-link-repair.preview', [
+            'batch' => $batch,
+            'actor' => $request->user()->id,
+            'expires' => now()->addMinutes(15)->timestamp,
+            'plans' => $plans,
+        ]);
+
+        return view('admin.public-health-link-repair', [
+            'analysisRouteOverride' => 'admin.public-health',
+            'plans' => $plans,
+            'batch' => $batch,
+        ]);
+    }
+
+    public function applyLinkRepair(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['batch' => ['required', 'uuid']]);
+        $batch = $validated['batch'];
+        $preview = $request->session()->get('public-link-repair.preview');
+        $journal = PublicLinkRepair::where('batch', $batch)->where('user_id', $request->user()->id);
+
+        if (($preview['batch'] ?? null) !== $batch || ($preview['actor'] ?? null) !== $request->user()->id
+            || $preview['expires'] < now()->timestamp || $preview['plans'] === []) {
+            if ($journal->exists()) {
+                return redirect()->route('admin.public-health.link-repair.history', ['batch' => $batch]);
+            }
+
+            throw ValidationException::withMessages(['batch' => 'Anteprima scaduta o vuota. Apri una nuova anteprima.']);
+        }
+
+        foreach ($preview['plans'] as $plan) {
+            $this->linkRepair->apply($batch, $plan, $request->user());
+        }
+
+        return redirect()->route('admin.public-health.link-repair.history', ['batch' => $batch]);
+    }
+
+    public function linkRepairHistory(Request $request): View
+    {
+        $validated = $request->validate(['batch' => ['nullable', 'uuid']]);
+        $repairs = PublicLinkRepair::query()->with('user')->latest('id')
+            ->when(isset($validated['batch']), fn ($query) => $query->where('batch', $validated['batch']))
+            ->paginate(25)->withQueryString();
+
+        return view('admin.public-health-link-repair-history', [
+            'analysisRouteOverride' => 'admin.public-health',
+            'repairs' => $repairs,
+            'batch' => $validated['batch'] ?? null,
+        ]);
+    }
+
+    private function linkPlans(array $rows): array
+    {
+        $candidates = collect($rows)->filter(fn (array $row) => isset($row['revision_id'])
+            && $row['status'] !== AuditFindingStatus::STATUS_DISMISSED)->keyBy('id');
+        $hits = NotFoundHit::whereKey($candidates->keys()->all())->get();
+
+        return $hits->mapWithKeys(function (NotFoundHit $hit) use ($candidates): array {
+            $plan = $this->linkRepair->plan($hit, $candidates[$hit->id]);
+            if ($plan === null) {
+                return [];
+            }
+
+            unset($plan['body']);
+
+            return [$hit->id => $plan];
+        })->all();
     }
 
     public function previewMediaRepair(Request $request): View

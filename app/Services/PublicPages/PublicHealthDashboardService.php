@@ -286,9 +286,11 @@ class PublicHealthDashboardService
     /** @return array<string, mixed> */
     private function notFoundDomain(): array
     {
-        $rows = NotFoundHit::query()
-            ->latest('last_seen_at')->orderByDesc('id')->limit(self::NOT_FOUND_REVIEW_LIMIT)->get()
-            ->map(fn (NotFoundHit $hit) => $this->notFoundRow($hit))
+        $hits = NotFoundHit::query()
+            ->latest('last_seen_at')->orderByDesc('id')->limit(self::NOT_FOUND_REVIEW_LIMIT)->get();
+        $sources = $this->notFoundEvidence->articleSourcesFor($hits->pluck('path')->all());
+        $rows = $hits
+            ->map(fn (NotFoundHit $hit) => $this->notFoundRow($hit, $sources[$hit->path] ?? []))
             ->where('classification', NotFoundEvidence::VERIFIED)
             ->values()
             ->all();
@@ -303,10 +305,10 @@ class PublicHealthDashboardService
         ];
     }
 
-    public function notFoundRow(NotFoundHit $hit): array
+    public function notFoundRow(NotFoundHit $hit, array $sources = []): array
     {
         return [
-            ...$this->notFoundEvidence->inspect($hit),
+            ...$this->notFoundEvidence->inspect($hit, $sources),
             'id' => $hit->id,
             'path' => $hit->path,
             'hits' => $hit->hits,

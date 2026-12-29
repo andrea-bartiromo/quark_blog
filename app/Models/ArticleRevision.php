@@ -17,7 +17,7 @@ class ArticleRevision extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'article_id', 'user_id', 'title', 'excerpt', 'body', 'category', 'status', 'published_at', 'created_at',
+        'article_id', 'user_id', 'slug', 'title', 'excerpt', 'body', 'category', 'status', 'published_at', 'created_at',
     ];
 
     protected $casts = [

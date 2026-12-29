@@ -3,6 +3,7 @@
 namespace App\Services\PublicPages;
 
 use App\Models\Article;
+use App\Models\ArticleRevision;
 use App\Models\ArticleSlugRedirect;
 use App\Models\NotFoundHit;
 use App\Services\LinkHealth\ArticleLinkExtractor;
@@ -28,7 +29,30 @@ class NotFoundEvidence
         private readonly PublicPageInventory $inventory,
     ) {}
 
-    public function inspect(NotFoundHit $hit): array
+    /** @param list<string> $paths */
+    public function articleSourcesFor(array $paths, int $articleLimit = 50): array
+    {
+        if ($paths === []) {
+            return [];
+        }
+
+        $wanted = array_fill_keys($paths, true);
+        $sources = [];
+        foreach (Article::published()->limit($articleLimit)->get(['slug', 'body']) as $article) {
+            $source = route('articolo', $article->slug, false);
+            foreach ($this->links->extract($article->body) as $link) {
+                $href = $this->localPath($link['url'], $source);
+                $path = $href !== null ? parse_url($href, PHP_URL_PATH) : null;
+                if (isset($wanted[$path]) && count($sources[$path] ?? []) < 3) {
+                    $sources[$path][$source] = $source;
+                }
+            }
+        }
+
+        return $sources;
+    }
+
+    public function inspect(NotFoundHit $hit, array $candidateSources = []): array
     {
         $path = $hit->path;
         $slug = $this->articleSlug($path);
@@ -69,7 +93,7 @@ class NotFoundEvidence
         $row['http_status'] = $response->getStatusCode();
         $row['checked_at'] = now();
 
-        if ($source !== null) {
+        foreach (array_unique(array_filter([$source, ...$candidateSources])) as $source) {
             $sourceResponse = $this->probe($source, allowMissing: false);
 
             if ($sourceResponse?->getStatusCode() === 200) {
@@ -87,14 +111,14 @@ class NotFoundEvidence
                         'http_status' => $linkedResponse?->getStatusCode(),
                         'proof' => 'Collegamento presente nell’HTML pubblico al momento del controllo.',
                     ];
-                    break;
+                    break 2;
                 }
             }
         }
 
         if ($expected !== null && Article::published()->whereKey($expected->id)->exists()) {
             $row['target_article'] = $expected->id;
-            $row['proof'] .= " Registro redirect: lo slug appartiene all’articolo #{$expected->id}.";
+            $row['proof'] = ($row['source'] ? $row['proof'].' ' : '')."Registro redirect: lo slug appartiene all’articolo #{$expected->id}.";
             $target = route('articolo', $expected->slug);
             $row['classification'] = $response->getStatusCode() === 301
                 && $response->headers->get('Location') === $target
@@ -103,6 +127,26 @@ class NotFoundEvidence
                 : self::VERIFIED;
 
             return $row;
+        }
+
+        if ($slug !== null && $redirect === null && $article === null && $row['http_status'] === 404) {
+            $history = ArticleRevision::where('slug', $slug)
+                ->where('status', Article::STATUS_PUBLISHED)
+                ->whereColumn('published_at', '<=', 'created_at')
+                ->get(['id', 'slug', 'article_id'])
+                ->filter(fn (ArticleRevision $revision) => $revision->slug === $slug);
+
+            if ($history->pluck('article_id')->unique()->count() === 1) {
+                $revision = $history->sortByDesc('id')->first();
+                if (Article::published()->whereKey($revision->article_id)->exists()) {
+                    $row['target_article'] = $revision->article_id;
+                    $row['revision_id'] = $revision->id;
+                    $row['classification'] = self::VERIFIED;
+                    $row['proof'] = ($row['source'] ? $row['proof'].' ' : '')."Revisione pubblica #{$revision->id}: lo slug apparteneva all’articolo #{$revision->article_id}.";
+
+                    return $row;
+                }
+            }
         }
 
         if ($row['http_status'] === 200 && ($row['source'] !== null || $article !== null)) {

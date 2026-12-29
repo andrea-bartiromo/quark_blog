@@ -34,6 +34,7 @@
                   <p>HTTP {{ $row['http_status'] ?? '—' }} · {{ $row['checked_at']->copy()->timezone('Europe/Rome')->format('d/m/Y H:i:s') }}</p>
                 @endif
                 @if($row['source']) <p>Pagina sorgente <code>{{ $row['source'] }}</code></p> @endif
+                @include('admin.partials.public-link-repair-action')
                 @if($hit->last_referer) <p>Referrer registrato <code>{{ $hit->last_referer }}</code></p> @endif
               </details>
             </td>
