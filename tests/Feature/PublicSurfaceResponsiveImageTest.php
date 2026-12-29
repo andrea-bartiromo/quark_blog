@@ -219,7 +219,7 @@ class PublicSurfaceResponsiveImageTest extends TestCase
         $response->assertSee('srcset="'.asset('assets/img/author-avatar-480w.jpg').' 480w, '
             .asset('assets/img/author-avatar.jpg').' 800w"', false);
         $response->assertSee('sizes="(max-width: 980px) 104px, 118px"', false);
-        $response->assertSee('alt="'.$author->name.'"', false);
+        $response->assertSee('alt="'.e($author->name).'"', false);
         $response->assertSee('aria-hidden="false"', false);
     }
 
@@ -231,7 +231,7 @@ class PublicSurfaceResponsiveImageTest extends TestCase
     // ritardarne il caricamento.
     public function test_autore_avatar_is_loaded_eagerly_not_lazily(): void
     {
-        $author = $this->author();
+        $author = User::factory()->create(['role' => 'author', 'name' => "Andrea D'Amore"]);
         $this->publishedArticle($author);
         $author->update(['photo' => 'author-avatar.jpg']);
 
@@ -247,7 +247,7 @@ class PublicSurfaceResponsiveImageTest extends TestCase
         $this->assertNotEmpty($avatarBlock, 'Blocco avatar non trovato in pagina.');
         $this->assertStringNotContainsString('loading="lazy"', $avatarBlock[0]);
         $this->assertStringContainsString('loading="eager"', $avatarBlock[0]);
-        $response->assertSee('alt="'.$author->name.'"', false);
+        $this->assertStringContainsString('alt="'.e($author->name).'"', $avatarBlock[0]);
     }
 
     public function test_autore_avatar_falls_back_gracefully_when_photo_file_is_missing_on_disk(): void
