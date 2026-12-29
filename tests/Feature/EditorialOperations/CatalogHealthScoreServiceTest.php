@@ -95,15 +95,12 @@ class CatalogHealthScoreServiceTest extends TestCase
         $this->assertSame(100, $result['score']);
         $this->assertSame(100, $result['max_score']);
         $this->assertSame(0, $result['open_problems_total']);
-        $this->assertCount(15, $result['breakdown']);
+        $this->assertCount(13, $result['breakdown']);
         $this->assertSame(0, collect($result['breakdown'])->sum('count'));
     }
 
     public function test_score_is_one_hundred_minus_open_problems_total(): void
     {
-        // Articolo pubblicato senza Percorso: un problema reale
-        // (contenuti_isolati), stesso fixture-pattern già usato in
-        // EditorialOperationsDashboardServiceTest.
         $this->article('catalog-score-isolated-test', Article::STATUS_PUBLISHED, now()->subDay());
 
         $snapshot = $this->dashboardSnapshot();

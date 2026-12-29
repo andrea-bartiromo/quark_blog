@@ -8,12 +8,12 @@ namespace App\Services\EditorialOperations;
  *
  * EditorialOperationsDashboardService::snapshot() (Mission 09, esteso dal
  * Cantiere 86) già calcola `salute_operativa.open_problems_total` — la
- * somma di 15 termini sparsi in altrettante sezioni del catalogo. Un
+ * somma di 13 termini sparsi in altrettante sezioni del catalogo. Un
  * editor doveva già aprire ogni sezione per capire QUALI problemi
  * componevano quel numero: questo servizio prende lo stesso identico
  * totale (mai un ricalcolo, mai una soglia o una regola di dominio
  * inventata qui) e lo traduce in un punteggio 0-100 con un elenco
- * "spiegabile" — una riga per ciascuno dei 15 termini, con la stessa
+ * "spiegabile" — una riga per ciascuno dei 13 termini, con la stessa
  * etichetta e lo stesso conteggio già presenti nello snapshot.
  *
  * Formula deliberatamente la più semplice possibile: punteggio = 100 -
@@ -35,10 +35,10 @@ class CatalogHealthScoreService
     /**
      * Prende lo snapshot già calcolato da
      * EditorialOperationsDashboardService::snapshot() e lo riassume in un
-     * punteggio con motivazione. Le 15 righe qui sotto rispecchiano
-     * esattamente, una per una, i 15 termini sommati in
+     * punteggio con motivazione. Le 13 righe qui sotto rispecchiano
+     * esattamente, una per una, i 13 termini sommati in
      * $openProblemsTotal dentro EditorialOperationsDashboardService::
-     * snapshot() — se un cantiere futuro aggiunge un sedicesimo termine a
+     * snapshot() — se un cantiere futuro aggiunge un quattordicesimo termine a
      * quella somma senza aggiungerlo anche qui, il test di
      * riconciliazione (somma della breakdown === open_problems_total)
      * fallisce rumorosamente invece di lasciare il punteggio silenziosamente
@@ -55,9 +55,7 @@ class CatalogHealthScoreService
 
         $breakdown = [
             $this->row('da_sistemare', 'Contenuto/attribuzione da sistemare', count($snapshot['da_sistemare'])),
-            $this->row('contenuti_isolati', 'Articoli pubblicati senza Percorso', count($snapshot['contenuti_isolati'])),
             $this->row('contenuti_senza_concept', 'Articoli pubblicati senza Concept', count($snapshot['contenuti_senza_concept'])),
-            $this->row('programmati_non_assegnati', 'Articoli programmati senza Percorso', count($snapshot['programmati_non_assegnati'])),
             $this->row('percorsi_readiness', 'Percorsi con problemi di readiness attuabili', $percorsiOperativi['actionable_readiness_count']),
             $this->row('percorsi_order_health', 'Percorsi con problemi di ordine editoriale attuabili', $percorsiOperativi['actionable_order_count']),
             $this->row('seo_violations', 'Violazioni qualità SEO', count($snapshot['seo']['violations'])),

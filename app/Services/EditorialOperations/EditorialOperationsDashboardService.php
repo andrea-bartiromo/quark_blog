@@ -136,6 +136,7 @@ class EditorialOperationsDashboardService
         $toFix = $articles->map(function (Article $article): ?array {
             $healthWarnings = $this->contentHealth->evaluate($article)
                 ->where('status', ArticleContentHealthService::STATUS_WARNING)
+                ->where('id', '!=', 'percorso')
                 ->values();
             $attributionWarnings = collect($this->attribution->evaluate($article))
                 ->where('status', SourceImageAttributionHealthService::WARNING)
@@ -488,9 +489,7 @@ class EditorialOperationsDashboardService
             ->pluck('total', 'status');
 
         $openProblemsTotal = count($toFix)
-            + count($isolatedArticles)
             + count($articlesWithoutConcept)
-            + count($unassignedScheduledArticles)
             + $percorsiOperational['actionable_readiness_count']
             + $percorsiOperational['actionable_order_count']
             + count($seoViolations)

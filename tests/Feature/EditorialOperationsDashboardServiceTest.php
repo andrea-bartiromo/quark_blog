@@ -179,9 +179,7 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertSame('24+', $snapshot['manutenzione_editoriale']['items'][0]['tier']);
 
         $expectedOpenProblems = count($snapshot['da_sistemare'])
-            + count($snapshot['contenuti_isolati'])
             + count($snapshot['contenuti_senza_concept'])
-            + count($snapshot['programmati_non_assegnati'])
             + $snapshot['percorsi_operativi']['actionable_readiness_count']
             + $snapshot['percorsi_operativi']['actionable_order_count']
             + count($snapshot['seo']['violations'])
@@ -265,9 +263,7 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertSame(route('admin.internal-issue-reports.index'), $snapshot['inbox_interna']['tool_url']);
 
         $expectedOpenProblems = count($snapshot['da_sistemare'])
-            + count($snapshot['contenuti_isolati'])
             + count($snapshot['contenuti_senza_concept'])
-            + count($snapshot['programmati_non_assegnati'])
             + $snapshot['percorsi_operativi']['actionable_readiness_count']
             + $snapshot['percorsi_operativi']['actionable_order_count']
             + count($snapshot['seo']['violations'])
@@ -425,9 +421,8 @@ class EditorialOperationsDashboardServiceTest extends TestCase
      * deve risultare 'ready' nel pannello 'da_pubblicare', mai una seconda
      * soglia di "readiness" inventata qui.
      */
-    public function test_a_scheduled_article_with_no_open_issues_is_marked_ready_to_publish(): void
+    public function test_a_scheduled_article_without_a_percorso_and_other_warnings_is_ready_to_publish(): void
     {
-        $cluster = ContentCluster::create(['name' => 'Percorso Readiness Ops Test', 'slug' => 'percorso-readiness-ops-test', 'is_active' => true]);
         $scheduled = Article::withoutEvents(fn () => Article::create([
             'user_id' => $this->author()->id,
             'title' => 'Pronto per la pubblicazione',
@@ -447,9 +442,14 @@ class EditorialOperationsDashboardServiceTest extends TestCase
             'seo_description' => 'Descrizione SEO',
             'primary_sources' => 'Fonte primaria verificata',
         ]));
-        $cluster->articles()->attach($scheduled->id, ['position' => 10, 'is_primary' => true]);
 
+        $original = $scheduled->refresh()->getRawOriginal();
         $snapshot = $this->service()->snapshot();
+
+        $this->assertSame([$scheduled->id], array_column($snapshot['programmati_non_assegnati'], 'id'));
+        $this->assertSame([], $snapshot['da_sistemare']);
+        $this->assertSame(0, $snapshot['salute_operativa']['open_problems_total']);
+        $this->assertSame($original, $scheduled->refresh()->getRawOriginal());
 
         $row = collect($snapshot['da_pubblicare'])->firstWhere('article_id', $scheduled->id);
         $this->assertNotNull($row);
@@ -901,9 +901,7 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertNotEmpty($snapshot['percorsi_non_publishable_members']);
 
         $expectedOpenProblems = count($snapshot['da_sistemare'])
-            + count($snapshot['contenuti_isolati'])
             + count($snapshot['contenuti_senza_concept'])
-            + count($snapshot['programmati_non_assegnati'])
             + $snapshot['percorsi_operativi']['actionable_readiness_count']
             + $snapshot['percorsi_operativi']['actionable_order_count']
             + count($snapshot['seo']['violations'])
@@ -970,9 +968,7 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         // questa ricostruzione — che non lo include mai — non
         // corrisponderebbe più al totale reale.
         $expectedOpenProblems = count($snapshot['da_sistemare'])
-            + count($snapshot['contenuti_isolati'])
             + count($snapshot['contenuti_senza_concept'])
-            + count($snapshot['programmati_non_assegnati'])
             + $snapshot['percorsi_operativi']['actionable_readiness_count']
             + $snapshot['percorsi_operativi']['actionable_order_count']
             + count($snapshot['seo']['violations'])
@@ -1046,18 +1042,16 @@ class EditorialOperationsDashboardServiceTest extends TestCase
     // Operations Command Center): "salute_operativa" — sintesi in un
     // colpo d'occhio, mai una nuova regola di dominio. ───────────────────
 
-    public function test_a_content_health_problem_and_isolated_article_count_toward_open_problems(): void
+    public function test_content_warning_remains_when_path_membership_is_informative(): void
     {
-        // article() (helper qui sotto) crea un pubblicato senza excerpt
-        // (content health WARNING -> da_sistemare) e senza alcuna
-        // membership Percorso (-> contenuti_isolati): un solo articolo,
-        // due problemi distinti, entrambi già calcolati altrove.
         $this->article('salute-operativa-doppio-problema', Article::STATUS_PUBLISHED, now()->subDay());
 
         $snapshot = $this->service()->snapshot();
 
         $this->assertSame('DA_RIVEDERE', $snapshot['salute_operativa']['status']);
-        $this->assertGreaterThanOrEqual(2, $snapshot['salute_operativa']['open_problems_total']);
+        $this->assertCount(1, $snapshot['contenuti_isolati']);
+        $this->assertCount(1, $snapshot['da_sistemare']);
+        $this->assertNotContains('percorso', array_column($snapshot['da_sistemare'][0]['health_warnings'], 'id'));
         $this->assertSame(1, $snapshot['salute_operativa']['published_articles_total']);
     }
 
@@ -1102,9 +1096,7 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertSame(0, $orderHealth['publication_warning_count']);
 
         $expectedOpenProblems = count($snapshot['da_sistemare'])
-            + count($snapshot['contenuti_isolati'])
             + count($snapshot['contenuti_senza_concept'])
-            + count($snapshot['programmati_non_assegnati'])
             + $snapshot['percorsi_operativi']['actionable_readiness_count']
             + $snapshot['percorsi_operativi']['actionable_order_count']
             + count($snapshot['seo']['violations'])
@@ -1142,9 +1134,7 @@ class EditorialOperationsDashboardServiceTest extends TestCase
         $this->assertSame('DA_RIVEDERE', $snapshot['salute_operativa']['status']);
 
         $expectedOpenProblems = count($snapshot['da_sistemare'])
-            + count($snapshot['contenuti_isolati'])
             + count($snapshot['contenuti_senza_concept'])
-            + count($snapshot['programmati_non_assegnati'])
             + $snapshot['percorsi_operativi']['actionable_readiness_count']
             + $snapshot['percorsi_operativi']['actionable_order_count']
             + count($snapshot['seo']['violations'])

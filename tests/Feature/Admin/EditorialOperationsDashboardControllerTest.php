@@ -93,7 +93,8 @@ class EditorialOperationsDashboardControllerTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('100/100', false);
         $response->assertSee('Come è calcolato il punteggio', false);
-        $response->assertSee('Articoli pubblicati senza Percorso');
+        $response->assertSee('Pubblicati senza Percorso');
+        $response->assertSee('Dato informativo: un articolo può restare autonomo.');
     }
 
     public function test_editor_sees_a_scheduled_article_in_the_da_pubblicare_section(): void
