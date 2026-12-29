@@ -450,6 +450,8 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
     // Dashboard admin Salute pubblica — aggrega gli audit tecnici delle
     // pagine pubbliche (Cantiere 30, dipende dai Cantieri 22-29).
     Route::get('/salute-pubblica', [PublicHealthDashboardController::class, 'index'])->name('public-health');
+    Route::get('/salute-pubblica/registro-404', [PublicHealthDashboardController::class, 'notFoundRegistry'])
+        ->name('public-health.not-found');
     // Cantiere 31: workflow "presa in carico"/"ignorato" per singolo finding.
     Route::post('/salute-pubblica/stato', [PublicHealthDashboardController::class, 'updateFindingStatus'])->name('public-health.update-status');
     Route::get('/salute-pubblica/media/correzione', [PublicHealthDashboardController::class, 'previewMediaRepair'])

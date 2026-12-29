@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\NotFoundHit;
+use App\Services\PublicPages\InProcessPageFetcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -35,9 +36,9 @@ class NotFoundHitsRegistrationTest extends TestCase
      */
     public function test_a_404_from_an_internal_audit_request_is_not_recorded(): void
     {
-        $this->withHeaders(['X-Kairus-Internal-Audit' => '1'])
-            ->get('/questo-percorso-e-verificato-solo-dallaudit')
-            ->assertNotFound();
+        $response = app(InProcessPageFetcher::class)
+            ->fetch(url('/questo-percorso-e-verificato-solo-dallaudit'));
+        $this->assertSame(404, $response->getStatusCode());
 
         $this->assertSame(0, NotFoundHit::query()->count());
     }

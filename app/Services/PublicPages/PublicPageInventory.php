@@ -82,6 +82,16 @@ class PublicPageInventory
         ['key' => 'turing_intelligence', 'label' => 'Turing — Intelligence', 'route_name' => 'turing.intelligence'],
     ];
 
+    /** @return list<string> */
+    public function publicRouteNames(): array
+    {
+        return [
+            ...array_values(array_diff(array_column(self::STATIC_PAGES, 'route_name'), ['ricerca'])),
+            ...array_column(self::TURING_CHAPTERS, 'route_name'),
+            'categoria', 'articolo', 'autore', 'percorsi.show',
+        ];
+    }
+
     /**
      * @return list<array{key: string, label: string, route_name: string, kind: 'static'|'dynamic', sample_url: string|null}>
      */

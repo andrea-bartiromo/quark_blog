@@ -181,8 +181,8 @@ class PublicHealthDashboardServiceTest extends TestCase
         $snapshot = app(PublicHealthDashboardService::class)->snapshot();
 
         $this->assertSame('DA_RIVEDERE', $snapshot['status']);
-        // 1 seo + 1 redirect + 1 canonical + 1 link interno + 1 media + 1 wcag + 1 not-found = 7.
-        $this->assertSame(7, $snapshot['open_findings_total']);
+        // L’URL del registro è privo di prova e non contribuisce ai rilievi.
+        $this->assertSame(6, $snapshot['open_findings_total']);
         $this->assertSame(0, $snapshot['dismissed_findings_total']);
 
         $seoRow = $snapshot['domains']['seo']['flagged'][0];
@@ -197,11 +197,7 @@ class PublicHealthDashboardServiceTest extends TestCase
         $canonicalRow = collect($snapshot['domains']['redirects_canonical']['flagged'])->firstWhere('kind', 'canonical');
         $this->assertSame('MEDIUM', $canonicalRow['severity']); // http_status 200, solo canonical incoerente.
 
-        $notFoundRow = $snapshot['domains']['not_found']['flagged'][0];
-        $this->assertSame('MEDIUM', $notFoundRow['severity']); // 3 hits, sotto la soglia HIGH.
-        // La chiave usa path_hash (sha256), non il path grezzo (Codex,
-        // PR #579, P2) — stessa scelta già fatta da not_found_hits.path_hash.
-        $this->assertSame('not_found|'.hash('sha256', '/vecchio-path'), $notFoundRow['finding_key']);
+        $this->assertSame([], $snapshot['domains']['not_found']['flagged']);
 
         $linkRow = $snapshot['domains']['links']['flagged'][0];
         $this->assertSame('HIGH', $linkRow['severity']); // un link interno rotto e' sempre HIGH.
@@ -286,23 +282,6 @@ class PublicHealthDashboardServiceTest extends TestCase
         $this->assertSame('MEDIUM', $snapshot['domains']['seo']['flagged'][0]['severity']);
     }
 
-    public function test_a_not_found_path_at_or_above_the_hit_threshold_is_high_severity(): void
-    {
-        $this->fakeEverythingEmpty();
-        NotFoundHit::create([
-            'path_hash' => hash('sha256', '/molto-visitato'),
-            'path' => '/molto-visitato',
-            'hits' => 10,
-            'last_referer' => null,
-            'first_seen_at' => now(),
-            'last_seen_at' => now(),
-        ]);
-
-        $snapshot = app(PublicHealthDashboardService::class)->snapshot();
-
-        $this->assertSame('HIGH', $snapshot['domains']['not_found']['flagged'][0]['severity']);
-    }
-
     /**
      * Cantiere 31: un finding con stato "ignorato" resta visibile
      * (trasparenza) ma esce dal conteggio "aperti" della dashboard —
@@ -377,13 +356,12 @@ class PublicHealthDashboardServiceTest extends TestCase
         NotFoundHit::create(['path_hash' => hash('sha256', '/Articolo/Uno'), 'path' => '/Articolo/Uno', 'hits' => 1, 'last_referer' => null, 'first_seen_at' => now(), 'last_seen_at' => now()]);
         NotFoundHit::create(['path_hash' => hash('sha256', '/articolo/uno'), 'path' => '/articolo/uno', 'hits' => 1, 'last_referer' => null, 'first_seen_at' => now(), 'last_seen_at' => now()]);
 
-        $snapshot = app(PublicHealthDashboardService::class)->snapshot();
-
-        $keys = collect($snapshot['domains']['not_found']['flagged'])->pluck('finding_key')->all();
+        $dashboard = app(PublicHealthDashboardService::class);
+        $keys = NotFoundHit::all()->map(fn (NotFoundHit $hit) => $dashboard->notFoundRow($hit)['finding_key'])->all();
         $this->assertCount(2, array_unique($keys));
     }
 
-    public function test_not_found_open_count_accounts_for_paths_beyond_the_displayed_limit(): void
+    public function test_unverified_registry_traffic_does_not_count_as_open_findings(): void
     {
         $this->fakeEverythingEmpty();
 
@@ -407,11 +385,10 @@ class PublicHealthDashboardServiceTest extends TestCase
         $snapshot = app(PublicHealthDashboardService::class)->snapshot();
         $notFound = $snapshot['domains']['not_found'];
 
-        $this->assertSame(55, $notFound['finding_count']);
-        $this->assertCount(50, $notFound['flagged']);
-        $this->assertSame(54, $notFound['open_count']);
-        $this->assertSame(1, $notFound['dismissed_count']);
-        $this->assertSame(54, $snapshot['open_findings_total']);
+        $this->assertSame(55, NotFoundHit::count());
+        $this->assertSame(0, $notFound['finding_count']);
+        $this->assertSame([], $notFound['flagged']);
+        $this->assertSame(0, $snapshot['open_findings_total']);
     }
 
     public function test_performance_and_keyboard_navigation_are_reported_unavailable_and_excluded_from_the_total(): void

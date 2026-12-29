@@ -4,6 +4,7 @@ namespace App\Services\PublicPages;
 
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Facade;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -16,24 +17,32 @@ use Symfony\Component\HttpFoundation\Response;
  * verificano più pagine reali (Cantiere 23) hanno bisogno esattamente
  * dello stesso meccanismo — mai una sua duplicazione.
  *
- * Ogni richiesta porta l'header `X-Kairus-Internal-Audit`: senza un
- * modo per i controller di distinguere un GET di audit da una visita
- * reale, un audit ripetibile a piacere finirebbe per contaminare
- * analytics reali (vedi il finding Codex, PR #570, corretto in
- * `ArticleController::show()`) — ogni nuovo controller con un
- * effetto collaterale analogo deve controllare lo stesso header, mai
- * un'euristica sullo User-Agent.
+ * Il marcatore di audit resta negli attributi interni della richiesta.
  */
 class InProcessPageFetcher
 {
+    public const AUDIT_ATTRIBUTE = 'kairus.internal-audit';
+
     public function fetch(string $url): Response
     {
         $kernel = app(HttpKernel::class);
+        $outerRequest = app('request');
+        $session = session();
+        $sessionId = $session->getId();
         $request = Request::create($url, 'GET');
-        $request->headers->set('X-Kairus-Internal-Audit', '1');
-        $response = $kernel->handle($request);
-        $kernel->terminate($request, $response);
+        $request->attributes->set(self::AUDIT_ATTRIBUTE, true);
 
-        return $response;
+        try {
+            // Gli altri sistemi di analytics riconoscono anche il marcatore storico.
+            $request->headers->set('X-Kairus-Internal-Audit', '1');
+            $response = $kernel->handle($request);
+            $kernel->terminate($request, $response);
+
+            return $response;
+        } finally {
+            $session->setId($sessionId);
+            app()->instance('request', $outerRequest);
+            Facade::clearResolvedInstance('request');
+        }
     }
 }

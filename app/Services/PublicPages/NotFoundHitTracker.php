@@ -17,11 +17,7 @@ use Throwable;
  *
  * Due esclusioni, entrambe gia' stabilite altrove in questa stessa
  * famiglia di funzionalita' e riusate qui per lo stesso motivo:
- * - `X-Kairus-Internal-Audit` (Cantiere 22/23): un audit come
- *   RedirectAndCanonicalIntegrityAudit visita deliberatamente vecchi
- *   slug che rispondono 404 come esito CORRETTO — se questo registro li
- *   contasse, ogni esecuzione dell'audit sporcherebbe il registro con
- *   404 che non sono mai stati visti da un visitatore reale.
+ * - Sotto-richieste di audit marcate dal fetcher in-process.
  * - Traffico redazionale autenticato (User::canAccessRedazione(),
  *   stesso criterio di ArticleViewTrackingService): un redattore che
  *   prova un link mentre lavora non e' un segnale di link rotto per i
@@ -52,7 +48,7 @@ class NotFoundHitTracker
 {
     public function shouldRecord(Request $request): bool
     {
-        if ($request->headers->has('X-Kairus-Internal-Audit')) {
+        if ($request->attributes->get(InProcessPageFetcher::AUDIT_ATTRIBUTE) === true) {
             return false;
         }
 
@@ -94,28 +90,40 @@ class NotFoundHitTracker
         $now = now()->toDateTimeString();
 
         try {
-            match (DB::connection()->getDriverName()) {
-                'sqlite', 'pgsql' => DB::statement(
-                    'INSERT INTO not_found_hits (path_hash, path, hits, last_referer, first_seen_at, last_seen_at, created_at, updated_at)
-                     VALUES (?, ?, 1, ?, ?, ?, ?, ?)
-                     ON CONFLICT (path_hash) DO UPDATE SET
-                        hits = not_found_hits.hits + 1,
-                        last_referer = excluded.last_referer,
-                        last_seen_at = excluded.last_seen_at,
-                        updated_at = excluded.updated_at',
-                    [$pathHash, $path, $referer, $now, $now, $now, $now]
-                ),
-                default => DB::statement(
-                    'INSERT INTO not_found_hits (path_hash, path, hits, last_referer, first_seen_at, last_seen_at, created_at, updated_at)
-                     VALUES (?, ?, 1, ?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE
-                        hits = hits + 1,
-                        last_referer = VALUES(last_referer),
-                        last_seen_at = VALUES(last_seen_at),
-                        updated_at = VALUES(updated_at)',
-                    [$pathHash, $path, $referer, $now, $now, $now, $now]
-                ),
-            };
+            DB::transaction(function () use ($pathHash, $path, $referer, $now): void {
+                $driver = DB::connection()->getDriverName();
+                match ($driver) {
+                    'sqlite', 'pgsql' => DB::statement(
+                        'INSERT INTO not_found_hits (path_hash, path, hits, last_referer, first_seen_at, last_seen_at, created_at, updated_at)
+                         VALUES (?, ?, 1, ?, ?, ?, ?, ?)
+                         ON CONFLICT (path_hash) DO UPDATE SET
+                            hits = not_found_hits.hits + 1,
+                            last_referer = excluded.last_referer,
+                            last_seen_at = excluded.last_seen_at,
+                            updated_at = excluded.updated_at',
+                        [$pathHash, $path, $referer, $now, $now, $now, $now]
+                    ),
+                    default => DB::statement(
+                        'INSERT INTO not_found_hits (path_hash, path, hits, last_referer, first_seen_at, last_seen_at, created_at, updated_at)
+                         VALUES (?, ?, 1, ?, ?, ?, ?, ?)
+                         ON DUPLICATE KEY UPDATE
+                            hits = hits + 1,
+                            last_referer = VALUES(last_referer),
+                            last_seen_at = VALUES(last_seen_at),
+                            updated_at = VALUES(updated_at)',
+                        [$pathHash, $path, $referer, $now, $now, $now, $now]
+                    ),
+                };
+
+                $day = now('Europe/Rome')->toDateString();
+                $increment = in_array($driver, ['sqlite', 'pgsql'], true)
+                    ? 'ON CONFLICT (day, path_hash) DO UPDATE SET hits = not_found_daily_hits.hits + 1'
+                    : 'ON DUPLICATE KEY UPDATE hits = hits + 1';
+                DB::statement(
+                    "INSERT INTO not_found_daily_hits (day, path_hash, hits) VALUES (?, ?, 1) {$increment}",
+                    [$day, $pathHash],
+                );
+            });
         } catch (Throwable $e) {
             Log::warning('NotFoundHitTracker: impossibile registrare il 404, la risposta originale non è comunque compromessa.', [
                 'path' => $path,

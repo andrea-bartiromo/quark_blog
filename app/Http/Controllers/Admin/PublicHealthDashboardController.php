@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditFindingStatus;
+use App\Models\NotFoundHit;
 use App\Services\PublicPages\AuditFindingStatusService;
 use App\Services\PublicPages\MediaFindingRepair;
+use App\Services\PublicPages\NotFoundTrafficPeriods;
 use App\Services\PublicPages\PublicHealthBaselineService;
 use App\Services\PublicPages\PublicHealthDashboardService;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +29,7 @@ class PublicHealthDashboardController extends Controller
     {
         $snapshot = $this->dashboard->snapshot();
 
-        $trends = collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)
+        $trends = collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)->reject(fn (string $key) => $key === 'not_found')
             ->mapWithKeys(fn (string $key) => [
                 $key => $this->baselines->trendFor($key, $snapshot['domains'][$key]),
             ]);
@@ -38,6 +40,22 @@ class PublicHealthDashboardController extends Controller
             'statusOptions' => AuditFindingStatus::statusOptions(),
             'trends' => $trends,
             'repairableMedia' => array_keys($this->mediaRepair->plan($this->openMediaIds($snapshot))),
+        ]);
+    }
+
+    public function notFoundRegistry(NotFoundTrafficPeriods $traffic): View
+    {
+        $hits = NotFoundHit::query()->latest('last_seen_at')->orderByDesc('id')->paginate(25);
+        $rows = $hits->map(fn (NotFoundHit $hit) => $this->dashboard->notFoundRow($hit));
+        $statuses = $this->findingStatuses->statusesFor($rows->pluck('finding_key')->all());
+
+        return view('admin.public-health-not-found', [
+            'analysisRouteOverride' => 'admin.public-health',
+            'hits' => $hits,
+            'rows' => $rows->keyBy('id'),
+            'statuses' => $statuses,
+            'statusOptions' => AuditFindingStatus::statusOptions(),
+            'periods' => $traffic->compare(),
         ]);
     }
 

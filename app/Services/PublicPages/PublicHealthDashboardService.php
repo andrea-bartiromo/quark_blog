@@ -47,24 +47,7 @@ class PublicHealthDashboardService
 {
     private const ARTICLE_LIMIT = 50;
 
-    private const NOT_FOUND_DISPLAY_LIMIT = 50;
-
-    /**
-     * Limite ampio ma non illimitato per i conteggi aperti/ignorati del
-     * registro 404 (Codex, PR #579, P2) — una query singola resta
-     * economica anche a questa scala, ben oltre quanti path 404 distinti
-     * un registro di questa natura accumula realisticamente prima che un
-     * editore li smaltisca.
-     */
-    private const NOT_FOUND_COUNTING_LIMIT = 5000;
-
-    /**
-     * Soglia oltre la quale un path 404 realmente visitato passa da
-     * MEDIUM a HIGH — arbitraria ma dichiarata: un path colpito da molti
-     * visitatori reali merita priorità su uno visitato una volta sola
-     * (probabile refuso isolato).
-     */
-    private const NOT_FOUND_HIGH_SEVERITY_HIT_THRESHOLD = 10;
+    private const NOT_FOUND_REVIEW_LIMIT = 50;
 
     /**
      * I sei domini con un audit PHP reale (a differenza di 'performance'
@@ -77,7 +60,7 @@ class PublicHealthDashboardService
     public function __construct(
         private readonly PublicPageSeoAudit $seoAudit,
         private readonly RedirectAndCanonicalIntegrityAudit $redirectCanonicalAudit,
-        private readonly NotFoundHitTracker $notFoundHitTracker,
+        private readonly NotFoundEvidence $notFoundEvidence,
         private readonly LinkReachabilityAuditService $linkAudit,
         private readonly MediaLibraryHealthAudit $mediaAudit,
         private readonly WcagInternalAudit $wcagAudit,
@@ -303,49 +286,32 @@ class PublicHealthDashboardService
     /** @return array<string, mixed> */
     private function notFoundDomain(): array
     {
-        // Codex (PR #579, P2): calcolare severità/stato solo sui path
-        // mostrati in tabella (NOT_FOUND_DISPLAY_LIMIT) sotto-contava i
-        // finding "aperti" quando il registro supera quel limite — un
-        // path 404 oltre i 50 più frequenti mostrati non contribuiva mai
-        // ai conteggi, quindi ignorarne uno tra i 50 mostrati poteva far
-        // apparire la dashboard "SANA" con altri 404 aperti oltre quel
-        // limite. _counting_rows copre l'intero registro (limite ampio
-        // ma non illimitato: oltre questa soglia i conteggi tornano ad
-        // essere un'approssimazione, non più un problema pratico per un
-        // registro di questa natura); 'flagged' resta limitato ai path
-        // più frequenti per la sola tabella.
-        $allRows = $this->withMeta(
-            collect($this->notFoundHitTracker->topHits(self::NOT_FOUND_COUNTING_LIMIT))
-                ->map(fn (NotFoundHit $hit) => [
-                    'path' => $hit->path,
-                    'path_hash' => $hit->path_hash,
-                    'hits' => $hit->hits,
-                    'last_seen_at' => $hit->last_seen_at,
-                    'findings' => ["Visitato {$hit->hits} volte dal traffico reale."],
-                ])
-                ->all(),
-            'not_found',
-            // Codex (PR #579, P2): not_found_hits usa deliberatamente
-            // path_hash (sha256, case-sensitive) invece del path grezzo
-            // come chiave — la collation di produzione (MariaDB,
-            // utf8mb4_unicode_ci) considera "/Articolo/Uno" e
-            // "/articolo/uno" lo stesso valore, e un path e' testo non
-            // limitato. Usare qui il path grezzo avrebbe fatto
-            // collidere finding_key distinti sulla stessa riga di stato
-            // (perdendo lo stato indipendente dell'uno o dell'altro) o
-            // avrebbe fatto rifiutare l'aggiornamento quando il path
-            // rende la chiave con prefisso più lunga di 600 caratteri.
-            fn (array $r) => $r['path_hash'],
-            fn (array $r) => $r['hits'] >= self::NOT_FOUND_HIGH_SEVERITY_HIT_THRESHOLD ? 'HIGH' : 'MEDIUM',
-        );
+        $rows = NotFoundHit::query()
+            ->latest('last_seen_at')->orderByDesc('id')->limit(self::NOT_FOUND_REVIEW_LIMIT)->get()
+            ->map(fn (NotFoundHit $hit) => $this->notFoundRow($hit))
+            ->where('classification', NotFoundEvidence::VERIFIED)
+            ->values()
+            ->all();
 
         return [
-            'label' => 'Registro 404 dal traffico reale',
+            'label' => '404 con impatto verificato',
             'available' => true,
-            'finding_count' => NotFoundHit::query()->count(),
-            'flagged' => array_slice($allRows, 0, self::NOT_FOUND_DISPLAY_LIMIT),
-            '_counting_rows' => $allRows,
+            'finding_count' => count($rows),
+            'flagged' => $rows,
+            'review_limit' => self::NOT_FOUND_REVIEW_LIMIT,
             'cli_hint' => 'php artisan pages:not-found-registry',
+        ];
+    }
+
+    public function notFoundRow(NotFoundHit $hit): array
+    {
+        return [
+            ...$this->notFoundEvidence->inspect($hit),
+            'id' => $hit->id,
+            'path' => $hit->path,
+            'hits' => $hit->hits,
+            'finding_key' => 'not_found|'.$hit->path_hash,
+            'severity' => 'HIGH',
         ];
     }
 

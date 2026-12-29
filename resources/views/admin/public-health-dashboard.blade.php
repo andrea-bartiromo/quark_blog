@@ -173,27 +173,19 @@
 </section>
 
 <section class="admin-card" style="margin-bottom:1.5rem;">
-  <h2 style="font-size:1rem;margin:0 0 .75rem;">Registro 404 dal traffico reale</h2>
-  @if($notFound['flagged'] === [])
-    <p style="font-size:.82rem;color:var(--admin-muted);margin:0;">Nessun 404 registrato dal traffico reale.</p>
-  @else
-    <div style="overflow-x:auto;">
-      <table class="admin-table">
-        <thead><tr><th scope="col">Gravità</th><th scope="col">Path</th><th scope="col">Occorrenze</th><th scope="col">Ultima vista</th><th scope="col">Stato</th></tr></thead>
-        <tbody>
-          @foreach($notFound['flagged'] as $row)
-            <tr>
-              <td>{!! $severityBadge($row['severity']) !!}</td>
-              <td>{{ $row['path'] }}</td>
-              <td>{{ $row['hits'] }}</td>
-              <td>{{ $row['last_seen_at']->toDateTimeString() }}</td>
-              <td><x-admin.finding-status-cell domain="not_found" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" /></td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
-    </div>
-  @endif
+  <h2>404 con impatto verificato</h2>
+  <p>Controllo degli ultimi {{ $notFound['review_limit'] }} URL distinti osservati. <a href="{{ route('admin.public-health.not-found') }}">Apri il Registro 404 completo</a></p>
+  @forelse($notFound['flagged'] as $row)
+    <details>
+      <summary>{{ $row['path'] }} · HTTP {{ $row['http_status'] ?? '—' }} · {{ $row['hits'] }} richieste</summary>
+      <p>{{ $row['proof'] }}</p>
+      @if($row['source']) <p>Pagina sorgente <code>{{ $row['source'] }}</code></p> @endif
+      <p>Ultimo controllo {{ $row['checked_at']?->copy()->timezone('Europe/Rome')->format('d/m/Y H:i:s') }}</p>
+      <x-admin.finding-status-cell domain="not_found" :finding-key="$row['finding_key']" :status="$row['status']" :status-options="$statusOptions" />
+    </details>
+  @empty
+    <p>Nessun 404 con impatto verificato nel campione.</p>
+  @endforelse
 </section>
 
 <section class="admin-card" style="margin-bottom:1.5rem;">

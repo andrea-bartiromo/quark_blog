@@ -5,8 +5,10 @@ namespace Tests\Feature\PublicPages;
 use App\Models\NotFoundHit;
 use App\Models\User;
 use App\Services\PublicPages\NotFoundHitTracker;
+use App\Services\PublicPages\NotFoundTrafficPeriods;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -74,21 +76,42 @@ class NotFoundHitTrackerTest extends TestCase
         ]);
     }
 
-    /**
-     * Cantiere 22/23: un audit interno (RedirectAndCanonicalIntegrityAudit)
-     * visita deliberatamente vecchi slug che rispondono 404 come esito
-     * CORRETTO — se questo registro li contasse, ogni esecuzione
-     * dell'audit sporcherebbe il registro con 404 mai visti da un
-     * visitatore reale.
-     */
-    public function test_a_request_carrying_the_internal_audit_header_is_never_recorded(): void
+    public function test_two_complete_periods_use_distinct_paths_and_total_requests(): void
+    {
+        $tracker = app(NotFoundHitTracker::class);
+        $old = Request::create('/due-volte', 'GET');
+        $new = Request::create('/altro', 'GET');
+
+        foreach ([
+            '2026-12-10 12:00' => [$new],
+            '2026-12-16 12:00' => [$old, $old],
+            '2026-12-18 12:00' => [$old, $new],
+            '2026-12-23 12:00' => [$old, $old],
+            '2026-12-24 12:00' => [$old],
+            '2026-12-29 12:00' => [$new],
+        ] as $date => $requests) {
+            $this->travelTo(Carbon::parse($date, 'Europe/Rome'));
+            foreach ($requests as $request) {
+                $tracker->recordHit($request);
+            }
+        }
+
+        [$current, $previous] = app(NotFoundTrafficPeriods::class)->compare();
+
+        $this->assertSame(['2026-12-22', '2026-12-28'], [$current['start'], $current['end']]);
+        $this->assertSame([1, 3], [(int) $current['metrics']->urls, (int) $current['metrics']->requests]);
+        $this->assertSame(['2026-12-15', '2026-12-21'], [$previous['start'], $previous['end']]);
+        $this->assertSame([2, 4], [(int) $previous['metrics']->urls, (int) $previous['metrics']->requests]);
+    }
+
+    public function test_a_client_cannot_disable_recording_with_the_internal_audit_header(): void
     {
         $request = Request::create('/slug-verificato-dallaudit', 'GET');
         $request->headers->set('X-Kairus-Internal-Audit', '1');
 
         app(NotFoundHitTracker::class)->recordHit($request);
 
-        $this->assertSame(0, NotFoundHit::query()->count());
+        $this->assertSame(1, NotFoundHit::query()->count());
     }
 
     public function test_a_hit_from_an_authenticated_redazione_user_is_never_recorded(): void
