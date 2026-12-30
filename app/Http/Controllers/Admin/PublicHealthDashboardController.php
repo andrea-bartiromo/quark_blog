@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditFindingStatus;
 use App\Models\NotFoundHit;
 use App\Models\PublicLinkRepair;
+use App\Services\EditorialAlerts\EditorialAlerts;
 use App\Services\PublicPages\AuditFindingStatusService;
 use App\Services\PublicPages\MediaFindingRepair;
 use App\Services\PublicPages\NotFoundEvidence;
@@ -34,6 +35,8 @@ class PublicHealthDashboardController extends Controller
     public function index(): View
     {
         $snapshot = $this->dashboard->snapshot();
+        app(EditorialAlerts::class)->record404($snapshot['domains']['not_found']['flagged']);
+        app(EditorialAlerts::class)->recordMedia(array_column($snapshot['domains']['media']['flagged'], 'id'));
 
         $trends = collect(PublicHealthDashboardService::REAL_DOMAIN_KEYS)->reject(fn (string $key) => $key === 'not_found')
             ->mapWithKeys(fn (string $key) => [
@@ -50,11 +53,14 @@ class PublicHealthDashboardController extends Controller
         ]);
     }
 
-    public function notFoundRegistry(NotFoundTrafficPeriods $traffic): View
+    public function notFoundRegistry(Request $request, NotFoundTrafficPeriods $traffic): View
     {
-        $hits = NotFoundHit::query()->latest('last_seen_at')->orderByDesc('id')->paginate(25);
+        $validated = $request->validate(['hit' => ['nullable', 'integer', 'min:1']]);
+        $hits = NotFoundHit::query()->when(isset($validated['hit']), fn ($query) => $query->whereKey($validated['hit']))
+            ->latest('last_seen_at')->orderByDesc('id')->paginate(25)->withQueryString();
         $sources = $this->notFoundEvidence->articleSourcesFor($hits->pluck('path')->all());
         $rows = $hits->map(fn (NotFoundHit $hit) => $this->dashboard->notFoundRow($hit, $sources[$hit->path] ?? []));
+        app(EditorialAlerts::class)->record404($rows->all());
         $statuses = $this->findingStatuses->statusesFor($rows->pluck('finding_key')->all());
 
         return view('admin.public-health-not-found', [
@@ -119,6 +125,8 @@ class PublicHealthDashboardController extends Controller
         foreach ($preview['plans'] as $plan) {
             $this->linkRepair->apply($batch, $plan, $request->user());
         }
+
+        $journal->get()->each(fn ($repair) => app(EditorialAlerts::class)->verify404Repair($repair));
 
         return redirect()->route('admin.public-health.link-repair.history', ['batch' => $batch]);
     }
@@ -193,8 +201,10 @@ class PublicHealthDashboardController extends Controller
                 }
             }
 
+            app(EditorialAlerts::class)->recordMedia(array_keys($plan), manualSave: true);
+
             return count($plan);
-        });
+        }, 3);
 
         return redirect()->route('admin.public-health')
             ->with('success', "Schede media aggiornate: {$count}. Controllo Media ricalcolato.");

@@ -116,6 +116,20 @@ class NotFoundEvidence
             }
         }
 
+        $historical = $slug !== null && ($article !== null || $redirect !== null || $row['http_status'] === 404)
+            ? $this->publicRevisionForSlug($slug) : null;
+        $occupant = $article ?? $expected;
+        if ($occupant !== null && $historical && (int) $historical->article_id !== $occupant->id) {
+            return [
+                ...$row,
+                'classification' => self::VERIFIED,
+                'target_article' => $historical->article_id,
+                'revision_id' => $historical->id,
+                'collision_article' => $occupant->id,
+                'proof' => "La revisione pubblica #{$historical->id} associa lo slug all’articolo #{$historical->article_id}. Il percorso è occupato dall’articolo #{$occupant->id}.",
+            ];
+        }
+
         if ($expected !== null && Article::published()->whereKey($expected->id)->exists()) {
             $row['target_article'] = $expected->id;
             $row['proof'] = ($row['source'] ? $row['proof'].' ' : '')."Registro redirect: lo slug appartiene all’articolo #{$expected->id}.";
@@ -129,24 +143,13 @@ class NotFoundEvidence
             return $row;
         }
 
-        if ($slug !== null && $redirect === null && $article === null && $row['http_status'] === 404) {
-            $history = ArticleRevision::where('slug', $slug)
-                ->where('status', Article::STATUS_PUBLISHED)
-                ->whereColumn('published_at', '<=', 'created_at')
-                ->get(['id', 'slug', 'article_id'])
-                ->filter(fn (ArticleRevision $revision) => $revision->slug === $slug);
+        if ($redirect === null && $article === null && $historical && $row['http_status'] === 404) {
+            $row['target_article'] = $historical->article_id;
+            $row['revision_id'] = $historical->id;
+            $row['classification'] = self::VERIFIED;
+            $row['proof'] = ($row['source'] ? $row['proof'].' ' : '')."Revisione pubblica #{$historical->id}: lo slug apparteneva all’articolo #{$historical->article_id}.";
 
-            if ($history->pluck('article_id')->unique()->count() === 1) {
-                $revision = $history->sortByDesc('id')->first();
-                if (Article::published()->whereKey($revision->article_id)->exists()) {
-                    $row['target_article'] = $revision->article_id;
-                    $row['revision_id'] = $revision->id;
-                    $row['classification'] = self::VERIFIED;
-                    $row['proof'] = ($row['source'] ? $row['proof'].' ' : '')."Revisione pubblica #{$revision->id}: lo slug apparteneva all’articolo #{$revision->article_id}.";
-
-                    return $row;
-                }
-            }
+            return $row;
         }
 
         if ($row['http_status'] === 200 && ($row['source'] !== null || $article !== null)) {
@@ -160,6 +163,20 @@ class NotFoundEvidence
         }
 
         return $row;
+    }
+
+    private function publicRevisionForSlug(string $slug): ?ArticleRevision
+    {
+        $history = ArticleRevision::where('slug', $slug)
+            ->where('status', Article::STATUS_PUBLISHED)
+            ->whereColumn('published_at', '<=', 'created_at')
+            ->latest('id')->get(['id', 'slug', 'article_id'])
+            ->filter(fn (ArticleRevision $revision) => $revision->slug === $slug);
+
+        $revision = $history->first();
+
+        return $history->pluck('article_id')->unique()->count() === 1
+            && Article::published()->whereKey($revision->article_id)->exists() ? $revision : null;
     }
 
     public function articleSlug(string $path): ?string

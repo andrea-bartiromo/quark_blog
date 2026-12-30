@@ -128,6 +128,7 @@
       $isTopicalAuthority = request()->routeIs('admin.topical-authority*');
       $isSecondRead    = request()->routeIs('admin.second-read*');
       $isCategoryHubCtrBenchmark = request()->routeIs('admin.category-hub-ctr-benchmark*');
+      $isEditorialAlerts = request()->routeIs('admin.editorial-alerts.*');
       $isEditorialOperations = request()->routeIs('admin.editorial-operations*');
       $isScheduledPublicationsReport = request()->routeIs('admin.scheduled-publications-report*');
       $isEditorialQuality = request()->routeIs('admin.editorial-quality*');
@@ -156,7 +157,7 @@
                           || $isNewsletter || $isNewsletterPrev;
       $strumentiOpen = $isTuring || $isSuggestions || $isSocialDistribution || $isContentDistributionDrafts;
       $monetizzazioneOpen = $isAds;
-      $analisiOpen = $isStats || $isSearchOpportunities || $isSearchConsoleBaselineReport || $isSearchConsoleCoverage || $isEditorialOpportunityDecisions || $isSearchCannibalization || $isOrganicDiscoveryOperationalReport || $isTopicalAuthority || $isSecondRead || $isEditorialOperations || $isScheduledPublicationsReport || $isEditorialQuality || $isPublicHealth || $isInternalLinkAudit || $isArticleDiscoveryAudit || $isOrganicDiscoveryReadiness;
+      $analisiOpen = $isStats || $isSearchOpportunities || $isSearchConsoleBaselineReport || $isSearchConsoleCoverage || $isEditorialOpportunityDecisions || $isSearchCannibalization || $isOrganicDiscoveryOperationalReport || $isTopicalAuthority || $isSecondRead || $isEditorialOperations || $isEditorialAlerts || $isScheduledPublicationsReport || $isEditorialQuality || $isPublicHealth || $isInternalLinkAudit || $isArticleDiscoveryAudit || $isOrganicDiscoveryReadiness;
       $sistemaOpen = $isActivity || $isReleaseRegistry || $isFeatureFlags;
     @endphp
 
@@ -214,6 +215,7 @@
       </x-admin.nav-group>
 
       <x-admin.nav-group label="Analisi" :open="$analisiOpen">
+        <x-admin.nav-link :route="route('admin.editorial-alerts.index')" :active="$isEditorialAlerts" icon="🔔">Avvisi editoriali</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.editorial-operations')" :active="$isEditorialOperations" icon="🧮">Operazioni editoriali</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.scheduled-publications-report')" :active="$isScheduledPublicationsReport" icon="🗓️">Pubblicazioni programmate</x-admin.nav-link>
         <x-admin.nav-link :route="route('admin.editorial-quality')" :active="$isEditorialQuality" icon="🩺">Qualità editoriale</x-admin.nav-link>
@@ -332,6 +334,9 @@
     </div>
     @endif
 
+    @if(auth()->user()?->isEditor() && !request()->routeIs('admin.editorial-alerts.preview', 'admin.editorial-alerts.result'))
+      @include('admin.editorial-alerts.popup')
+    @endif
     @include('admin.analysis-guidance')
     @yield('content')
 
@@ -341,6 +346,7 @@
 
 @yield('scripts')
 @stack('scripts')
+@include('partials.admin-dialog-script')
 
 <script>
 (function () {
