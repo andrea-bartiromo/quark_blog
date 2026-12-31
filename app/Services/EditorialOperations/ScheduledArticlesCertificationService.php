@@ -63,6 +63,8 @@ class ScheduledArticlesCertificationService
     private function row(Article $article, Collection $collisionCounts): array
     {
         $checks = $this->health->evaluate($article);
+        $warnings = $checks->where('status', ArticleContentHealthService::STATUS_WARNING)
+            ->reject(fn (array $check) => $check['id'] === 'percorso');
         $publishedAt = $article->published_at?->utc()->toISOString();
 
         return [
@@ -72,8 +74,8 @@ class ScheduledArticlesCertificationService
             'published_at' => $publishedAt,
             'editorial_published_at' => $article->published_at?->timezone(Article::EDITORIAL_TIMEZONE)->toISOString(),
             'content_health' => [
-                'warning_count' => $checks->where('status', ArticleContentHealthService::STATUS_WARNING)->count(),
-                'warnings' => $checks->where('status', ArticleContentHealthService::STATUS_WARNING)->pluck('id')->values()->all(),
+                'warning_count' => $warnings->count(),
+                'warnings' => $warnings->pluck('id')->values()->all(),
             ],
             'percorsi' => $article->contentClusters->pluck('name')->sort()->values()->all(),
             'concepts' => $article->contentConcepts->pluck('concept.name')->filter()->sort()->values()->all(),

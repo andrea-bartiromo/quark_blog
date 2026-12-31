@@ -46,7 +46,7 @@
                 <span style="color:#15803d;">Nessun warning</span>
               @endif
             </td>
-            <td>{{ $item['percorsi'] === [] ? '—' : implode(', ', $item['percorsi']) }}</td>
+            <td>{{ $item['percorsi'] === [] ? 'Nessun Percorso (dato informativo)' : implode(', ', $item['percorsi']) }}</td>
             <td>{{ $item['concepts'] === [] ? '—' : implode(', ', $item['concepts']) }}</td>
             <td>{{ $item['has_sources'] ? 'sì' : 'no' }}</td>
             <td>
