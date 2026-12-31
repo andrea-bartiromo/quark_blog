@@ -33,6 +33,10 @@ class ArticleDiscoveryAuditControllerTest extends TestCase
         $response->assertSee('Percorsi multipli');
         $response->assertSee($article->title);
         $response->assertSee('MULTIPLE_PATHS');
+        $response->assertSee('Nessun Percorso attivo');
+        $response->assertSee('(dato informativo)');
+        $response->assertSee('NO_BODY_INCOMING_LINKS');
+        $response->assertDontSee('NO_ACTIVE_PATH');
     }
 
     public function test_controller_executes_the_expensive_audit_exactly_once(): void

@@ -51,9 +51,24 @@
             <td><a href="{{ route('admin.articles.edit', $row['article_id']) }}">{{ Str::limit($row['title'], 55) }}</a></td>
             <td><code>{{ $row['discovery_class'] }}</code></td>
             <td>{{ number_format($row['discovery_path_count']) }}</td>
-            <td>{{ number_format($row['active_path_count']) }}</td>
+            <td>
+              @if($row['active_path_count'] === 0)
+                Nessun Percorso attivo <small>(dato informativo)</small>
+              @else
+                {{ number_format($row['active_path_count']) }}
+              @endif
+            </td>
             <td>{{ number_format($row['body_incoming_count']) }}</td>
-            <td><x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.articles.edit', $row['article_id'])"><p>{{ $row['risks'] === [] ? '—' : implode(', ', $row['risks']) }}</p><p>Esamina i rimandi in ingresso e i Percorsi attivi prima di aggiungere collegamenti.</p></x-admin.analysis-detail></td>
+            <td>
+              @if($row['risks'] !== [])
+                <x-admin.analysis-detail label="Dettaglio del rilievo" :action="route('admin.articles.edit', $row['article_id'])">
+                  <p>{{ implode(', ', $row['risks']) }}</p>
+                  <p>Verifica i rilievi indicati per questo articolo.</p>
+                </x-admin.analysis-detail>
+              @else
+                —
+              @endif
+            </td>
           </tr>
         @endforeach
       </tbody>
