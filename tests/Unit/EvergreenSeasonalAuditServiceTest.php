@@ -49,8 +49,8 @@ class EvergreenSeasonalAuditServiceTest extends TestCase
 
     public function test_an_article_published_exactly_six_months_ago_is_the_earliest_candidate(): void
     {
-        $now = Carbon::now();
-        $this->publishArticle('soglia', $now->copy()->subMonths(6));
+        $now = Carbon::parse('2026-12-31T21:06:51Z');
+        $this->publishArticle('soglia', $now->copy()->subMonthsNoOverflow(6));
 
         $result = (new EvergreenSeasonalAuditService)->audit($now);
 
