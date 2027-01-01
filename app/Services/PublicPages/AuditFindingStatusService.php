@@ -36,11 +36,14 @@ class AuditFindingStatusService
             ->all();
     }
 
-    public function setStatus(string $domain, string $findingKey, string $status, ?User $actor): AuditFindingStatus
+    public function setStatus(string $domain, string $findingKey, string $status, ?User $actor, ?string $reason = null): AuditFindingStatus
     {
         $record = AuditFindingStatus::query()->firstOrNew(['finding_key' => $findingKey]);
         $record->domain = $domain;
         $record->status = $status;
+        if ($reason !== null) {
+            $record->reason = $reason;
+        }
         $record->updated_by = $actor?->id;
         $record->save();
 

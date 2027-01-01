@@ -27,6 +27,7 @@ class AuditFindingStatus extends Model
         'finding_key',
         'domain',
         'status',
+        'reason',
         'updated_by',
     ];
 

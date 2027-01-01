@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\AdController;
+use App\Http\Controllers\Admin\AnalysisMaintenanceQueueController;
 use App\Http\Controllers\Admin\AnalyticsExclusionController;
 use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\ArticleDiscoveryAuditController;
@@ -178,6 +179,8 @@ Route::post('/admin/operazioni-editoriali/esporta', DashboardDataExportControlle
 // ── Admin protetto ──────────────────────────────────────────────
 Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/analisi/coda-manutenzione', [AnalysisMaintenanceQueueController::class, 'index'])->name('analysis-maintenance-queue');
 
     // Temi stagionali: configurazione editoriale esplicita, nessun job/scheduler.
     Route::get('/temi-stagionali', [SeasonalThemeController::class, 'index'])->name('seasonal-themes.index');
