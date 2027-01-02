@@ -35,6 +35,10 @@
   @endif
 </div>
 
+@if($report['no_active_path'])
+  <p>Nessun Percorso attivo (dato informativo)</p>
+@endif
+
 @if($report['findings_detail'] === [])
   <div class="articles-empty-state">
     <p class="articles-empty-state__icon" aria-hidden="true">🌱</p>
