@@ -10,14 +10,6 @@ use App\Services\ContentGraph\ContentGraphService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Content Graph Admin V1 — ConceptQuestion CRUD. L'admin puo' salvare una
- * domanda incompleta (senza risposta/target) anche con stato "approved": il
- * form-level validation qui verifica solo la FORMA dei dati, mai la
- * raggiungibilita' pubblica — quel contratto resta interamente in
- * ContentGraphService::answerableQuestionsForConcept(), verificato qui in
- * chiusura per dimostrare che i due livelli restano coerenti e separati.
- */
 class ConceptQuestionAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -157,13 +149,7 @@ class ConceptQuestionAdminTest extends TestCase
         $response->assertNotFound();
     }
 
-    /**
-     * Verifica che il contratto di pubblicazione reale resti quello di
-     * ContentGraphService, non una regola separata scritta qui: una domanda
-     * approvata SENZA risposta non e' answerable anche se salvata cosi'
-     * dall'admin.
-     */
-    public function test_admin_can_save_an_incomplete_approved_question_but_it_stays_unpublishable(): void
+    public function test_an_incomplete_approval_attempt_saves_a_draft(): void
     {
         $editor = $this->editor();
         $concept = Concept::create(['name' => 'Entropia', 'slug' => 'entropia', 'status' => 'active']);
@@ -173,7 +159,7 @@ class ConceptQuestionAdminTest extends TestCase
             'status' => 'approved',
         ]);
 
-        $this->assertDatabaseHas('concept_questions', ['question' => 'Domanda incompleta approvata', 'status' => 'approved']);
+        $this->assertDatabaseHas('concept_questions', ['question' => 'Domanda incompleta approvata', 'status' => 'draft']);
 
         $answerable = app(ContentGraphService::class)->answerableQuestionsForConcept($concept->fresh());
         $this->assertTrue($answerable->isEmpty());
@@ -249,7 +235,7 @@ class ConceptQuestionAdminTest extends TestCase
 
     /**
      * Distingue esplicitamente "nessun target" (già coperto da
-     * test_admin_can_save_an_incomplete_approved_question_but_it_stays_unpublishable)
+     * test_an_incomplete_approval_attempt_saves_a_draft)
      * da "target impostato ma non ancora pubblico": in entrambi i casi la
      * domanda resta non-answerable, ma qui il target ESISTE ed è valido —
      * solo non è Article::published() finché non scatta la pubblicazione
@@ -268,7 +254,7 @@ class ConceptQuestionAdminTest extends TestCase
             'target_article_id' => $scheduled->id,
         ]);
 
-        $this->assertDatabaseHas('concept_questions', ['question' => 'Domanda verso target programmato', 'target_article_id' => $scheduled->id]);
+        $this->assertDatabaseHas('concept_questions', ['question' => 'Domanda verso target programmato', 'target_article_id' => $scheduled->id, 'status' => 'draft']);
 
         $answerable = app(ContentGraphService::class)->answerableQuestionsForConcept($concept->fresh());
         $this->assertTrue($answerable->isEmpty());

@@ -30,6 +30,7 @@ use App\Services\ContentGraph\ConceptSuggestionService;
 use App\Services\ContentGraph\ContentGraphService;
 use App\Services\CoverAttribution;
 use App\Services\EditorialQuality\EditorialQualityChecker;
+use App\Services\EditorialAlerts\EditorialAlerts;
 use App\Services\EditorialQuality\FeaturedArticleCertificationService;
 use App\Services\ImageService;
 use App\Services\InternalLinking\ScheduledLinkWarnings;
@@ -468,9 +469,12 @@ class ArticleController extends Controller
         $payload = $data + ['user_id' => auth()->id()];
 
         $attribution = app(CoverAttribution::class);
-        $save = fn (array $payload) => $attribution->hasDocumentedInput($payload)
-            ? DB::transaction(fn () => Article::create($attribution->fill($payload, uploaded: $newCoverWasUploaded)))
-            : Article::create($attribution->fill($payload, persistMedia: false));
+        $save = fn (array $payload) => DB::transaction(function () use ($payload, $attribution, $newCoverWasUploaded) {
+            $article = Article::create($attribution->fill($payload, uploaded: $newCoverWasUploaded));
+            app(EditorialAlerts::class)->recordArticle($article);
+
+            return $article;
+        });
 
         // S10 — integrazione #221 + #224: il blocco interno (S6 FASE 4)
         // resta invariato e resta l'unica vera garanzia contro la finestra
@@ -702,6 +706,7 @@ class ArticleController extends Controller
                     ->firstOrFail();
 
                 $previousSlug = $lockedArticle->slug;
+                $previousCover = $lockedArticle->cover_image;
                 $wasPublic = $lockedArticle->isPublished() && $lockedArticle->published_at?->lte(now());
                 $data['slug'] = $data['title'] === $lockedArticle->title
                     ? $previousSlug : Article::uniqueSlug($data['title'], $lockedArticle->id);
@@ -726,12 +731,24 @@ class ArticleController extends Controller
 
                 if ($wasPublic && $lockedArticle->isPublished() && $previousSlug !== $lockedArticle->slug) {
                     $evidence = app(NotFoundEvidence::class);
-                    $response = $evidence->probe(route('articolo', $previousSlug, false));
+                    $previousPath = route('articolo', $previousSlug, false);
+                    $targetPath = route('articolo', $lockedArticle->slug, false);
+                    $response = $evidence->probe($previousPath);
                     if ($response?->getStatusCode() !== 301
-                        || $response->headers->get('Location') !== route('articolo', $lockedArticle->slug)) {
+                        || $evidence->localPath($response->headers->get('Location')) !== $targetPath
+                        || $evidence->probe($targetPath)?->getStatusCode() !== 200) {
                         throw new \DomainException('Redirect verso il nuovo slug non verificato.');
                     }
+
+                    app(EditorialAlerts::class)->verifyRegisteredSlug($previousPath);
+                    ActivityLog::record('editorial_alert', 'article_slug', $lockedArticle->id, $lockedArticle->title, [
+                        'outcome' => 'Redirect HTTP 301 verificato',
+                        'proof' => [['text' => "Registro nativo: {$previousPath} risponde HTTP 301 e {$targetPath} risponde HTTP 200."]],
+                        'changes' => [['field' => 'Slug pubblico', 'before' => $previousPath, 'after' => $targetPath]],
+                    ]);
                 }
+
+                app(EditorialAlerts::class)->recordArticle($lockedArticle, $previousCover);
 
                 return $lockedArticle->refresh();
             });
@@ -772,7 +789,9 @@ class ArticleController extends Controller
 
             return back()
                 ->withInput()
-                ->withErrors(['save' => 'Non è stato possibile salvare l’articolo. Nessuna modifica è stata applicata: riprova.']);
+                ->withErrors(['save' => $exception instanceof \DomainException
+                    ? 'Il cambio di slug richiede una verifica. Controlla il titolo e il registro dei redirect in Salute pubblica.'
+                    : 'Non è stato possibile salvare l’articolo. Nessuna modifica è stata applicata: riprova.']);
         }
 
         return redirect()

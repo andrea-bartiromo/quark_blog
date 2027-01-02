@@ -2596,3 +2596,45 @@ ul.media-grid {
     font-size: .6rem;
   }
 }
+
+.admin-dialog {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: 85vh;
+  overflow: auto;
+  padding: 1.5rem;
+  color: #172033;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: .75rem;
+  box-shadow: 0 16px 48px rgb(15 23 42 / 25%);
+  overflow-wrap: anywhere;
+}
+
+.admin-dialog::backdrop {
+  background: rgb(15 23 42 / 55%);
+}
+
+.admin-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+
+.admin-dialog h2 {
+  margin-top: 0;
+}
+
+.admin-alert-trigger,
+.editorial-alert-card {
+  margin-bottom: 1rem;
+}
+
+.editorial-alert-card,
+.editorial-alert-table {
+  overflow-wrap: anywhere;
+}
+
+.editorial-alert-table {
+  overflow-x: auto;
+}

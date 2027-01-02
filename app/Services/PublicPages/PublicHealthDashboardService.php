@@ -284,7 +284,7 @@ class PublicHealthDashboardService
     }
 
     /** @return array<string, mixed> */
-    private function notFoundDomain(): array
+    public function notFoundDomain(): array
     {
         $hits = NotFoundHit::query()
             ->latest('last_seen_at')->orderByDesc('id')->limit(self::NOT_FOUND_REVIEW_LIMIT)->get();

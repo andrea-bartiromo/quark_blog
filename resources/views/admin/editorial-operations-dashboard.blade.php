@@ -40,6 +40,7 @@
 
 <div class="admin-topbar">
   <h1 class="admin-page-title">Operazioni editoriali</h1>
+  <a class="btn btn--secondary btn--sm" href="{{ route('admin.editorial-alerts.index') }}">Avvisi editoriali</a>
 </div>
 
 <p style="font-size:.85rem;color:#6b7280;max-width:70ch;margin:0 0 1.25rem;">

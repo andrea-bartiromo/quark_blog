@@ -19,10 +19,10 @@ use Tests\TestCase;
  * test originali delle due PR non esercitano insieme: nessuno dei due upload
  * una copertina durante una vera collisione di slug.
  *
- * La collisione viene simulata inserendo, dentro il listener Article::creating(),
- * una riga concorrente con lo stesso slug appena prima che Eloquent esegua la
- * INSERT reale — la stessa finestra SELECT-poi-INSERT che una vera concorrenza
- * multi-processo produrrebbe, senza bisogno di due processi reali.
+ * La riga concorrente viene preparata prima della richiesta, fuori dalla
+ * transazione di salvataggio del controller. Il listener creating usa quello
+ * slug per simululare uno slug divenuto obsoleto dopo la sua selezione.
+ * La collisione viene rilevata dal vincolo UNIQUE del database.
  */
 class ArticleStoreSlugConcurrencyAndCoverRollbackTest extends TestCase
 {
@@ -87,11 +87,13 @@ class ArticleStoreSlugConcurrencyAndCoverRollbackTest extends TestCase
         $editor = $this->editor();
         $newCover = UploadedFile::fake()->image('nuova-store.jpg', 800, 600);
 
-        $fired = false;
-        Article::creating(function (Article $model) use (&$fired, $editor) {
-            if (! $fired) {
-                $fired = true;
-                $this->insertCompetingArticleRow($editor->id, $model->title, $model->slug, $model->category);
+        $collisionSlug = 'titolo-in-collisione-reale';
+        $this->insertCompetingArticleRow($editor->id, 'Riga concorrente', $collisionSlug, 'energia');
+
+        $attempts = 0;
+        Article::creating(function (Article $model) use (&$attempts, $collisionSlug) {
+            if (++$attempts === 1) {
+                $model->slug = $collisionSlug;
             }
         });
 
@@ -108,7 +110,9 @@ class ArticleStoreSlugConcurrencyAndCoverRollbackTest extends TestCase
             ->first();
 
         $this->assertNotNull($realArticle, 'Il retry dopo la collisione avrebbe dovuto comunque creare il vero articolo.');
-        $this->assertNotSame('titolo-in-collisione-reale', $realArticle->slug, 'Lo slug deve essere stato rigenerato dal retry, non riusare quello in collisione.');
+        $this->assertSame(2, $attempts);
+        $this->assertSame($collisionSlug.'-2', $realArticle->slug);
+        $this->assertDatabaseHas('articles', ['slug' => $collisionSlug, 'title' => 'Riga concorrente']);
 
         // La copertina della richiesta riuscita (dopo retry) NON deve essere
         // stata ripulita: sopravvive live, referenziata, e con la sua riga
@@ -129,8 +133,13 @@ class ArticleStoreSlugConcurrencyAndCoverRollbackTest extends TestCase
         $editor = $this->editor();
         $newCover = UploadedFile::fake()->image('fallita-store.jpg', 800, 600);
 
-        Article::creating(function (Article $model) use ($editor) {
-            $this->insertCompetingArticleRow($editor->id, $model->title, $model->slug, $model->category);
+        $collisionSlug = 'titolo-sempre-in-collisione';
+        $this->insertCompetingArticleRow($editor->id, 'Riga concorrente', $collisionSlug, 'energia');
+
+        $attempts = 0;
+        Article::creating(function (Article $model) use (&$attempts, $collisionSlug) {
+            $attempts++;
+            $model->slug = $collisionSlug;
         });
 
         $response = $this->actingAs($editor)->post(route('admin.articles.store'), $this->articlePayload([
@@ -145,16 +154,9 @@ class ArticleStoreSlugConcurrencyAndCoverRollbackTest extends TestCase
         // avvenuto prima che l'eccezione risalisse.
         $response->assertServerError();
 
-        $this->assertSame(
-            2,
-            Article::where('title', 'Titolo sempre in collisione')->count(),
-            'Solo le due righe concorrenti finte (una per tentativo) devono esistere: nessun vero articolo deve essere stato creato.'
-        );
-        $this->assertSame(
-            0,
-            Article::where('title', 'Titolo sempre in collisione')->whereNotNull('cover_image')->count(),
-            'Nessuna riga con questo titolo deve avere una copertina: il vero articolo non e\' mai stato creato con successo.'
-        );
+        $this->assertSame(2, $attempts);
+        $this->assertDatabaseMissing('articles', ['title' => 'Titolo sempre in collisione']);
+        $this->assertDatabaseHas('articles', ['slug' => $collisionSlug, 'title' => 'Riga concorrente']);
 
         // Senza la pulizia, il file e la riga Media della copertina caricata in
         // questa richiesta sopravvivrebbero orfani, live e pubblicamente
@@ -183,8 +185,13 @@ class ArticleStoreSlugConcurrencyAndCoverRollbackTest extends TestCase
         @mkdir(dirname($absoluteLibraryPath), 0777, true);
         file_put_contents($absoluteLibraryPath, 'contenuto fittizio');
 
-        Article::creating(function (Article $model) use ($editor) {
-            $this->insertCompetingArticleRow($editor->id, $model->title, $model->slug, $model->category);
+        $collisionSlug = 'titolo-con-copertina-esistente-in-collisione';
+        $this->insertCompetingArticleRow($editor->id, 'Riga concorrente', $collisionSlug, 'energia');
+
+        $attempts = 0;
+        Article::creating(function (Article $model) use (&$attempts, $collisionSlug) {
+            $attempts++;
+            $model->slug = $collisionSlug;
         });
 
         // atteso: nessuna copertina nuova e' stata caricata in questa
@@ -197,6 +204,8 @@ class ArticleStoreSlugConcurrencyAndCoverRollbackTest extends TestCase
             'cover_image' => $libraryMedia->disk_name,
         ]));
 
+        $this->assertSame(2, $attempts);
+        $this->assertDatabaseMissing('articles', ['title' => 'Titolo con copertina esistente in collisione']);
         $this->assertFileExists($absoluteLibraryPath, 'Una copertina preesistente scelta dalla libreria non deve mai essere cancellata da un fallimento di Article::create().');
         $this->assertNotNull(Media::find($libraryMedia->id), 'La riga Media di una copertina preesistente non deve mai essere ritirata da un fallimento non correlato.');
     }

@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardDataExportController;
 use App\Http\Controllers\Admin\DiscoverReadinessController;
 use App\Http\Controllers\Admin\EditorialMaintenanceQueueController;
+use App\Http\Controllers\Admin\EditorialAlertController;
 use App\Http\Controllers\Admin\EditorialOperationsDashboardController;
 use App\Http\Controllers\Admin\EditorialOpportunityDecisionController;
 use App\Http\Controllers\Admin\EditorialPriorityQueueController;
@@ -438,6 +439,16 @@ Route::middleware(['auth', 'editor'])->prefix('admin')->name('admin.')->group(fu
 
     // Diagnostica ricerca a zero risultati (Mission 31)
     Route::get('/diagnostica-ricerca', [SearchZeroResultDiagnosticsController::class, 'index'])->name('search-zero-result-diagnostics');
+
+    Route::prefix('avvisi-editoriali')->name('editorial-alerts.')->group(function () {
+        Route::get('/', [EditorialAlertController::class, 'index'])->name('index');
+        Route::post('/visti', [EditorialAlertController::class, 'seen'])->name('seen');
+        Route::post('/rimanda', [EditorialAlertController::class, 'defer'])->name('defer');
+        Route::get('/anteprima', [EditorialAlertController::class, 'preview'])->name('preview');
+        Route::post('/applica', [EditorialAlertController::class, 'apply'])->block()->name('apply');
+        Route::get('/esito/{batch}', [EditorialAlertController::class, 'result'])->whereUuid('batch')->name('result');
+        Route::post('/{alert}/manuale', [EditorialAlertController::class, 'manual'])->name('manual');
+    });
 
     // Editorial Operations Dashboard V1 (Mission 09)
     Route::get('/operazioni-editoriali', [EditorialOperationsDashboardController::class, 'index'])->name('editorial-operations');

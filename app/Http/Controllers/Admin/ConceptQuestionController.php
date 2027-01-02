@@ -5,38 +5,53 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Concept;
 use App\Models\ConceptQuestion;
+use App\Services\EditorialAlerts\EditorialAlertChecks;
+use App\Services\EditorialAlerts\EditorialAlerts;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/**
- * Content Graph Admin V1 — CRUD di ConceptQuestion. L'admin PUÒ salvare una
- * domanda "approved" senza risposta o senza articolo target: il vincolo di
- * pubblicazione reale (approved + Concept attivo + answer_summary non vuoto
- * + target Article::published()) resta applicato SOLO da
- * ContentGraphService::answerableQuestionsForConcept(), l'unico punto che un
- * futuro consumer pubblico deve interrogare — qui si valida solo la forma
- * dei dati, mai la raggiungibilità pubblica, per non introdurre una seconda
- * versione (probabilmente disallineata) di quella regola.
- */
 class ConceptQuestionController extends Controller
 {
-    public function store(Request $request, Concept $concept)
-    {
-        $data = $this->validatedQuestion($request);
-        $data['concept_id'] = $concept->id;
-        ConceptQuestion::create($data);
+    public function __construct(
+        private readonly EditorialAlertChecks $checks,
+        private readonly EditorialAlerts $alerts,
+    ) {}
 
-        return redirect()->route('admin.concepts.edit', $concept)->with('success', 'Domanda aggiunta.');
+    public function store(Request $request, Concept $concept): RedirectResponse
+    {
+        return $this->save(new ConceptQuestion, $concept, $this->validatedQuestion($request));
     }
 
-    public function update(Request $request, Concept $concept, ConceptQuestion $question)
+    public function update(Request $request, Concept $concept, ConceptQuestion $question): RedirectResponse
     {
         abort_unless($question->concept_id === $concept->id, 404);
 
-        $question->update($this->validatedQuestion($request, $question));
+        return $this->save($question, $concept, $this->validatedQuestion($request, $question));
+    }
 
-        return redirect()->route('admin.concepts.edit', $concept)->with('success', 'Domanda aggiornata.');
+    private function save(ConceptQuestion $question, Concept $concept, array $data): RedirectResponse
+    {
+        [$finding, $created] = DB::transaction(function () use ($question, $concept, $data): array {
+            $created = ! $question->exists;
+            $question->fill($data + ['concept_id' => $concept->id])->setRelation('concept', $concept);
+            $attempted = $question->status === ConceptQuestion::STATUS_APPROVED;
+            $finding = $attempted ? $this->checks->question($question) : null;
+            if ($finding !== null) {
+                $question->status = ConceptQuestion::STATUS_DRAFT;
+            }
+            $question->save();
+            // The manual links need the assigned ID on a newly saved draft.
+            $this->alerts->recordApproval($question, $attempted);
+
+            return [$finding, $created];
+        });
+
+        return redirect()->route('admin.concepts.edit', $concept)->with('success', $finding !== null
+            ? 'Domanda salvata in bozza. Completa la verifica per approvarla.'
+            : ($created ? 'Domanda aggiunta.' : 'Domanda aggiornata.'));
     }
 
     private function validatedQuestion(Request $request, ?ConceptQuestion $question = null): array

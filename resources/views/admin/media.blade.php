@@ -551,6 +551,20 @@ document.querySelectorAll('.js-toggle-move, .js-toggle-usage, .js-toggle-details
   });
 });
 
+function revealMediaDetails() {
+  const match = /^#dettagli-(\d+)$/.exec(window.location.hash);
+  if (!match) return;
+  const panel = document.getElementById(match[0].slice(1));
+  if (!panel) return;
+  panel.open = true;
+  document.querySelector('.js-toggle-details[data-target="' + panel.id + '"]')
+    ?.setAttribute('aria-expanded', 'true');
+  panel.querySelector('[name="credit"]')?.focus();
+  panel.scrollIntoView({block: 'center'});
+}
+window.addEventListener('hashchange', revealMediaDetails);
+revealMediaDetails();
+
 document.querySelectorAll('.js-confirm-delete').forEach(function (form) {
   form.addEventListener('submit', function (event) {
     const filename = form.dataset.filename;

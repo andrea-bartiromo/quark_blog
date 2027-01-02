@@ -204,8 +204,8 @@
                 <form method="POST" action="{{ route('admin.concepts.questions.update', [$concept, $question]) }}" style="display:grid;gap:.6rem;max-width:640px;">
                   @csrf @method('PUT')
                   <div class="form-group"><label class="form-label">Domanda</label><textarea class="form-textarea" name="question" required maxlength="500">{{ $question->question }}</textarea></div>
-                  <div class="form-group"><label class="form-label">Risposta (sintesi)</label><textarea class="form-textarea" name="answer_summary" maxlength="2000">{{ $question->answer_summary }}</textarea></div>
-                  <div class="form-group"><label class="form-label">Articolo target (ID)</label><input class="form-input" type="number" name="target_article_id" value="{{ $question->target_article_id }}"></div>
+                  <div class="form-group"><label class="form-label" for="question-{{ $question->id }}-answer_summary">Risposta (sintesi)</label><textarea id="question-{{ $question->id }}-answer_summary" class="form-textarea" name="answer_summary" maxlength="2000">{{ $question->answer_summary }}</textarea></div>
+                  <div class="form-group"><label class="form-label" for="question-{{ $question->id }}-target_article_id">Articolo target (ID)</label><input id="question-{{ $question->id }}-target_article_id" class="form-input" type="number" name="target_article_id" value="{{ $question->target_article_id }}"></div>
                   <div class="form-group"><label class="form-label">Ordine</label><input class="form-input" type="number" min="0" name="sort_order" value="{{ $question->sort_order }}"></div>
                   <div class="form-group">
                     <label class="form-label">Stato</label>
@@ -246,6 +246,18 @@
   </section>
 
   <script>
+    function revealQuestionField() {
+      const match = /^#question-(\d+)-(answer_summary|target_article_id)$/.exec(window.location.hash);
+      if (!match) return;
+      const row = document.getElementById('question-edit-' + match[1]);
+      const field = document.getElementById(match[0].slice(1));
+      if (!row || !field) return;
+      row.style.display = 'table-row';
+      field.focus();
+      field.scrollIntoView({block: 'center'});
+    }
+    window.addEventListener('hashchange', revealQuestionField);
+    revealQuestionField();
     document.querySelectorAll('[data-question-edit-toggle]').forEach((button) => {
       button.addEventListener('click', () => {
         const row = document.getElementById('question-edit-' + button.dataset.questionEditToggle);

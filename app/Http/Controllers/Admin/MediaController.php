@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\MoveMediaRequest;
 use App\Http\Requests\Admin\UpdateMediaRequest;
 use App\Models\Media;
 use App\Models\MediaFolder;
+use App\Services\EditorialAlerts\EditorialAlerts;
 use App\Services\ImageService;
 use App\Services\MediaFolderService;
 use App\Services\MediaMoveService;
@@ -17,6 +18,7 @@ use App\Services\PublicMediaSyncService;
 use App\Services\ResponsiveImageVariantService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -40,6 +42,7 @@ class MediaController extends Controller
         // preesistente e testato), non un redirect di validazione.
         $validated = $request->validate([
             'q' => 'nullable|string|max:100',
+            'item' => 'nullable|integer|min:1',
             'type' => 'nullable|in:jpeg,png,webp,gif',
             'category' => 'nullable|in:images,documents,others',
             'sort' => 'nullable|in:newest,oldest,name_asc,name_desc,size_desc,size_asc',
@@ -59,7 +62,8 @@ class MediaController extends Controller
 
         $query = $this->mediaFolderService
             ->scopeDirectMedia(Media::query(), $currentFolder)
-            ->with('user');
+            ->with('user')
+            ->when(isset($validated['item']), fn (Builder $query) => $query->whereKey($validated['item']));
 
         $search = trim((string) ($validated['q'] ?? ''));
         if ($search !== '') {
@@ -329,7 +333,16 @@ class MediaController extends Controller
 
     public function update(UpdateMediaRequest $request, Media $media)
     {
-        $media->update($request->validated());
+        DB::transaction(function () use ($media, $request) {
+            $media = Media::lockForUpdate()->findOrFail($media->id);
+            $media->fill($request->validated());
+            $changes = [];
+            foreach ($media->getDirty() as $field => $value) {
+                $changes[] = ['field' => $field, 'before' => $media->getOriginal($field), 'after' => $value];
+            }
+            $media->save();
+            app(EditorialAlerts::class)->recordMedia([$media->id], manualSave: true, edits: [$media->id => $changes]);
+        }, 3);
 
         return back()->with('success', "Dettagli di \"{$media->filename}\" aggiornati.");
     }

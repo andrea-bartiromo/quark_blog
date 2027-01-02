@@ -72,11 +72,10 @@
   <h2 style="margin:0;font-size:1rem;">Iscritti</h2>
   @if($confirmablePending > 0)
     <button type="button" class="btn btn--secondary btn--sm"
-            onclick="document.getElementById('confirm-all-pending-dialog').showModal()">
+            aria-haspopup="dialog" data-dialog-open="confirm-all-pending-dialog">
       Conferma tutti i pendenti ({{ $confirmablePending }})
     </button>
-    <dialog id="confirm-all-pending-dialog" aria-labelledby="confirm-all-pending-title">
-      <h3 id="confirm-all-pending-title">Conferma tutti i pendenti ({{ $confirmablePending }})</h3>
+    <x-admin.dialog id="confirm-all-pending-dialog" title="Conferma tutti i pendenti ({{ $confirmablePending }})">
       <p>La conferma riguarda gli iscritti pendenti di tutte le pagine e ignora eventuali filtri.</p>
       <form method="POST" action="{{ route('admin.newsletter.confirm-all-pending') }}">
         @csrf
@@ -87,10 +86,10 @@
         <p><label><input type="checkbox" name="confirm_all" value="1" required>
           Attesto che il riferimento al consenso copre tutti gli iscritti coinvolti.
         </label></p>
-        <button type="button" class="btn btn--secondary btn--sm" onclick="this.closest('dialog').close()">Annulla</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-dialog-close>Annulla</button>
         <button type="submit" class="btn btn--primary btn--sm">Registra le conferme</button>
       </form>
-    </dialog>
+    </x-admin.dialog>
   @endif
 </div>
 

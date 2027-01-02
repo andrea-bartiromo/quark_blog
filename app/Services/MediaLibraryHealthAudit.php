@@ -103,7 +103,7 @@ class MediaLibraryHealthAudit
      * un credito da solo non basta senza una fonte verificabile
      * (attribuzione, non solo un nome).
      */
-    private function hasCompleteAttribution(Media $media): bool
+    public function hasCompleteAttribution(Media $media): bool
     {
         return filled($media->credit) && (filled($media->source) || filled($media->source_url));
     }

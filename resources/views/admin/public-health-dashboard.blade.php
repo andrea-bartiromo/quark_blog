@@ -4,6 +4,7 @@
 
 <div class="admin-topbar">
   <h1 class="admin-page-title">Salute pubblica</h1>
+  <a class="btn btn--secondary btn--sm" href="{{ route('admin.editorial-alerts.index') }}">Avvisi editoriali</a>
 </div>
 
 <p style="color:var(--admin-muted);font-size:.85rem;margin-bottom:1rem;max-width:70ch;">
