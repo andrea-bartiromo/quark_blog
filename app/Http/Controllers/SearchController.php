@@ -59,7 +59,16 @@ class SearchController extends Controller
         // vedi Category::scopePubliclyVisible().
         $categories = Category::publicOptions();
 
-        return view('ricerca', compact('query', 'results', 'category', 'authorId', 'from', 'to', 'authors', 'categories'));
+        $suggestedQuery = match (strtolower(preg_replace('/\s+/', ' ', $query))) {
+            'come funziona il micoronde' => 'microonde',
+            default => null,
+        };
+        $suggestionUrl = $suggestedQuery === null ? null : route(
+            'ricerca',
+            ['q' => $suggestedQuery] + $request->only(['categoria', 'autore', 'da', 'a'])
+        );
+
+        return view('ricerca', compact('query', 'results', 'category', 'authorId', 'from', 'to', 'authors', 'categories', 'suggestedQuery', 'suggestionUrl'));
     }
 
     /**

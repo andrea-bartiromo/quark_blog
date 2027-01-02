@@ -60,6 +60,25 @@ class SearchPageRecoveryTest extends TestCase
             ->assertViewHas('results', fn ($results) => $results->total() === 0);
     }
 
+    public function test_search_suggestion_preserves_filters_and_keeps_the_original_query(): void
+    {
+        $filters = ['categoria' => 'spazio', 'autore' => '7', 'da' => '2026-01-01', 'a' => '2026-12-01'];
+        $query = 'Come funziona il micoronde';
+        $expected = route('ricerca', ['q' => 'microonde'] + $filters);
+
+        $this->get(route('ricerca', ['q' => $query] + $filters + ['page' => 3]))
+            ->assertOk()
+            ->assertViewHas('query', $query)
+            ->assertSeeText('Forse cercavi')
+            ->assertSee('href="'.e($expected).'"', false);
+
+        foreach (['microonde', 'come funziona il microonde', 'come funziona la memoria', 'micoronde e forno'] as $otherQuery) {
+            $this->get(route('ricerca', ['q' => $otherQuery] + $filters))
+                ->assertOk()
+                ->assertDontSeeText('Forse cercavi');
+        }
+    }
+
     public function test_empty_search_guidance_distinguishes_blank_text_and_active_filters(): void
     {
         foreach (['', '   '] as $query) {
