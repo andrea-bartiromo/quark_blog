@@ -84,15 +84,19 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
      * collegamento in entrata reale (da un secondo articolo pubblicato) e
      * un Percorso attivo — stessa composizione di
      * ArticleDiscoveryAuditServiceTest::test_public_percorso_prefix_and_real_body_incoming_link_are_counted_separately(),
-     * indispensabile per azzerare NO_BODY_INCOMING_LINKS/NO_ACTIVE_PATH.
+     * usato anche per verificare la presenza del dato sui Percorsi.
      */
-    private function wireFullInternalDiscovery(Article $article): void
+    private function wireFullInternalDiscovery(Article $article, bool $withActivePath = true): void
     {
         $this->readyArticle('linking-source-for-'.$article->id, [
             'title' => 'Un approfondimento correlato distinto '.$article->id,
             'excerpt' => 'Un contenuto editoriale distinto che collega ad approfondimenti correlati.',
             'body' => '<p>'.str_repeat('Testo di collegamento editoriale reale. ', 15).'</p><a href="/articolo/'.$article->slug.'">Approfondisci</a>',
         ]);
+
+        if (! $withActivePath) {
+            return;
+        }
 
         $cluster = ContentCluster::create([
             'name' => 'Percorso di prova '.$article->id,
@@ -102,16 +106,17 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
         $cluster->articles()->attach($article->id, ['position' => 10, 'is_primary' => true]);
     }
 
-    public function test_a_fully_compliant_article_with_no_search_console_data_is_ready(): void
+    public function test_a_fully_compliant_article_without_an_active_path_or_search_console_data_is_ready(): void
     {
         $article = $this->readyArticle('organic-ready-1');
         $this->withCompleteSearchProfile($article);
-        $this->wireFullInternalDiscovery($article);
+        $this->wireFullInternalDiscovery($article, withActivePath: false);
 
         $row = $this->service()->forArticle($article);
 
         $this->assertNotNull($row);
         $this->assertSame([], $row['findings']);
+        $this->assertTrue($row['no_active_path']);
         $this->assertSame(OrganicDiscoveryReadinessService::STATE_READY, $row['state']);
         $this->assertFalse($row['has_search_console_data']);
     }
@@ -245,6 +250,8 @@ class OrganicDiscoveryReadinessServiceTest extends TestCase
 
         $this->assertSame(OrganicDiscoveryReadinessService::STATE_NEEDS_WORK, $row['state']);
         $this->assertContains('WEAK_DISCOVERY', $row['findings']);
+        $this->assertContains('NO_BODY_INCOMING_LINKS', $row['findings']);
+        $this->assertNotContains('NO_ACTIVE_PATH', $row['findings']);
     }
 
     public function test_draft_and_scheduled_articles_are_never_included_in_the_aggregate_audit(): void

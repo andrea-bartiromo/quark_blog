@@ -116,6 +116,7 @@ class OrganicDiscoveryReadinessService
                 'has_search_console_data' => $hasSearchConsoleData,
                 'search_console_sources' => $articleIdsWithSearchConsoleData->get($article->id, []),
                 'search_console_period' => $evidence['period'],
+                'no_active_path' => in_array('NO_ACTIVE_PATH', $discoveryRow['risks'] ?? [], true),
                 'discovery_class' => $discoveryRow['discovery_class'] ?? null,
                 'quality_level' => $qualityReport->levelLabel(),
                 // Nessun controllo programmatico affidabile per la presenza
@@ -224,7 +225,9 @@ class OrganicDiscoveryReadinessService
             $findings->push('ZERO_DISCOVERY_PATHS');
         }
         foreach ($discoveryRow['risks'] ?? [] as $risk) {
-            $findings->push($risk);
+            if ($risk !== 'NO_ACTIVE_PATH') {
+                $findings->push($risk);
+            }
         }
 
         if (($seoRow['canonical']['status'] ?? null) === 'WARNING') {
